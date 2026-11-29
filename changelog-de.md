@@ -6,9 +6,13 @@
 - LG-Güterplaner: Gebäude, die schon in deiner Stadt stehen, haben ein Auge vor dem Bild – ein Klick markiert alle diese Gebäude in der Stadt mit einem Pfeil
 - LG-Güterplaner: Zeitlich begrenzte Gebäude deiner Stadt zeigen an der Sanduhr, wie lange sie noch stehen, bevor sie zurückfallen
 - Gildengefechte-Karte: ein Doppelklick auf einen Sektor öffnet ihn im Spiel, bereit zum Kämpfen oder Verhandeln (Chrome und Edge)
+- Shop Assistent: neue Suche, die auch die Gebäude in Auswahl-Kits findet, eine Auswahl nach Gebäuden, Kits, Fragmenten und Ressourcen sowie der Filter „Nur kaufbar“
+- Shop Assistent: übersichtlicher – leere Spalten fallen weg, Fragmente stehen kurz als „🧩 75 Kit-Name“ da, und der Titel nennt den geöffneten Shop
+- Shop Assistent: rechnet im Gildengefechte-Shop die Belohnung deines aktuellen Platzes (oder eines frei gewählten) zu Münzen und Fragmenten dazu; gelb heißt „erst mit der Belohnung kaufbar“. Dafür einmal die Bestenliste der Gefechte öffnen
 
 **Bugfixes**
 
+- Shop Assistent: gesperrte Angebote werden in der Spalte „Max“ nicht mehr grün als kaufbar markiert
 - Verhandlungsassistent: meldet nicht mehr ab und zu mitten in einer laufenden Verhandlung „Verhandlung wurde abgebrochen“ – er endet nur noch, wenn du gewinnst, aufgibst oder das Spiel die Verhandlung beendet
 - Powerleveln: friert das Spiel bei langen Listen (z. B. ein LG mit Gold-Stufen auf niedriger Stufe) nicht mehr ein – die ersten Zeilen erscheinen sofort, der Rest folgt in kleinen Schritten, und die Liste wird nicht mehr bei jeder Kleinigkeit neu aufgebaut
 
