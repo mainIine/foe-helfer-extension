@@ -112,6 +112,50 @@ for (const meta of ['building_upgrades', 'selection_kits']) {
 	});
 }
 
+// Guild battlegrounds map opened: remember league, end, store and the own rank,
+// so the expected placement reward can be added to the stock of that store
+FoEproxy.addHandler('GuildBattlegroundService', 'getBattleground', (data, postData) => {
+	const battle = data.responseData;
+	if (!battle?.battlegroundParticipants) return;
+
+	const own = battle.battlegroundParticipants.find(p => p.clan?.id === ExtGuildID);
+	const participantId = own?.participantId ?? battle.currentParticipantId ?? null;
+	shopAssist.gbgVictoryPoints = Object.assign({}, ...battle.battlegroundParticipants.map(p => ({ [p.participantId]: p.victoryPoints || 0 })));
+
+	shopAssist.updateGbg({
+		league: battle.league?.id || null,
+		endsAt: battle.endsAt || 0,
+		storeId: battle.storeId || null,
+		participantId: participantId,
+		rank: shopAssist.gbgRankFromVictoryPoints(participantId)
+	});
+});
+
+// Victory points pushed while on the map: follow the own rank
+FoEproxy.addWsHandler('GuildBattlegroundService', 'getParticipantVictoryPoints', data => {
+	const vp = data.responseData?.victoryPoints;
+	if (!vp || !shopAssist.gbg || shopAssist.gbgVictoryPoints === null) return;
+
+	Object.assign(shopAssist.gbgVictoryPoints, vp);
+	const rank = shopAssist.gbgRankFromVictoryPoints(shopAssist.gbg.participantId);
+	if (rank !== null && rank !== shopAssist.gbg.rank) shopAssist.updateGbg({ rank: rank });
+});
+
+// Battlegrounds leaderboard opened: it carries the player rewards of every rank
+FoEproxy.addHandler('GuildBattlegroundService', 'getLeaderboard', (data, postData) => {
+	const entries = data.responseData;
+	if (!Array.isArray(entries) || !shopAssist.gbg) return;
+
+	const rewards = {};
+	let rank = shopAssist.gbg.rank;
+	for (const entry of entries) {
+		rewards[entry.rank] = (entry.reward?.playerRewards || []).map(r => ({ type: r.type, subType: r.subType, id: r.id, amount: r.amount || 0 }));
+		if (entry.clan?.id === ExtGuildID) rank = entry.rank;
+	}
+
+	shopAssist.updateGbg({ rank: rank, rewards: rewards, rewardsKey: shopAssist.gbgKey(shopAssist.gbg) });
+});
+
 FoEproxy.addFoeHelperHandler('InventoryUpdated', () => {
 	shopAssist.updateDialog();
 });
@@ -127,7 +171,8 @@ FoEproxy.addFoeHelperHandler('ResourcesUpdated', () => {
 /**
  * Shop assistant: augments ingame item stores (event shops, antique dealer
  * style stores etc.) with stock info, affordability, unlock progress,
- * favourites, purchase alerts and currency filters.
+ * favourites, purchase alerts, a search, filters and the expected guild
+ * battlegrounds placement reward.
  */
 let shopAssist = {
 
@@ -136,6 +181,9 @@ let shopAssist = {
 
 	/** @type {string|null} id of the currently open store */
 	storeId: null,
+
+	/** @type {string|null} store the search and category were made for */
+	renderedStoreId: null,
 
 	/** @type {Object<string, boolean>} alert keys that already fired a toast */
 	alertsTriggered: {},
@@ -152,6 +200,24 @@ let shopAssist = {
 	/** @type {boolean} show unlocked slots only */
 	unlockedOnly: JSON.parse(localStorage.getItem('shopAssist.unlockedOnly') || 'false'),
 
+	/** @type {boolean} show slots only that can be bought (now or with the selected reward) */
+	buyableOnly: JSON.parse(localStorage.getItem('shopAssist.buyableOnly') || 'false'),
+
+	/** @type {string} current search text */
+	search: '',
+
+	/** @type {string} selected category ('' = all) */
+	category: '',
+
+	/** @type {Object<string, string>} category id => i18n key, in display order */
+	categories: {
+		building: 'Boxes.ShopAssist.CategoryBuilding',
+		kit: 'Boxes.ShopAssist.CategoryKit',
+		fragment: 'Boxes.ShopAssist.CategoryFragment',
+		resource: 'Boxes.ShopAssist.CategoryResource',
+		other: 'Boxes.ShopAssist.CategoryOther'
+	},
+
 	/** @type {Object<string, boolean>} currency visibility filter (currency id => visible) */
 	currencyfilter: {},
 
@@ -164,11 +230,26 @@ let shopAssist = {
 	/** @type {Object<string, string>} pre-rendered tooltip HTML by slot id (+ suffix) */
 	allTTContent: {},
 
+	/** @type {Object<string, {search: string, category: string, currencies: string[], unlocked: boolean, buyable: boolean}>} filter data by slot id */
+	rowData: {},
+
 	/** @type {boolean} whether discounts should be displayed */
 	showDiscount: false,
 
 	/** @type {number|null} debounce handle for delayed redraws */
 	timeout: null,
+
+	/** @type {{league: string|null, endsAt: number, storeId: string|null, participantId: number|null, rank: number|null, rewards?: Object<number, Object[]>, rewardsKey?: string}|null} running guild battleground */
+	gbg: JSON.parse(localStorage.getItem('shopAssist.gbg') || 'null'),
+
+	/** @type {Object<number, number>|null} victory points by participant id, only known after visiting the map */
+	gbgVictoryPoints: null,
+
+	/** @type {string} placement reward: 'auto' (own rank), 'off' or a fixed rank chosen for this session */
+	gbgMode: localStorage.getItem('shopAssist.gbgMode') === 'off' ? 'off' : 'auto',
+
+	/** @type {{applicable: boolean, known: boolean, ownRank: number|null, rank: number|null, ranks: number[], endsAt: number, resources: Object<string, number>, fragments: Object<string, number>}} reward added to the stock of the open store */
+	bonus: { applicable: false, known: false, ownRank: null, rank: null, ranks: [], endsAt: 0, resources: {}, fragments: {} },
 
 
 	/**
@@ -198,121 +279,294 @@ let shopAssist = {
 
 
 	/**
-	 * Renders the shop table into the box body and wires up all event handlers
+	 * Creates the toolbar (search, category, reward, filters, currencies) and the
+	 * table container once per box; all handlers are delegated, so the table can
+	 * be re-rendered without losing the search field or its focus
+	 */
+	buildSkeleton: () => {
+		$('#shopAssistBody').html(`
+			<div id="shopAssistToolbar">
+				<div class="shopAssistToolbarRow">
+					<input type="text" id="shopAssistSearch" class="game-cursor" autocomplete="off" placeholder="${i18n('Boxes.ShopAssist.Search')}">
+					<select id="shopAssistCategory" class="game-cursor"></select>
+					<span id="shopAssistGbg"></span>
+				</div>
+				<div class="shopAssistToolbarRow">
+					<label class="clickable"><input type="checkbox" id="shopAssistFav" class="clickable" data-filter="favouritesOnly">${i18n('Boxes.ShopAssist.onlyFavourites')}</label>
+					<label class="clickable" id="shopAssistUnlockLabel"><input type="checkbox" id="shopAssistUnlock" class="clickable" data-filter="unlockedOnly">${i18n('Boxes.ShopAssist.onlyUnlocked')}</label>
+					<label class="clickable"><input type="checkbox" id="shopAssistBuyable" class="clickable" data-filter="buyableOnly">${i18n('Boxes.ShopAssist.onlyBuyable')}</label>
+					<span id="shopAssistCount"></span>
+					<span id="shopAssistCurrencies"></span>
+				</div>
+			</div>
+			<div id="shopAssistTableWrap"></div>`);
+
+		$('#shopAssistBody')
+			.on('input', '#shopAssistSearch', (e) => {
+				shopAssist.search = e.currentTarget.value;
+				shopAssist.applyFilters();
+			})
+			.on('change', '#shopAssistCategory', (e) => {
+				shopAssist.category = e.currentTarget.value;
+				shopAssist.applyFilters();
+			})
+			.on('change', '#shopAssistGbgRank', (e) => {
+				shopAssist.gbgMode = e.currentTarget.value;
+				// a fixed rank is a what-if for this session, only "off" is remembered
+				localStorage.setItem('shopAssist.gbgMode', shopAssist.gbgMode === 'off' ? 'off' : 'auto');
+				shopAssist.updateDialog();
+			})
+			.on('change', 'input[data-filter]', (e) => {
+				const key = e.currentTarget.dataset.filter;
+				shopAssist[key] = e.currentTarget.checked;
+				localStorage.setItem(`shopAssist.${key}`, JSON.stringify(shopAssist[key]));
+				shopAssist.applyFilters();
+			})
+			.on('click', '.shopResource', (e) => {
+				const res = e.currentTarget.dataset.currency;
+				shopAssist.currencyfilter[res] = !shopAssist.currencyfilter[res];
+				e.currentTarget.classList.toggle('active', shopAssist.currencyfilter[res]);
+				shopAssist.applyFilters();
+			})
+			.on('click', '.shopFavourite', (e) => {
+				const id = e.currentTarget.dataset.id;
+				const favourites = shopAssist.favourites[shopAssist.storeId] ||= {};
+				if (favourites[id]) {
+					delete favourites[id];
+				} else {
+					favourites[id] = true;
+				}
+				localStorage.setItem('shopAssist.favourites', JSON.stringify(shopAssist.favourites));
+				$(e.currentTarget).closest('tr').toggleClass('isShopFavourite', !!favourites[id]);
+				shopAssist.applyFilters();
+			})
+			.on('click', '.shopAlert', (e) => {
+				const id = e.currentTarget.dataset.id;
+				if (!shopAssist.alerts[id]) {
+					const slotId = id.split('#')[1];
+					shopAssist.alerts[id] = structuredClone(shopAssist.slots.find(x => String(x.slotId) === slotId));
+				} else {
+					delete shopAssist.alerts[id];
+				}
+				localStorage.setItem('shopAssist.alerts', JSON.stringify(shopAssist.alerts));
+				e.currentTarget.classList.toggle('alertActive');
+			});
+	},
+
+
+	/**
+	 * Renders the shop table into the box body and refreshes the toolbar
 	 */
 	updateDialog: () => {
 		shopAssist.allTTContent = {};
 		if ($('#shopAssist').length === 0) return;
 
 		const shopData = shopAssist.shopMeta[shopAssist.storeId];
-		if (!shopData) return;
+		if (!shopData || !shopAssist.slots) return;
 
-		// currency header including the click filter state
-		const newFilter = {};
-		let resources = '';
-		for (const res of shopData.resources) {
-			newFilter[res] = shopAssist.currencyfilter[res] ?? true;
-			resources += `<span class="shopResource${newFilter[res] ? ' active' : ''} clickable" data-original-title="${i18n('Boxes.ShopAssist.filterCurrency')}" data-currency="${res}">${HTML.Format(ResourceStock[res] || 0)}${srcLinks.icons(res)}</span>`;
+		if ($('#shopAssistToolbar').length === 0) shopAssist.buildSkeleton();
+
+		// another store: start with a clean search
+		if (shopAssist.renderedStoreId !== shopAssist.storeId) {
+			shopAssist.renderedStoreId = shopAssist.storeId;
+			shopAssist.search = '';
+			shopAssist.category = '';
+			if (shopAssist.gbgMode !== 'off') shopAssist.gbgMode = 'auto';
+			$('#shopAssistSearch').val('');
 		}
-		shopAssist.currencyfilter = newFilter;
 
-		let h = `<table class="shopAssistTable foe-table" style="width:100%">
+		shopAssist.bonus = shopAssist.gbgInfo();
+		shopAssist.renderTitle(shopData.name);
+		shopAssist.renderCurrencies(shopData.resources);
+		shopAssist.renderGbgControl();
+
+		// columns without any content in this store are left out
+		const cols = {
+			rarity: shopAssist.slots.some(s => (s.rarity?.value || 'none') !== 'none'),
+			lock: shopAssist.slots.some(s => (s.unlockConditions?.length || 0) > 0),
+			missing: shopAssist.slots.some(s => s.reward.subType === 'fragment')
+		};
+
+		let h = `<table class="shopAssistTable foe-table">
 			<thead>
 				<tr>
-					<th colspan=5>
-						<input type="checkbox" id="shopAssistFav" class="clickable"><label for="shopAssistFav" class="clickable">&nbsp;${i18n('Boxes.ShopAssist.onlyFavourites')}</label>
-						<input type="checkbox" id="shopAssistUnlock" class="clickable"><label for="shopAssistUnlock" class="clickable">&nbsp;${i18n('Boxes.ShopAssist.onlyUnlocked')}</label>
-					</th>
-					<th colspan=3>
-						${resources}
-					</th>
-				</tr>
-				<tr>
 					<th>★</th>
-					<th></th>
-					<th>${i18n('Boxes.ShopAssist.Item')}</th>
-					<th>🔒</th>
+					${cols.rarity ? '<th></th>' : ''}
+					<th class="name">${i18n('Boxes.ShopAssist.Item')}</th>
+					${cols.lock ? '<th>🔒</th>' : ''}
 					<th>${i18n('Boxes.ShopAssist.Inventory')}</th>
 					<th>${i18n('Boxes.ShopAssist.Single')}</th>
-					<th>${i18n('Boxes.ShopAssist.Missing')}</th>
+					${cols.missing ? `<th>${i18n('Boxes.ShopAssist.Missing')}</th>` : ''}
 					<th>${i18n('Boxes.ShopAssist.Max')}</th>
 				</tr>
-			</thead>`;
+			</thead>
+			<tbody>`;
 
 		// keep the ingame order, sold out slots are only faded via css
+		shopAssist.rowData = {};
 		for (const slot of shopAssist.slots) {
 			const alertKey = `${shopAssist.storeId}#${slot.slotId}`;
 			if (shopAssist.alerts[alertKey]) shopAssist.alerts[alertKey] = structuredClone(slot); // update alert data
-			h += shopAssist.renderSlotRow(slot);
+			h += shopAssist.renderSlotRow(slot, cols);
 		}
-		h += `</table>`;
+		h += `</tbody></table>
+			<div id="shopAssistNoResults">${i18n('Boxes.ShopAssist.NoResults')}</div>`;
 
-		$('#shopAssistBody').html(h);
+		const wrap = $('#shopAssistTableWrap');
+		const scrollTop = wrap.scrollTop();
+		wrap.html(h).scrollTop(scrollTop);
+
+		shopAssist.renderCategories();
 
 		const hasFavourites = Object.keys(shopAssist.favourites[shopAssist.storeId] || {}).length > 0;
-		shopAssist.setupTableToggle('#shopAssistFav', 'favouritesOnly', shopAssist.favouritesOnly && hasFavourites);
-		shopAssist.setupTableToggle('#shopAssistUnlock', 'unlockedOnly', shopAssist.unlockedOnly);
+		$('#shopAssistFav').prop('checked', shopAssist.favouritesOnly && hasFavourites);
+		$('#shopAssistUnlock').prop('checked', shopAssist.unlockedOnly);
+		$('#shopAssistUnlockLabel').toggle(cols.lock);
+		$('#shopAssistBuyable').prop('checked', shopAssist.buyableOnly);
+		shopAssist.applyFilters();
 
-		$('.shopFavourite').on('click', (e) => {
-			const id = e.currentTarget.dataset.id;
-			if (!shopAssist.favourites[shopAssist.storeId]) shopAssist.favourites[shopAssist.storeId] = {};
-			if (shopAssist.favourites[shopAssist.storeId][id]) {
-				delete shopAssist.favourites[shopAssist.storeId][id];
-			} else {
-				shopAssist.favourites[shopAssist.storeId][id] = true;
-			}
-			localStorage.setItem('shopAssist.favourites', JSON.stringify(shopAssist.favourites));
-			e.currentTarget.parentNode.parentNode.classList.toggle('isShopFavourite');
-		});
-
-		$('.shopAlert').on('click', (e) => {
-			const id = e.currentTarget.dataset.id;
-			if (!shopAssist.alerts[id]) {
-				const slotId = id.split('#')[1];
-				shopAssist.alerts[id] = structuredClone(shopAssist.slots.find(x => x.slotId === slotId));
-			} else {
-				delete shopAssist.alerts[id];
-			}
-			localStorage.setItem('shopAssist.alerts', JSON.stringify(shopAssist.alerts));
-			e.currentTarget.classList.toggle('alertActive');
-		});
-
-		const checkCurrencyFilters = () => {
-			for (const res of $('.shopResource')) {
-				$(`.currency-${res.dataset.currency}`).addClass('currencyFiltered');
-			}
-			for (const res of $('.shopResource.active')) {
-				$(`.currency-${res.dataset.currency}`).removeClass('currencyFiltered');
-			}
-		};
-		$('.shopResource').on('click', (e) => {
-			const res = e.currentTarget.dataset.currency;
-			shopAssist.currencyfilter[res] = !shopAssist.currencyfilter[res];
-			e.currentTarget.classList.toggle('active');
-			checkCurrencyFilters();
-		});
-		checkCurrencyFilters();
-
-		$('[data-original-title]').tooltip({ container: 'body' });
+		$('#shopAssist [data-original-title]').tooltip({ container: '#shopAssist' });
 		localStorage.setItem('shopAssist.alerts', JSON.stringify(shopAssist.alerts));
 	},
 
 
 	/**
-	 * Wires up a table filter checkbox that toggles a css class on the table and persists its state
+	 * Shows the name of the open store in the box title
 	 *
-	 * @param {string} selector jQuery selector of the checkbox
-	 * @param {string} key property name on shopAssist, also used as css class and localStorage suffix
-	 * @param {boolean} state initial checked state
+	 * @param {string} name store name
 	 */
-	setupTableToggle: (selector, key, state) => {
-		$(selector).prop('checked', state);
-		$('.shopAssistTable').toggleClass(key, state);
-		$(selector).on('change', (e) => {
-			shopAssist[key] = e.currentTarget.checked;
-			localStorage.setItem(`shopAssist.${key}`, JSON.stringify(shopAssist[key]));
-			$('.shopAssistTable').toggleClass(key, shopAssist[key]);
+	renderTitle: (name) => {
+		const title = $('#shopAssistHeader .title');
+		if (title.length === 0) return;
+
+		if (title.find('.shopName').length === 0) title.find('small').first().before('<span class="shopName"></span>');
+		title.find('.shopName').text(name ? `(${name})` : '');
+		title.attr('title', title[0].textContent);
+	},
+
+
+	/**
+	 * Renders the currency stock (plus the selected reward) with its click filter
+	 *
+	 * @param {string[]} resources currencies of the store
+	 */
+	renderCurrencies: (resources) => {
+		const filter = {};
+		let h = '';
+		for (const res of resources) {
+			filter[res] = shopAssist.currencyfilter[res] ?? true;
+			const bonus = shopAssist.bonus.resources[res] || 0;
+			h += `<span class="shopResource${filter[res] ? ' active' : ''} clickable" data-original-title="${i18n('Boxes.ShopAssist.filterCurrency')}" data-currency="${res}">${HTML.Format(ResourceStock[res] || 0)}${bonus > 0 ? `<span class="gbgBonus">+${HTML.Format(bonus)}</span>` : ''}${srcLinks.icons(res)}</span>`;
+		}
+		shopAssist.currencyfilter = filter;
+		$('#shopAssistCurrencies').html(h);
+	},
+
+
+	/**
+	 * Renders the placement reward selector of the guild battlegrounds, or a
+	 * hint while the rewards of the running battle are not known yet
+	 */
+	renderGbgControl: () => {
+		const bonus = shopAssist.bonus;
+		const container = $('#shopAssistGbg');
+		if (!bonus.applicable) {
+			container.html('');
+			return;
+		}
+
+		if (!bonus.known) {
+			container.html(`<span class="gbgHint" data-original-title="${i18n('Boxes.ShopAssist.GbgUnknownHint')}">${i18n('Boxes.ShopAssist.GbgReward')}: ?</span>`);
+			return;
+		}
+
+		const option = (value, text) => `<option value="${value}"${shopAssist.gbgMode === value ? ' selected' : ''}>${text}</option>`;
+		let options = option('off', i18n('Boxes.ShopAssist.GbgOff'));
+		options += option('auto', i18n('Boxes.ShopAssist.GbgOwnRank').replace('__rank__', bonus.ownRank || '?'));
+		for (const rank of bonus.ranks) {
+			options += option(String(rank), i18n('Boxes.ShopAssist.GbgRank').replace('__rank__', String(rank)));
+		}
+
+		const hint = i18n('Boxes.ShopAssist.GbgRewardHint').replace('__end__', moment.unix(bonus.endsAt).format('dddd, HH:mm'));
+		container.html(`<label for="shopAssistGbgRank" data-original-title="${hint}">${i18n('Boxes.ShopAssist.GbgReward')}:</label>
+			<select id="shopAssistGbgRank" class="game-cursor${bonus.rank ? ' active' : ''}">${options}</select>`);
+	},
+
+
+	/**
+	 * Fills the category selector with the categories of the open store and
+	 * hides it when the store offers one category only
+	 */
+	renderCategories: () => {
+		const counts = {};
+		for (const row of Object.values(shopAssist.rowData)) {
+			counts[row.category] = (counts[row.category] || 0) + 1;
+		}
+		const present = Object.keys(shopAssist.categories).filter(c => counts[c]);
+		if (!present.includes(shopAssist.category)) shopAssist.category = '';
+
+		const total = Object.keys(shopAssist.rowData).length;
+		$('#shopAssistCategory')
+			.html([
+				`<option value="">${i18n('Boxes.ShopAssist.CategoryAll')} (${total})</option>`,
+				...present.map(c => `<option value="${c}">${i18n(shopAssist.categories[c])} (${counts[c]})</option>`)
+			].join(''))
+			.val(shopAssist.category)
+			.toggle(present.length > 1);
+	},
+
+
+	/**
+	 * Shows the rows matching search, category, filters and currency selection
+	 */
+	applyFilters: () => {
+		const terms = shopAssist.normalize(shopAssist.search).split(/\s+/).filter(Boolean);
+		const favourites = shopAssist.favourites[shopAssist.storeId] || {};
+		const favouritesOnly = $('#shopAssistFav').prop('checked');
+
+		let visible = 0;
+		let total = 0;
+		$('#shopAssistTableWrap tbody tr').each((i, tr) => {
+			const row = shopAssist.rowData[tr.dataset.slot];
+			if (!row) return;
+
+			total++;
+			const show = terms.every(term => row.search.includes(term))
+				&& (shopAssist.category === '' || row.category === shopAssist.category)
+				&& (!favouritesOnly || !!favourites[tr.dataset.slot])
+				&& (!shopAssist.unlockedOnly || row.unlocked)
+				&& (!shopAssist.buyableOnly || row.buyable)
+				&& (row.currencies.length === 0 || row.currencies.some(res => shopAssist.currencyfilter[res]));
+			tr.classList.toggle('filtered', !show);
+			if (show) visible++;
 		});
+
+		$('#shopAssistNoResults').toggle(total > 0 && visible === 0);
+		$('#shopAssistCount').text(visible < total ? `${visible}/${total}` : '');
+	},
+
+
+	/**
+	 * Normalizes a text for the search (lower case, without diacritics)
+	 *
+	 * @param {string} text
+	 * @returns {string}
+	 */
+	normalize: (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(),
+
+
+	/**
+	 * Determines the category of a slot reward
+	 *
+	 * @param {Object} reward reward data of a slot
+	 * @returns {string} key of shopAssist.categories
+	 */
+	categoryOf: (reward) => {
+		if (reward.subType === 'fragment') return 'fragment';
+		if (reward.type === 'building') return 'building';
+		if (['selection_kit', 'upgrade_kit'].includes(reward.subType)) return 'kit';
+		if (['resource', 'good'].includes(reward.type)) return 'resource';
+		return 'other';
 	},
 
 
@@ -353,22 +607,59 @@ let shopAssist = {
 
 
 	/**
+	 * Price of one purchase in a currency, including the slot discount
+	 *
+	 * @param {Object} slot slot data from the store service
+	 * @param {number} amount base price
+	 * @returns {number}
+	 */
+	unitCost: (slot, amount) => Math.ceil(amount * (1 - (slot.discount || 0))),
+
+
+	/**
+	 * Stock of a currency, optionally including the selected placement reward
+	 *
+	 * @param {string} res currency id
+	 * @param {boolean} [withReward=true] add the selected guild battlegrounds reward
+	 * @returns {number}
+	 */
+	stockOf: (res, withReward = true) => (ResourceStock[res] || 0) + (withReward ? shopAssist.bonus.resources[res] || 0 : 0),
+
+
+	/**
 	 * Renders the cost lines of a slot for a given amount of purchases
 	 *
 	 * @param {Object} slot slot data from the store service
 	 * @param {number} multiplier number of purchases the costs are multiplied with
 	 * @param {boolean} [markDiscount] highlight the costs as discounted
-	 * @returns {{html: string, canBuy: boolean}} rendered cost lines and whether the player can afford them
+	 * @returns {{html: string, canBuy: boolean, canBuyWithReward: boolean}} rendered cost lines, whether the stock covers them and whether stock plus selected reward do
 	 */
 	costRows: (slot, multiplier, markDiscount = false) => {
 		let html = '';
 		let canBuy = true;
+		let canBuyWithReward = true;
 		for (const [res, amount] of Object.entries(slot.baseCost?.resources || {})) {
-			const cost = multiplier * Math.ceil(amount * (1 - (slot.discount || 0)));
-			if ((ResourceStock[res] || 0) < cost) canBuy = false;
+			const cost = multiplier * shopAssist.unitCost(slot, amount);
+			if (shopAssist.stockOf(res, false) < cost) canBuy = false;
+			if (shopAssist.stockOf(res) < cost) canBuyWithReward = false;
 			html += `<div class="text-right${markDiscount ? ' shopDiscount' : ''}">${HTML.Format(cost)}${srcLinks.icons(res)}</div>`;
 		}
-		return { html, canBuy };
+		return { html, canBuy, canBuyWithReward };
+	},
+
+
+	/**
+	 * Css class of a cost cell: affordable now (green), only with the selected
+	 * placement reward (yellow) or not at all
+	 *
+	 * @param {{canBuy: boolean, canBuyWithReward: boolean}} costs result of costRows
+	 * @param {boolean} purchasable slot is unlocked and not sold out
+	 * @returns {string}
+	 */
+	buyClass: (costs, purchasable) => {
+		if (!purchasable) return 'canNotBuy';
+		if (costs.canBuy) return 'canBuy';
+		return costs.canBuyWithReward ? 'canBuyReward' : 'canNotBuy';
 	},
 
 
@@ -378,98 +669,112 @@ let shopAssist = {
 	 * @param {string} title tooltip headline
 	 * @param {Object} slot slot data from the store service
 	 * @param {number} buys number of purchases
-	 * @param {boolean} unlocked whether the slot is unlocked
-	 * @param {boolean} limitReached whether the purchase limit is exhausted
+	 * @param {boolean} purchasable whether the slot is unlocked and not sold out
 	 * @returns {string} tooltip HTML
 	 */
-	ttCostTable: (title, slot, buys, unlocked, limitReached) => {
-		const { html, canBuy } = shopAssist.costRows(slot, buys);
+	ttCostTable: (title, slot, buys, purchasable) => {
+		const costs = shopAssist.costRows(slot, buys);
 		const fragments = slot.reward.subType === 'fragment' && buys > 0 && buys < Infinity
 			? `<span>${srcLinks.icons('icon_tooltip_fragment')}${HTML.Format(buys * slot.reward.amount)}</span>`
 			: '';
 		return `<table class="foe-table shopAssistTable">
 				<tr><th>${title}</th></tr>
-				<tr><td class="costs ${canBuy && !limitReached && unlocked ? 'canBuy' : 'canNotBuy'}">
+				<tr><td class="costs ${shopAssist.buyClass(costs, purchasable)}">
 					<div>${fragments} <span>(${buys}x)</span></div>
-					${html}
+					${costs.html}
 				</td></tr>
 			</table>`;
 	},
 
 
 	/**
-	 * Renders one table row for a store slot and registers its tooltips
+	 * Renders one table row for a store slot, registers its tooltips and its filter data
 	 *
 	 * @param {Object} slot slot data from the store service
+	 * @param {{rarity: boolean, lock: boolean, missing: boolean}} cols optional columns shown in this store
 	 * @returns {string} row HTML
 	 */
-	renderSlotRow: (slot) => {
-		const stock = shopAssist.getStock(slot.reward);
-		const isFragment = slot.reward.subType === 'fragment';
+	renderSlotRow: (slot, cols) => {
+		const reward = slot.reward;
+		const stock = shopAssist.getStock(reward);
+		const isFragment = reward.subType === 'fragment';
 		const limitedBuys = slot.purchaseLimit ? slot.purchaseLimit.remainingPurchases || 0 : Infinity;
 		const limitReached = !!(slot.purchaseLimit?.maxPurchases && !slot.purchaseLimit.remainingPurchases);
 		const isDiscounted = (slot.discount || 0) > 0 && shopAssist.showDiscount;
-		const buildingList = shopAssist.getBuildingIds(slot.reward);
+		const buildingList = shopAssist.getBuildingIds(reward);
 
 		const requirements = shopAssist.unlockRequirements(slot);
 		const hasLock = (slot.unlockConditions?.length || 0) > 0;
 		const unlocked = requirements.every(r => r.progress >= r.required);
+		const purchasable = unlocked && !limitReached;
 
+		// fragments: owned ones plus the selected placement reward
+		const required = isFragment ? reward.requiredAmount : 0;
+		const fragments = isFragment ? stock.fragments || 0 : 0;
+		const bonusFragments = isFragment ? shopAssist.bonus.fragments[shopAssist.fragmentTarget(reward.id)] || 0 : 0;
 		let neededFragments = null;
 		let neededBuys = null;
 		if (isFragment) {
-			neededFragments = Math.max(slot.reward.requiredAmount - ((stock.fragments || 0) % slot.reward.requiredAmount), 0);
-			neededBuys = Math.ceil(neededFragments / slot.reward.amount);
-			neededFragments = neededBuys * slot.reward.amount;
+			neededFragments = Math.max(required - ((fragments + bonusFragments) % required), 0);
+			neededBuys = Math.ceil(neededFragments / reward.amount);
+			neededFragments = neededBuys * reward.amount;
 		}
 
 		const rowClasses = [
-			...Object.keys(slot.baseCost?.resources || {}).map(res => `currency-${res}`),
 			shopAssist.favourites[shopAssist.storeId]?.[slot.slotId] ? 'isShopFavourite' : '',
-			unlocked ? 'isUnlocked' : '',
-			hasLock ? 'hasLock' : '',
 			limitReached ? 'soldOut' : ''
 		].filter(Boolean).join(' ');
 
 		// favourites + alerts
-		let h = `<tr class="${rowClasses}">
+		let h = `<tr class="${rowClasses}" data-slot="${slot.slotId}">
 			<td>
 				<div class="shopFavourite clickable" data-id="${slot.slotId}"></div>
 				<div class="shopAlert clickable ${shopAssist.alerts[`${shopAssist.storeId}#${slot.slotId}`] ? 'alertActive' : ''}" data-id="${shopAssist.storeId}#${slot.slotId}"></div>
 			</td>`;
 
 		// rarity
-		h += `<td>
-			<img src="${(slot.rarity?.value || 'none') !== 'none' ? srcLinks.get(`/item_store/store_shared/item_store_rarity_icon_${slot.rarity.value}.png`, true, true) : ''}" alt="">
-		</td>`;
+		if (cols.rarity) {
+			h += `<td>
+				<img src="${(slot.rarity?.value || 'none') !== 'none' ? srcLinks.get(`/item_store/store_shared/item_store_rarity_icon_${slot.rarity.value}.png`, true, true) : ''}" alt="">
+			</td>`;
+		}
 
-		// name (with building or ally tooltip)
-		h += `<td data-ids="${buildingList}" class="fh-tooltip" data-callback_tt="${buildingList.length > 0 ? 'shopAssist.TT' : 'shopAssist.allTT'}" data-slotid="${slot.slotId}A">${(slot.reward.target ? srcLinks.icons(`booster_target_${slot.reward.target}`) : '') + slot.reward.name}</td>`;
-		if (slot.reward?.assembledReward?.type === 'ally') {
+		// name (with building or ally tooltip); fragments as "<icon><amount> <item>"
+		// instead of the long ingame "75 '<item>'-Fragments"
+		const name = isFragment && reward.assembledReward?.name
+			? `${srcLinks.icons('icon_tooltip_fragment')}<span class="fragmentAmount">${HTML.Format(reward.amount)}</span> ${reward.assembledReward.name}`
+			: reward.name;
+		h += `<td data-ids="${buildingList}" class="name fh-tooltip" data-callback_tt="${buildingList.length > 0 ? 'shopAssist.TT' : 'shopAssist.allTT'}" data-slotid="${slot.slotId}A">${(reward.target ? srcLinks.icons(`booster_target_${reward.target}`) : '') + name}</td>`;
+		if (reward?.assembledReward?.type === 'ally') {
 			shopAssist.allTTContent[`${slot.slotId}A`] = `<table class="foe-table shopAssistTable">
-					<tr><th><img src=${srcLinks.get(`/historical_allies/portraits/historical_allies_portrait_ally_${slot.reward.assembledReward.iconAssetName}.png`, true)} style="height:unset">
-					${Allies.rarityStars(slot.reward.assembledReward.rarity.value)}</th></tr>
-					<tr><td> ${Allies.boosts(Allies.rewardBoosts(slot.reward.assembledReward))}</td></tr>
+					<tr><th><img src=${srcLinks.get(`/historical_allies/portraits/historical_allies_portrait_ally_${reward.assembledReward.iconAssetName}.png`, true)} style="height:unset">
+					${Allies.rarityStars(reward.assembledReward.rarity.value)}</th></tr>
+					<tr><td> ${Allies.boosts(Allies.rewardBoosts(reward.assembledReward))}</td></tr>
 				</table>`;
 		}
 
 		// unlock conditions
-		let lockInfo = '';
-		if (hasLock && !unlocked) {
-			lockInfo = '🔒' + requirements.map(r => `<div class="text-right">${HTML.Format(r.progress)}/${r.required}${r.icon()}</div>`).join('');
+		if (cols.lock) {
+			let lockInfo = '';
+			if (hasLock && !unlocked) {
+				lockInfo = '🔒' + requirements.map(r => `<div class="text-right">${HTML.Format(r.progress)}/${r.required}${r.icon()}</div>`).join('');
+			}
+			h += `<td class="${unlocked ? '' : 'locked'}">
+				${lockInfo}
+			</td>`;
 		}
-		h += `<td class="${unlocked ? '' : 'locked'}">
-			${lockInfo}
-		</td>`;
 
-		// inventory: owned items, fragment count (+ assemblable items) and progress bar (full once an item can be assembled)
+		// inventory: owned items, fragment count (+ reward and assemblable items) and
+		// progress bar (owned part green, reward part yellow, full once an item can be assembled)
 		let fragmentInfo = '';
 		if (isFragment) {
-			const fragments = stock.fragments || 0;
-			const required = slot.reward.requiredAmount;
-			const assemblable = Math.floor(fragments / required);
-			fragmentInfo = `<div>${srcLinks.icons('icon_tooltip_fragment')}${HTML.Format(fragments)}/${HTML.Format(required)}${assemblable > 0 ? ` <span class="assemblable">(${HTML.Format(assemblable)})</span>` : ''}</div>
-				<div class="fragment-bar"><span style="width:${Math.min(100, Math.round(fragments * 100 / required))}%"></span></div>`;
+			const assemblable = Math.floor((fragments + bonusFragments) / required);
+			const ownWidth = Math.min(100, fragments * 100 / required);
+			const bonusWidth = Math.min(100 - ownWidth, bonusFragments * 100 / required);
+			// HTML.Format shows 0 as "-", which reads oddly in front of "+reward"
+			const owned = bonusFragments > 0 && fragments === 0 ? '0' : HTML.Format(fragments);
+			fragmentInfo = `<div>${srcLinks.icons('icon_tooltip_fragment')}${owned}${bonusFragments > 0 ? `<span class="gbgBonus">+${HTML.Format(bonusFragments)}</span>` : ''}/${HTML.Format(required)}${assemblable > 0 ? ` <span class="assemblable">(${HTML.Format(assemblable)})</span>` : ''}</div>
+				<div class="fragment-bar"><span style="width:${ownWidth}%"></span><span class="bonus" style="width:${bonusWidth}%"></span></div>`;
 		}
 		h += `<td class="inventory">
 			<div class="stock">${stock.stock ? HTML.Format(stock.stock) : ''}</div>
@@ -478,37 +783,48 @@ let shopAssist = {
 
 		// costs: single purchase
 		const single = shopAssist.costRows(slot, 1, isDiscounted);
-		h += `<td class="costs ${single.canBuy && !limitReached && unlocked ? 'canBuy' : 'canNotBuy'}">
+		h += `<td class="costs ${shopAssist.buyClass(single, purchasable)}">
 			${single.html}
 		</td>`;
 
 		// costs: complete the next assembly (fragments only) + "full" tooltip
-		if (isFragment) {
-			const complete = shopAssist.costRows(slot, neededBuys);
-			h += `<td class="costs ${complete.canBuy && !limitReached && unlocked ? 'canBuy' : 'canNotBuy'} fh-tooltip" data-callback_tt="shopAssist.allTT" data-slotid="${slot.slotId}F">
-				<div><span>${srcLinks.icons('icon_tooltip_fragment')}${HTML.Format(neededFragments)}</span> <span>(${neededBuys}x)</span></div>
-				${complete.html}
-			</td>`;
+		if (cols.missing) {
+			if (isFragment) {
+				const complete = shopAssist.costRows(slot, neededBuys);
+				h += `<td class="costs ${shopAssist.buyClass(complete, purchasable)} fh-tooltip" data-callback_tt="shopAssist.allTT" data-slotid="${slot.slotId}F">
+					<div><span>${srcLinks.icons('icon_tooltip_fragment')}${HTML.Format(neededFragments)}</span> <span>(${neededBuys}x)</span></div>
+					${complete.html}
+				</td>`;
 
-			if (neededFragments < slot.reward.requiredAmount) {
-				const fullBuys = Math.floor(slot.reward.requiredAmount / slot.reward.amount);
-				shopAssist.allTTContent[`${slot.slotId}F`] = shopAssist.ttCostTable(i18n('Boxes.ShopAssist.Full'), slot, fullBuys, unlocked, limitReached);
+				if (neededFragments < required) {
+					const fullBuys = Math.floor(required / reward.amount);
+					shopAssist.allTTContent[`${slot.slotId}F`] = shopAssist.ttCostTable(i18n('Boxes.ShopAssist.Full'), slot, fullBuys, purchasable);
+				}
+			} else {
+				h += `<td></td>`;
 			}
-		} else {
-			h += `<td></td>`;
 		}
 
-		// costs: maximum affordable purchases
-		let maxBuys = Math.min(slot.flag?.value === 'increasingCosts' ? 1 : Infinity, limitedBuys);
-		if (maxBuys > 0) {
+		// costs: maximum affordable purchases, with and without the selected reward
+		const maxBuysFor = (withReward) => {
+			let max = Math.min(slot.flag?.value === 'increasingCosts' ? 1 : Infinity, limitedBuys);
+			if (max <= 0) return max;
 			for (const [res, amount] of Object.entries(slot.baseCost?.resources || {})) {
-				maxBuys = Math.min(maxBuys, Math.floor((ResourceStock[res] || 0) / Math.ceil(amount * (1 - (slot.discount || 0)))));
+				max = Math.min(max, Math.floor(shopAssist.stockOf(res, withReward) / shopAssist.unitCost(slot, amount)));
 			}
-		}
+			return max;
+		};
+		const maxBuys = maxBuysFor(true);
+		const maxBuysNow = maxBuysFor(false);
+		const buysAll = (max) => purchasable && max > 0 && (max === limitedBuys || limitedBuys === Infinity);
+		const maxClass = buysAll(maxBuysNow) ? 'canBuy' : (buysAll(maxBuys) ? 'canBuyReward' : '');
+		// the count turns yellow as soon as it includes purchases paid with the reward
+		const countClass = !purchasable || maxBuys <= 0 ? '' : (maxBuys > maxBuysNow ? 'buyableReward' : 'buyable');
+
 		const maxCosts = maxBuys !== Infinity && maxBuys > 0 ? shopAssist.costRows(slot, maxBuys).html : '';
 		const maxHasTT = limitedBuys > 0 && limitedBuys < Infinity;
 		const maxFragments = isFragment && maxBuys !== Infinity && maxBuys !== 0
-			? `<span>${srcLinks.icons('icon_tooltip_fragment')}${HTML.Format(maxBuys * slot.reward.amount)}</span>`
+			? `<span>${srcLinks.icons('icon_tooltip_fragment')}${HTML.Format(maxBuys * reward.amount)}</span>`
 			: '';
 		const maxSuffix = slot.flag?.value !== 'increasingCosts' && maxHasTT
 			? `/${limitedBuys}`
@@ -516,10 +832,10 @@ let shopAssist = {
 		// sold out slots get an empty max cell, "(0x)" carries no information
 		h += limitReached
 			? `<td class="costs"></td>`
-			: `<td class="costs ${maxBuys > 0 && (maxBuys === limitedBuys || limitedBuys === Infinity) ? 'canBuy' : ''}${maxHasTT ? ' fh-tooltip' : ''}"${maxHasTT ? ` data-callback_tt="shopAssist.allTT" data-slotid="${slot.slotId}"` : ''}>
+			: `<td class="costs ${maxClass}${maxHasTT ? ' fh-tooltip' : ''}"${maxHasTT ? ` data-callback_tt="shopAssist.allTT" data-slotid="${slot.slotId}"` : ''}>
 				<div>
 					${maxFragments}
-					<span>(<span class="${maxBuys > 0 ? 'buyable' : ''}">${maxBuys}</span>${maxSuffix})</span>
+					<span>(<span class="${countClass}">${maxBuys}</span>${maxSuffix})</span>
 				</div>
 				${maxCosts}
 			</td>`;
@@ -527,10 +843,104 @@ let shopAssist = {
 
 		// "buy all remaining" tooltip
 		if (maxHasTT && limitedBuys > maxBuys) {
-			shopAssist.allTTContent[slot.slotId] = shopAssist.ttCostTable(i18n('Boxes.ShopAssist.All'), slot, limitedBuys, unlocked, limitReached);
+			shopAssist.allTTContent[slot.slotId] = shopAssist.ttCostTable(i18n('Boxes.ShopAssist.All'), slot, limitedBuys, purchasable);
 		}
 
+		// filter data: the search also finds kits by the buildings they contain
+		shopAssist.rowData[slot.slotId] = {
+			search: shopAssist.normalize([reward.name, reward.assembledReward?.name, ...buildingList.map(id => MainParser.CityEntities?.[id]?.name)].filter(Boolean).join('\n')),
+			category: shopAssist.categoryOf(reward),
+			currencies: Object.keys(slot.baseCost?.resources || {}),
+			unlocked: unlocked,
+			buyable: purchasable && single.canBuyWithReward
+		};
+
 		return h;
+	},
+
+
+	/**
+	 * Item a fragment reward assembles to, taken from its id
+	 * ("fragment#selection_kit_GBG26G#75" => "selection_kit_GBG26G"), so slot
+	 * rewards and battleground rewards with other amounts can be matched
+	 *
+	 * @param {string} id reward id
+	 * @returns {string}
+	 */
+	fragmentTarget: (id) => /^fragment#(.+)#\d+$/.exec(id || '')?.[1] || id,
+
+
+	/**
+	 * Key the placement rewards are valid for: they depend on store (season) and league
+	 *
+	 * @param {Object} gbg battleground state
+	 * @returns {string}
+	 */
+	gbgKey: (gbg) => `${gbg.storeId}#${gbg.league}`,
+
+
+	/**
+	 * Rank of a participant by the known victory points
+	 *
+	 * @param {number|null} participantId
+	 * @returns {number|null}
+	 */
+	gbgRankFromVictoryPoints: (participantId) => {
+		const vp = shopAssist.gbgVictoryPoints;
+		if (!vp || participantId === null || vp[participantId] === undefined) return null;
+		return 1 + Object.values(vp).filter(v => v > vp[participantId]).length;
+	},
+
+
+	/**
+	 * Merges new battleground data, persists it and redraws an open box
+	 *
+	 * @param {Object} changes fields of shopAssist.gbg
+	 */
+	updateGbg: (changes) => {
+		shopAssist.gbg = Object.assign(shopAssist.gbg || {}, changes);
+		localStorage.setItem('shopAssist.gbg', JSON.stringify(shopAssist.gbg));
+
+		if ($('#shopAssist').length === 0) return;
+		clearTimeout(shopAssist.timeout);
+		shopAssist.timeout = setTimeout(shopAssist.Show, 100);
+	},
+
+
+	/**
+	 * Determines the placement reward of the running guild battleground that
+	 * applies to the open store (its currencies and the fragments it sells)
+	 *
+	 * @returns {{applicable: boolean, known: boolean, ownRank: number|null, rank: number|null, ranks: number[], endsAt: number, resources: Object<string, number>, fragments: Object<string, number>}}
+	 *   applicable: the battle rewards this store; known: rewards per rank are known; rank: selected rank (null = off)
+	 */
+	gbgInfo: () => {
+		const gbg = shopAssist.gbg;
+		const info = { applicable: false, known: false, ownRank: gbg?.rank || null, rank: null, ranks: [], endsAt: gbg?.endsAt || 0, resources: {}, fragments: {} };
+
+		// the rewards are credited when the battle ends, from then on they are part of the stock
+		if (!gbg?.endsAt || gbg.endsAt <= GameTime.get() || !shopAssist.slots) return info;
+
+		const currencies = shopAssist.shopMeta[shopAssist.storeId]?.resources || [];
+		const kits = new Set(shopAssist.slots.filter(s => s.reward.subType === 'fragment').map(s => shopAssist.fragmentTarget(s.reward.id)));
+		const relevant = (r) => r.subType === 'fragment'
+			? kits.has(shopAssist.fragmentTarget(r.id))
+			: r.type === 'resource' && currencies.includes(r.subType);
+
+		info.known = !!gbg.rewards && gbg.rewardsKey === shopAssist.gbgKey(gbg);
+		info.applicable = info.known
+			? Object.values(gbg.rewards).some(list => list.some(relevant))
+			: gbg.storeId === shopAssist.storeId;
+		if (!info.applicable || !info.known) return info;
+
+		info.ranks = Object.keys(gbg.rewards).map(Number).sort((a, b) => a - b);
+		info.rank = shopAssist.gbgMode === 'off' ? null : (shopAssist.gbgMode === 'auto' ? info.ownRank : Number(shopAssist.gbgMode));
+		for (const r of gbg.rewards[info.rank] || []) {
+			if (!relevant(r)) continue;
+			const [target, key] = r.subType === 'fragment' ? [info.fragments, shopAssist.fragmentTarget(r.id)] : [info.resources, r.subType];
+			target[key] = (target[key] || 0) + r.amount;
+		}
+		return info;
 	},
 
 
@@ -704,7 +1114,7 @@ let shopAssist = {
 
 
 	/**
-	 * Shows a toast for every alerted slot that became affordable
+	 * Shows a toast for every alerted slot that became affordable (actual stock only)
 	 */
 	checkAlerts: () => {
 		for (const [key, slot] of Object.entries(shopAssist.alerts)) {

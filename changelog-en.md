@@ -6,9 +6,13 @@
 - GB Goods Planner: buildings already standing in your city have an eye in front of their picture – one click marks all of them in your city with an arrow
 - GB Goods Planner: time limited buildings of your city show at the hourglass how long they still stand before they fall back
 - Guild Battlegrounds map: a double click on a sector opens it in the game, ready to attack or negotiate (Chrome and Edge)
+- Shop Assistant: new search that also finds the buildings inside selection kits, a selection for buildings, kits, fragments and resources, and the filter “Only affordable”
+- Shop Assistant: clearer layout – empty columns are left out, fragments are listed shortly as “🧩 75 kit name”, and the title names the opened shop
+- Shop Assistant: in the Guild Battlegrounds shop it adds the reward of your current rank (or any rank you pick) to your coins and fragments; yellow means “affordable only with the reward”. Open the battlegrounds leaderboard once for this
 
 **Bugfixes**
 
+- Shop Assistant: locked offers are no longer marked green as affordable in the “Max” column
 - Negotiation helper: no longer reports “Negotiation has been cancelled” in the middle of a running negotiation now and then – it only ends when you win, give up or the game ends the negotiation
 - Power leveling: no longer freezes the game with long lists (e.g. a GB with gold levels on a low level) – the first rows show up at once, the rest follows in small steps, and the list is no longer rebuilt on every little change
 
