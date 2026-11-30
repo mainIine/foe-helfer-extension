@@ -642,6 +642,29 @@ let HTML = {
 
 
 	/**
+	 * Places a movable box to the right of another box, at the same height and inside
+	 * the viewport. Sets the --x/--y offsets HTML.Box positions with, so the box can
+	 * still be dragged afterwards
+	 *
+	 * @param {string} id Box element ID
+	 * @param {string} anchorId ID of the box to place it beside
+	 * @param {number} [gap=10] Distance to the other box in pixels
+	 */
+	PlaceBoxBeside: (id, anchorId, gap = 10) => {
+		const box = $('#' + id),
+			anchor = $('#' + anchorId);
+
+		if (box.length === 0 || anchor.length === 0) return;
+
+		const { left, top } = anchor.offset(),
+			maxLeft = Math.max(0, window.innerWidth - box.outerWidth() - 5),
+			cords = mouseActions.calcCoords([Math.min(left + anchor.outerWidth() + gap, maxLeft), Math.max(0, top)], 'Center');
+
+		box.css({ '--x': cords[0] + 'px', '--y': cords[1] + 'px' });
+	},
+
+
+	/**
 	 * Makes a box resizable and persists its size in localStorage
 	 *
 	 * @param {string} id Box element ID

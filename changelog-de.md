@@ -9,12 +9,15 @@
 - Shop Assistent: neue Suche, die auch die Gebäude in Auswahl-Kits findet, eine Auswahl nach Gebäuden, Kits, Fragmenten und Ressourcen sowie der Filter „Nur kaufbar“
 - Shop Assistent: übersichtlicher – leere Spalten fallen weg, Fragmente stehen kurz als „🧩 75 Kit-Name“ da, und der Titel nennt den geöffneten Shop
 - Shop Assistent: rechnet im Gildengefechte-Shop die Belohnung deines aktuellen Platzes (oder eines frei gewählten) zu Münzen und Fragmenten dazu; gelb heißt „erst mit der Belohnung kaufbar“. Dafür einmal die Bestenliste der Gefechte öffnen
+- Kulturelle Siedlungen & Quanten-Invasion: Die Alarm-Liste lässt sich mit einem Klick auf ihre Überschrift einklappen – praktisch, wenn viele Produktionen zu unterschiedlichen Zeiten fertig werden
 
 **Bugfixes**
 
 - Shop Assistent: gesperrte Angebote werden in der Spalte „Max“ nicht mehr grün als kaufbar markiert
 - Verhandlungsassistent: meldet nicht mehr ab und zu mitten in einer laufenden Verhandlung „Verhandlung wurde abgebrochen“ – er endet nur noch, wenn du gewinnst, aufgibst oder das Spiel die Verhandlung beendet
 - Powerleveln: friert das Spiel bei langen Listen (z. B. ein LG mit Gold-Stufen auf niedriger Stufe) nicht mehr ein – die ersten Zeilen erscheinen sofort, der Rest folgt in kleinen Schritten, und die Liste wird nicht mehr bei jeder Kleinigkeit neu aufgebaut
+- Gildengefechte und QI: Das Snapshot Log öffnet sich nicht mehr außerhalb des Bildschirms und lässt sich sofort verschieben
+- Gildengefechte: Die Zermürbungschance (Fokus-Ziele, Live-Übersicht) zeigt keinen zu niedrigen Wert mehr an, wenn in den Nachbarsektoren Gebäude ausgetauscht wurden, während die Karte geschlossen war
 
 ---
 

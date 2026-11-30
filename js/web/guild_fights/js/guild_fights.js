@@ -117,6 +117,7 @@ FoEproxy.addHandler('GuildBattlegroundService', 'getBattleground', (data, postDa
 	}
 
 	Guild_fights.MapData = data.responseData;
+	Guild_fights.MapDataAt = GameTime.get();
 
 	// the signals come with the map data; a focus panel the player closed returns with every visit
 	Guild_fights.FocusPanelDismissed = false;
@@ -215,6 +216,8 @@ let Guild_fights = {
 	showMarkerButton: 1,
 	// known placed buildings per own province, collected from getBuildings responses (ajax + websocket)
 	ProvinceBuildings: JSON.parse(localStorage.getItem('GuildFights.ProvinceBuildings') || '{}'),
+	// game time the map data (getBattleground) arrived, provinces updated by websocket carry their own attritionAt
+	MapDataAt: 0,
 	// offset to server time in minutes entered in the settings, null = use the detected one
 	serverOffsetManual: JSON.parse(localStorage.getItem('GuildFights.serverOffsetManual') || 'null'),
 	// offset to server time in minutes detected from the attrition timer
@@ -351,6 +354,7 @@ let Guild_fights = {
 					if (provinceData.gainAttritionChance === undefined) {
 						delete province.gainAttritionChance;
 					}
+					province.attritionAt = GameTime.get();
 
 					// keep the enriched plain text owner name in sync with the ownerId
 					let participant = Guild_fights.MapData.battlegroundParticipants.find(p => p.participantId === province.ownerId);
@@ -1155,6 +1159,7 @@ let Guild_fights = {
 	 *
 	 * @param provinceId
 	 * @param {?Object[]} buildingIds [{id, readyAt}], or null to forget the province (e.g. sector lost)
+	 *                                The game time of the storing is kept in storedAt
 	 */
 	StoreProvinceBuildings: (provinceId, buildingIds) => {
 		let store = Guild_fights.ProvinceBuildings;
@@ -1162,12 +1167,15 @@ let Guild_fights = {
 		if (store.gbground !== Guild_fights.CurrentGBGRound) {
 			store = { gbground: Guild_fights.CurrentGBGRound, provinces: {} };
 		}
+		store.storedAt = store.storedAt || {};
 
 		if (buildingIds === null) {
 			delete store.provinces[provinceId];
+			delete store.storedAt[provinceId];
 		}
 		else {
 			store.provinces[provinceId] = buildingIds;
+			store.storedAt[provinceId] = GameTime.get();
 		}
 
 		Guild_fights.ProvinceBuildings = store;
@@ -1247,6 +1255,31 @@ let Guild_fights = {
 
 
 	/**
+	 * Whether the building knowledge of the adjacent own sectors is newer than the
+	 * server value of the province: a building list stored or a building finished
+	 * after that value arrived
+	 *
+	 * @param province
+	 * @returns {boolean}
+	 */
+	HasNewerBuildingKnowledge: (province) => {
+		let own = Guild_fights.MapData?.currentParticipantId,
+			id = province.id || 0,
+			connections = ProvinceMap.ProvinceData()?.find(e => e.id === id)?.connections || [],
+			store = Guild_fights.ProvinceBuildings,
+			since = province.attritionAt ?? Guild_fights.MapDataAt,
+			now = GameTime.get();
+
+		return connections.some(link => {
+			if (Guild_fights.MapData.map.provinces[link]?.ownerId !== own) return false;
+			if ((store.storedAt?.[link] || 0) > since) return true;
+
+			return (store.provinces?.[link] || []).some(b => b.readyAt > since && b.readyAt <= now);
+		});
+	},
+
+
+	/**
 	 * Attrition chance of a province. Attackable sectors: the server value from
 	 * getBattleground/getProvinces, improved by the live building knowledge of the
 	 * adjacent own sectors (the server value lags behind fresh builds).
@@ -1266,7 +1299,10 @@ let Guild_fights = {
 		if (server === undefined) return derived;
 		if (derived === undefined) return server;
 
-		// both values can only be outdated upwards
+		// a lower derived value is only the fresher one if something was learned after the server value arrived,
+		// otherwise the stored building lists are stale (e.g. buildings replaced while the map was closed)
+		if (derived < server && !Guild_fights.HasNewerBuildingKnowledge(province)) return server;
+
 		return Math.min(server, derived);
 	},
 
@@ -1422,9 +1458,6 @@ let Guild_fights = {
 	 */
 	ShowDetailViewBox: (d) => {
 		if ($('#GildPlayersDetailView').length === 0) {
-			let ptop = null,
-				pright = null;
-
 			HTML.Box({
 				id: 'GildPlayersDetailView',
 				title: i18n('Boxes.GuildFights.SnapshotLog'),
@@ -1435,10 +1468,9 @@ let Guild_fights = {
 			    active_maps:"gg"
 			});
 
+			// without a saved position the log opens beside the overview
 			if (localStorage.getItem('GildPlayersDetailViewCords') === null) {
-				ptop = $('#GildPlayers').length !== 0 ? $('#GildPlayers').position().top : 0;
-				pright = $('#GildPlayers').length !== 0 ? ($('#GildPlayers').position().left + $('#GildPlayers').width() + 10) : 0;
-				$('#GildPlayersDetailView').css('top', ptop + 'px').css('left', (pright * 1) + 'px');
+				HTML.PlaceBoxBeside('GildPlayersDetailView', 'GildPlayers');
 			}
 		}
 

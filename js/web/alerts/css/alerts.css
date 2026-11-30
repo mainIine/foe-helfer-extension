@@ -307,6 +307,16 @@ input.hidden {
 	white-space: nowrap;
 }
 
+.map-alerts th .toggle {
+	display: inline-block;
+	width: 1em;
+	color: var(--sunflower);
+}
+
+.map-alerts table.collapsed tbody {
+	display: none;
+}
+
 .map-alerts tr.all-ready td {
 	color: var(--sunflower);
 	font-weight: 700;
