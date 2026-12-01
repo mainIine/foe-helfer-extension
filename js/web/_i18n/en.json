@@ -2428,5 +2428,12 @@
     "Settings.doubleFPtimeout.Title": "Double donation blocker",
     "StrategyPoints.BuyableFP": "FoE-Helper: Number of FPs that can be bought with coins.",
     "StrategyPoints.FPInBar": "FoE-Helper: Number of FPs in your bar.",
+    "ToolbarPopup.Alerts.Empty": "No alerts set",
+    "ToolbarPopup.Alerts.EmptyHint": "Create alerts in the game. They are listed here even while the game is closed.",
+    "ToolbarPopup.Alerts.OpenWorld": "Open __world__",
+    "ToolbarPopup.Donate.Desc": "Like this free extension? Every little donation is always welcome.",
+    "ToolbarPopup.Donate.Thanks": "Thank you so much!",
+    "ToolbarPopup.Donate.Title": "Donate",
+    "ToolbarPopup.Intro": "A third-party browser extension for Forge of Empires.",
     "_Language": "English"
 }

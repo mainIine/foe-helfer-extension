@@ -10,6 +10,7 @@
 - Shop Assistant: clearer layout – empty columns are left out, fragments are listed shortly as “🧩 75 kit name”, and the title names the opened shop
 - Shop Assistant: in the Guild Battlegrounds shop it adds the reward of your current rank (or any rank you pick) to your coins and fragments; yellow means “affordable only with the reward”. Open the battlegrounds leaderboard once for this
 - Cultural Settlements & Quantum Incursion: the alert list folds with a click on its heading – handy when many productions finish at different times
+- Alerts: a click on the helper icon in the browser toolbar now lists all alerts with a countdown – even while the game is closed. A click on an alert opens its world, the × deletes it
 
 **Bugfixes**
 
