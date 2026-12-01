@@ -14,57 +14,71 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
-		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-        <link href="/vendor/bootstrap-4.2.1/css/bootstrap.min.css" rel="stylesheet">
-        <link href="../css/popup.css" rel="stylesheet">
-    </head>
-    <body>
-        <section>
-            <h3 data-translate="title">FoE Helfer</h3>
-            <p data-translate="intro">A thirdparty browser extension for Forge of Empires.</p>
-        </section>
-        <section id="links">
-            <ul class="helplist">
-                <li>
-                    <a href="https://discord.gg/uQY7rqDJ7z" target="_blank">
-                        <span class="discord">&nbsp;</span> Discord
-                    </a>
-                </li>
-                <li>
-                    <a href="https://github.com/mainIine/foe-helfer-extension/issues" target="_blank">
-                        <span class="github">&nbsp;</span> GitHub
-                    </a>
-                </li>
-                <li>
-                    <a href="https://foe-helper.com" target="_blank">
-                        <span class="website">&nbsp;</span> Website
-                    </a>
-                </li>
-            </ul>
-        </section>
-        <section id="donate">
-            <h3 data-translate="donate">Spenden</h3>
-            <p>
-                <span data-translate="desc">
-                    Dir gefällt diese kostenlose Extension?<br> Jede kleine Spende ist immer gern gesehen.
-                </span>
-                <span data-translate="thanks">
-                    Vielen Dank! <!-- a href="alerts.html" class="text-right">Alerts</a -->
-                </span>
-            </p>
-            <p>
-                <span class="paypal-link">
-                    <img src="../css/images/paypal-donate.png" alt="PayPal Donation">
-                </span>
-            </p>
-        </section>
-        <footer class="text-right">
-            <small class="text-muted">
-	            &copy; <span id="year"></span> - <span class="foe-link">foe-helper.com</span>
-            </small>
-        </footer>
+		<meta charset="utf-8">
+		<title>FoE Helper</title>
+		<link href="../css/web/variables.css" rel="stylesheet">
+		<link href="../css/popup.css" rel="stylesheet">
+	</head>
+	<body>
+		<header>
+			<img src="../images/app48.png" width="36" height="36" alt="">
+			<div class="brand">
+				<h1 id="app-name">FoE Helper</h1>
+				<p data-i18n="ToolbarPopup.Intro">A third-party browser extension for Forge of Empires.</p>
+			</div>
+			<span id="version"></span>
+		</header>
 
-        <script src="/vendor/jQuery/jquery.min.js"></script>
-        <script src="../js/popup.js"></script>
-    </body>
+		<main>
+			<h2>
+				<span data-i18n="Boxes.Alerts.Title">Alerts</span>
+				<span id="alert-count" class="count" hidden></span>
+			</h2>
+
+			<ul id="alerts-upcoming" class="alert-list"></ul>
+
+			<div id="alerts-empty" hidden>
+				<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+					<path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6v-5a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/>
+				</svg>
+				<strong data-i18n="ToolbarPopup.Alerts.Empty">No alerts set</strong>
+				<p data-i18n="ToolbarPopup.Alerts.EmptyHint">Create alerts in the game. They are listed here even while the game is closed.</p>
+			</div>
+
+			<details id="alerts-expired" hidden>
+				<summary>
+					<span data-i18n="Boxes.Alerts.Form.Expired">Expired</span>
+					<span id="expired-count" class="count"></span>
+				</summary>
+				<ul id="alerts-expired-list" class="alert-list"></ul>
+			</details>
+		</main>
+
+		<nav id="links">
+			<a href="https://discord.gg/uQY7rqDJ7z" target="_blank" rel="noopener"><span class="icon discord"></span>Discord</a>
+			<a href="https://github.com/mainIine/foe-helfer-extension/issues" target="_blank" rel="noopener"><span class="icon github"></span>GitHub</a>
+			<a href="https://foe-helper.com" target="_blank" rel="noopener"><span class="icon website"></span>Website</a>
+		</nav>
+
+		<section id="donate">
+			<div>
+				<h2 data-i18n="ToolbarPopup.Donate.Title">Donate</h2>
+				<p>
+					<span data-i18n="ToolbarPopup.Donate.Desc">Like this free extension? Every little donation is always welcome.</span>
+					<span data-i18n="ToolbarPopup.Donate.Thanks">Thank you so much!</span>
+				</p>
+			</div>
+			<a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&amp;hosted_button_id=CNZWYJWRFY3T2&amp;source=url" target="_blank" rel="noopener">
+				<img src="../css/images/paypal-donate.png" alt="PayPal">
+			</a>
+		</section>
+
+		<footer>
+			&copy; <span id="year"></span> &ndash; <a href="https://foe-helper.com" target="_blank" rel="noopener">foe-helper.com</a>
+		</footer>
+
+		<script src="/vendor/browser-polyfill/browser-polyfill.min.js"></script>
+		<script src="../js/web/_languages/js/_languages.js"></script>
+		<script src="../js/popup.js"></script>
+	</body>
 </html>

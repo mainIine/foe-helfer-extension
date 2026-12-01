@@ -1448,5 +1448,8 @@
     "Settings.doubleFPtimeout.Desc": "Visar en temporär box som täcker rutan för FP-donation efter donation. Värdet anger hur många sekunder boxen täcker. 0 = boxen är inaktiverad",
     "Settings.doubleFPtimeout.Title": "Dubbel-donation blockerare",
     "StrategyPoints.BuyableFP": "Antal FP som kan köpas med mynt.",
+    "ToolbarPopup.Donate.Desc": "Du kommer tycka om detta lilla gratis tillägg och stöd det så det kan fortsätta så? Varje liten donation för support är välkommet.",
+    "ToolbarPopup.Donate.Thanks": "Tack så mucket!",
+    "ToolbarPopup.Intro": "Ett webbläsartillägg från tredje part för Forge of Empires.",
     "_Language": "Svenska"
 }

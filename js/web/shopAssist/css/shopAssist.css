@@ -15,99 +15,200 @@
 	top: 50px;
 	left: calc(100vw - 350px);
 	width: 280px;
-    height: 300px;
+	height: 300px;
 }
 
+/* toolbar on top, only the table scrolls */
 #shopAssistBody {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+#shopAssistToolbar {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 4px 5px;
+	border-bottom: 1px solid var(--border-table-bottom);
+}
+
+.shopAssistToolbarRow {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+}
+
+#shopAssistSearch {
+	flex: 1 1 120px;
+	min-width: 100px;
+}
+
+#shopAssistToolbar select {
+	flex: 0 1 auto;
+	max-width: 220px;
+}
+
+#shopAssistToolbar label {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	margin: 0;
+	white-space: nowrap;
+}
+
+#shopAssistGbg {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	white-space: nowrap;
+}
+
+#shopAssistGbg:empty {
+	display: none;
+}
+
+#shopAssistGbg .gbgHint {
+	color: var(--sunflower);
+	cursor: help;
+}
+
+#shopAssistCount {
+	opacity: 0.75;
+}
+
+#shopAssistCurrencies {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 4px 10px;
+	margin-left: auto;
+	font-weight: 600;
+}
+
+#shopAssistCurrencies .shopResource {
+	opacity: 0.5;
+	white-space: nowrap;
+}
+
+#shopAssistCurrencies .shopResource.active {
+	opacity: 1;
+}
+
+#shopAssistCurrencies .shopResource:hover {
+	filter: drop-shadow(0px 0px 4px goldenrod);
+}
+
+#shopAssistCurrencies img {
+	height: 21px;
+	padding-left: 2px;
+}
+
+#shopAssistTableWrap {
+	flex: 1 1 auto;
+	min-height: 0;
 	overflow: auto;
 }
 
-.shopAssistTable div.flexbetween {
-	display:flex;
-	justify-content: space-between;
-	width:100%;
-	gap:5px;
+#shopAssistNoResults {
+	display: none;
+	padding: 10px;
+	text-align: center;
+	opacity: 0.75;
 }
 
+/* expected guild battlegrounds reward */
+#shopAssist .gbgBonus {
+	margin-left: 2px;
+	color: var(--sunflower);
+	font-size: 0.85em;
+}
 
-.shopAssistTable thead tr:last-child {
+/* table */
+.shopAssistTable thead th {
 	position: sticky;
 	top: 0;
-}
-.shopAssistTable thead {
+	z-index: 1;
 	text-align: center;
 }
-.shopAssistTable thead tr:nth-child(1) th:nth-child(1),
-.shopAssistTable thead tr:nth-child(2) th:nth-child(2),
-.shopAssistTable td:nth-child(3){
+
+.shopAssistTable thead th.name {
 	text-align: left;
 }
-.shopAssistTable thead tr:nth-child(1) th:nth-child(2){
-	text-align: right;
+
+.shopAssistTable tr.filtered {
+	display: none;
 }
-.shopAssistTable .shopResource {
-	margin-right: 10px;
-	opacity: 0.5;
-}
-.shopAssistTable .shopResource.active {
-	opacity: 1;
-}
-.shopAssistTable .shopResource:hover {
-	filter: drop-shadow(0px 0px 4px goldenrod);
-}
+
 .shopAssistTable td {
 	text-align: center;
 	white-space: nowrap;
 }
-.shopAssistTable td:nth-child(3) {
-	width:70%;
-	white-space: wrap;
+
+.shopAssistTable td.name {
+	width: 70%;
+	text-align: left;
+	white-space: normal;
 }
+
+.shopAssistTable td.name .fragmentAmount {
+	font-weight: 600;
+}
+
 .shopAssistTable td.canBuy {
 	background-color: var(--table-bg-success);
 	color: var(--success);
 }
+
+/* affordable only with the selected guild battlegrounds reward */
+.shopAssistTable td.canBuyReward {
+	background-color: rgba(255, 181, 57, 0.15);
+	color: var(--sunflower);
+}
+
 .shopAssistTable td.locked {
 	background-color: var(--table-bg-error);
 	color: var(--text-red);
 }
+
 .shopAssistTable td.costs {
 	vertical-align: bottom;
 	text-align: right;
 	padding: 2px 7px;
 }
-.shopAssistTable td:nth-last-child(3) {
-	border-left: 1px solid var(--border-table-top);
-}
-.shopAssistTable td:nth-last-child(4) {
+
+.shopAssistTable td.inventory {
 	border-right: 1px solid var(--border-table-bottom);
 }
 
-.shopAssistTable.favouritesOnly tbody tr:not(.isShopFavourite) {
-	display: none;
+.shopAssistTable td.inventory + td {
+	border-left: 1px solid var(--border-table-top);
 }
-.shopAssistTable.unlockedOnly tbody tr:not(.isUnlocked) {
-	display: none;
-}
-.shopAssistTable .shopFavourite:after{
+
+.shopAssistTable .shopFavourite:after {
 	content: '☆';
 	color: var(--sunflower);
 	font-size: large;
 }
-.shopAssistTable .isShopFavourite .shopFavourite:after{
+
+.shopAssistTable .isShopFavourite .shopFavourite:after {
 	content: '★';
 	color: var(--sunflower);
 }
+
 .shopAssistTable .shopAlert:after {
 	content: '🔕';
 	font-size: smaller;
 }
+
 .shopAssistTable .shopAlert.alertActive:after {
 	content: '🔔';
 }
 
 .shopAssistTable .shopAlert:hover,
-.shopAssistTable .shopFavourite:hover{
+.shopAssistTable .shopFavourite:hover {
 	text-shadow: 0 0 3px var(--sunflower);
 	opacity: 1;
 }
@@ -121,20 +222,28 @@
 	color: var(--sunflower);
 	font-weight: 600;
 }
+
 .shopAssistTable td.inventory .assemblable {
 	color: var(--sunflower);
 }
+
 .shopAssistTable td.inventory .fragment-bar {
+	display: flex;
 	height: 3px;
 	margin-top: 2px;
 	background: rgba(255, 255, 255, 0.2);
 	border-radius: 2px;
 	overflow: hidden;
 }
+
 .shopAssistTable td.inventory .fragment-bar span {
-	display: block;
+	flex: none;
 	height: 100%;
 	background: #7ea83b;
+}
+
+.shopAssistTable td.inventory .fragment-bar span.bonus {
+	background: var(--sunflower);
 }
 
 .shopAssistTable img {
@@ -148,23 +257,23 @@
 	padding-left: 0;
 }
 
-#shopAssistUnlock {
-	margin-left: 10px;
-}
-
 #shopAssist .shopDiscount::before {
 	content: '▼';
 	margin-right: 2px;
 }
 
-#shopAssist .buyable {
-	color: var(--success);
-    font-weight: 600;
-    text-shadow: 0px 0px 3px var(--black);
+#shopAssist .buyable,
+#shopAssist .buyableReward {
+	font-weight: 600;
+	text-shadow: 0px 0px 3px var(--black);
 }
 
-#shopAssist .currencyFiltered {
-	display: none;
+#shopAssist .buyable {
+	color: var(--success);
+}
+
+#shopAssist .buyableReward {
+	color: var(--sunflower);
 }
 
 /* building image row in the building tooltip */
@@ -172,6 +281,7 @@
 	text-align: center;
 	vertical-align: bottom;
 }
+
 .buildingTT .buildingTTImg img {
 	max-width: 150px;
 	max-height: 130px;

@@ -40,6 +40,15 @@ let Allies = {
 	/** @type {{rarity: string, term: string}} Active list filters, preserved across re-renders */
 	filter: { rarity: '', term: '' },
 
+	/**
+	 * State of the level-up mini box: polling timer, ticks since it was opened, whether the
+	 * game's ally window could be read, the displayed ally, the ally last selected in the
+	 * game and the signature of the rendered content.
+	 *
+	 * @type {{timer: ?number, ticks: number, seen: boolean, allyId: ?number, gameAllyId: ?number, signature: string}}
+	 */
+	levelUp: { timer: null, ticks: 0, seen: false, allyId: null, gameAllyId: null, signature: '' },
+
 
 	/**
 	 * Stores the full ally list and rebuilds the building assignment index.
@@ -764,6 +773,227 @@ let Allies = {
 
 
 	/**
+	 * Calculates how far the resources in stock level an ally up, one level after the other
+	 * with the costs from the `allies` metadata, up to the max level of its rarity.
+	 *
+	 * @param {Object} ally Ally with `allyId`, `rarity` and `level`
+	 * @returns {?{from: number, to: number, cost: number, rest: number, missing: ?number, resource: ?string}}
+	 *          `to` is the highest affordable level, `cost` its total price, `rest` what is left
+	 *          of the resources involved and `missing` what the level after `to` still needs
+	 *          (null at max level). Null when the metadata has no costs for the ally.
+	 */
+	levelUpPlan: (ally) => {
+		const costs = Allies.meta?.[ally.allyId]?.levelUpCosts;
+		if (!costs) return null;
+
+		const max = Allies.rarities?.[ally.rarity?.value ?? ally.rarity]?.maxLevel ?? Infinity;
+		const left = {};
+		const stock = (id) => left[id] ??= (ResourceStock[id] || 0);
+		const step = (level) => Object.entries(costs[level + 1]?.resources || {});
+
+		let level = ally.level;
+		let cost = 0;
+
+		for (; level < max; level++) {
+			const price = step(level);
+			if (!price.length || price.some(([id, amount]) => stock(id) < amount)) break;
+
+			for (const [id, amount] of price) {
+				left[id] -= amount;
+				cost += amount;
+			}
+		}
+
+		const next = level < max ? step(level) : [];
+
+		return {
+			from: ally.level,
+			to: level,
+			cost: cost,
+			missing: next.length ? next.reduce((sum, [id, amount]) => sum + Math.max(0, amount - stock(id)), 0) : null,
+			rest: Object.values(left).reduce((sum, amount) => sum + amount, 0),
+			resource: Object.keys(left)[0] || null,
+		};
+	},
+
+
+	/**
+	 * Reads the game's ally window from the game engine (captured by the BuildingMarker,
+	 * Chrome and Edge only): the selected ally with its level and the window position.
+	 * Nothing is called or changed in the game besides reading the window bounds.
+	 *
+	 * @returns {?{allyId: ?number, level: ?number, pos: ?{left: number, top: number, width: number}}}
+	 *          Null while the window is closed or the engine is not available
+	 */
+	gameWindowState: () => {
+		const stage = BuildingMarker._app?.stage;
+		if (!stage) return null;
+
+		// the window sits a few levels below the stage: Main > window layer > window view
+		const find = (node, depth) => {
+			if (node?.__class__?.__name__?.endsWith('.allies.view.AllyWindow')) return node;
+			if (depth === 0) return null;
+
+			for (const child of node?.__children || []) {
+				const hit = find(child, depth - 1);
+				if (hit) return hit;
+			}
+
+			return null;
+		};
+
+		const win = find(stage, 5);
+		if (!win) return null;
+
+		const ally = win._model?._dependencies?.usableAllyModel?._selectedItem?.value;
+		const state = { allyId: ally?.id ?? null, level: ally?._currentLevel?.value ?? null, pos: null };
+
+		// stage coordinates are css pixels relative to the game canvas
+		try {
+			const bounds = win.getBounds(stage);
+			const rect = document.querySelector('#openfl-content canvas')?.getBoundingClientRect();
+
+			if (rect && bounds) {
+				state.pos = { left: rect.left + bounds.x, top: rect.top + bounds.y, width: bounds.width };
+			}
+		} catch (e) { /* the box keeps its position from the css file */ }
+
+		return state;
+	},
+
+
+	/**
+	 * Opens the level-up mini box next to the game's ally window. It shows how many levels
+	 * the scrolls in stock buy for the ally selected in the game. Where the game window
+	 * can not be read (Firefox) the ally is chosen in the box and it is closed by hand.
+	 */
+	showLevelUpBox: () => {
+		if (!Settings.GetSetting('ShowAllyLevelUpBox') || $('#AllyLevelUp').length > 0) return;
+
+		HTML.AddCssFile('allies');
+
+		HTML.Box({
+			id: 'AllyLevelUp',
+			title: i18n('Boxes.AllyLevelUp.Title'),
+			onlyTitle: true,
+			auto_close: true,
+			active_maps: 'main',
+		});
+
+		$('#AllyLevelUp').on('change', 'select', function () {
+			Allies.levelUp.allyId = Number($(this).val()) || null;
+			Allies.levelUpTick();
+		});
+
+		if (BuildingMarker.supported) BuildingMarker._ensureEngine();
+
+		clearInterval(Allies.levelUp.timer);
+		Object.assign(Allies.levelUp, { ticks: 0, seen: false, allyId: null, gameAllyId: null, signature: '' });
+		Allies.levelUp.timer = setInterval(Allies.levelUpTick, 250);
+		Allies.levelUpTick();
+	},
+
+
+	/**
+	 * Keeps the level-up mini box in sync: follows the selection and the position of the
+	 * game's ally window, re-renders on changes (selection, level, stock) and removes the
+	 * box together with the game window. Stops itself once the box is gone.
+	 */
+	levelUpTick: () => {
+		const state = Allies.levelUp;
+		const box = document.getElementById('AllyLevelUp');
+
+		if (!box) {
+			clearInterval(state.timer);
+			state.timer = null;
+			return;
+		}
+
+		const game = Allies.gameWindowState();
+		state.ticks++;
+
+		if (game) {
+			state.seen = true;
+
+			// follow the game's selection, a choice made in the box stays until it changes
+			if (game.allyId && game.allyId !== state.gameAllyId) {
+				state.gameAllyId = state.allyId = game.allyId;
+			}
+
+			if (game.pos) {
+				const fit = (value, max) => Math.max(0, Math.min(value, max)) + 'px';
+
+				box.style.left = fit(game.pos.left + game.pos.width - 8, window.innerWidth - box.offsetWidth - 2);
+				box.style.top = fit(game.pos.top + 395, window.innerHeight - box.offsetHeight - 2);
+			}
+		}
+		else if (state.seen) {
+			// the game window was closed
+			box.remove();
+			return;
+		}
+
+		// give the engine a moment before falling back to the manual selection
+		const waiting = !state.seen && BuildingMarker.supported && !BuildingMarker._unsupported && state.ticks < 20;
+		box.classList.toggle('ally-levelup-waiting', waiting);
+		if (waiting) return;
+
+		const ally = Allies.allyList?.[state.allyId];
+		const level = (game?.allyId === state.allyId && game.level) || ally?.level;
+		const plan = ally ? Allies.levelUpPlan({ ...ally, level: level }) : null;
+		const signature = JSON.stringify([state.seen, state.allyId, plan, state.seen ? 0 : Object.keys(Allies.allyList || {}).length]);
+
+		if (signature === state.signature) return;
+
+		state.signature = signature;
+		$('#AllyLevelUpBody').html(Allies.levelUpHtml(ally, plan, !state.seen));
+	},
+
+
+	/**
+	 * Renders the content of the level-up mini box.
+	 *
+	 * @param {?Object} ally Displayed ally, null when none is selected
+	 * @param {?Object} plan Result of `levelUpPlan` for the ally
+	 * @param {boolean} manual Offer the allies as a select (game window not readable)
+	 * @returns {string} HTML string
+	 */
+	levelUpHtml: (ally, plan, manual) => {
+		const name = (a) => Allies.meta?.[a.allyId]?.name || a.allyId;
+		let h = '';
+
+		if (manual) {
+			const list = Object.values(Allies.allyList || {}).sort((a, b) => name(a).localeCompare(name(b)) || b.level - a.level);
+
+			h += `<select><option value="">${i18n('Boxes.AllyLevelUp.Select')}</option>`;
+			for (const a of list) {
+				h += `<option value="${a.id}"${a.id === ally?.id ? ' selected' : ''}>${name(a)} (${a.level})</option>`;
+			}
+			h += `</select>`;
+		}
+		else if (ally) {
+			h += `<div class="ally-name">${name(ally)}</div>`;
+		}
+
+		if (!plan) return h;
+
+		const icon = plan.resource ? srcLinks.icons(plan.resource) : '';
+		const levels = plan.to - plan.from;
+		const row = (key, amount) => `<tr><td>${i18n('Boxes.AllyLevelUp.' + key)}</td><td>${icon} ${HTML.Format(amount)}</td></tr>`;
+		let rows = '';
+
+		if (levels > 0) rows += row('Cost', plan.cost) + row('Rest', plan.rest);
+		if (plan.missing !== null) rows += row('Missing', plan.missing);
+
+		return h + `<div class="ally-levels${levels > 0 ? '' : ' none'}">
+				<strong>${plan.missing === null && levels === 0 ? i18n('Boxes.AllyList.MaxLevel') : '+' + levels}</strong>
+				<span>${i18n('Boxes.AllyList.Level')} ${plan.from}${levels > 0 ? ' → ' + plan.to : ''}</span>
+			</div>
+			${rows ? `<table>${rows}</table>` : ''}`;
+	},
+
+
+	/**
 	 * Renders the settings panel of the ally overview box.
 	 */
 	ShowSettings: () => {
@@ -771,6 +1001,7 @@ let Allies = {
 
 		let h = [];
 		h.push(`<p><label><input id="allyListAutoOpen" type="checkbox" ${(autoOpen === true) ? ' checked="checked"' : ''} />${i18n('Boxes.Settings.Autostart')}</label></p>`);
+		h.push(`<p><label><input id="allyLevelUpBox" type="checkbox" ${Settings.GetSetting('ShowAllyLevelUpBox') === true ? ' checked="checked"' : ''} />${i18n('Boxes.AllyLevelUp.Setting')}</label></p>`);
 		h.push(`<p><button onclick="Allies.SaveSettings()" id="save-bghelper-settings" class="btn" style="width:100%">${i18n('Boxes.Settings.Save')}</button></p>`);
 
 		$('#AllyListSettingsBox').html(h.join(''));
@@ -788,6 +1019,7 @@ let Allies = {
 		}
 
 		localStorage.setItem('ShowAllyList', value);
+		localStorage.setItem('ShowAllyLevelUpBox', $('#allyLevelUpBox').is(':checked'));
 
 		$(`#AllyListSettingsBox`).remove();
 	},
@@ -813,11 +1045,13 @@ FoEproxy.addMetaHandler('ally_types', (xhr) => {
 FoEproxy.addHandler('AllyService', 'getAllies', (data, postData) => {
 	Allies.getAllies(data.responseData);
 
-	if (!Settings.GetSetting('ShowAllyList')) return;
+	// only the game's ally window requests the allies on their own
+	if (postData[0].requestMethod !== 'getAllies') return;
 
-	if (postData[0].requestMethod === 'getAllies') {
-		Allies.showAllyList();
-	}
+	if (Settings.GetSetting('ShowAllyList')) Allies.showAllyList();
+
+	// after the overview, so that the mini box ends up in front of it
+	Allies.showLevelUpBox();
 });
 
 FoEproxy.addHandler('AllyService', 'getAssignedAllies', (data) => {

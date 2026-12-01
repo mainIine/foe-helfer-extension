@@ -1,5 +1,28 @@
 ## Extension Changelog
 
+##### 4.9.5.0
+**Update**
+
+- GB Goods Planner: buildings already standing in your city have an eye in front of their picture – one click marks all of them in your city with an arrow
+- GB Goods Planner: time limited buildings of your city show at the hourglass how long they still stand before they fall back
+- Guild Battlegrounds map: a double click on a sector opens it in the game, ready to attack or negotiate (Chrome and Edge)
+- Shop Assistant: new search that also finds the buildings inside selection kits, a selection for buildings, kits, fragments and resources, and the filter “Only affordable”
+- Shop Assistant: clearer layout – empty columns are left out, fragments are listed shortly as “🧩 75 kit name”, and the title names the opened shop
+- Shop Assistant: in the Guild Battlegrounds shop it adds the reward of your current rank (or any rank you pick) to your coins and fragments; yellow means “affordable only with the reward”. Open the battlegrounds leaderboard once for this
+- Cultural Settlements & Quantum Incursion: the alert list folds with a click on its heading – handy when many productions finish at different times
+- Alerts: a click on the helper icon in the browser toolbar now lists all alerts with a countdown – even while the game is closed. A click on an alert opens its world, the × deletes it
+- Allies: next to the game's ally window a small box shows how many levels your scrolls buy for the selected ally – with cost and what is left over. No more trial and error in the input field (can be turned off with the cog of the allies overview; in Firefox you pick the ally in the box)
+
+**Bugfixes**
+
+- Shop Assistant: locked offers are no longer marked green as affordable in the “Max” column
+- Negotiation helper: no longer reports “Negotiation has been cancelled” in the middle of a running negotiation now and then – it only ends when you win, give up or the game ends the negotiation
+- Power leveling: no longer freezes the game with long lists (e.g. a GB with gold levels on a low level) – the first rows show up at once, the rest follows in small steps, and the list is no longer rebuilt on every little change
+- Guild Battlegrounds and QI: the Snapshot Log no longer opens outside the screen and can be moved right away
+- Guild Battlegrounds: the attrition chance (focus targets, live overview) no longer shows a value that is too low when buildings in the adjacent sectors were replaced while the map was closed
+
+---
+
 ##### 4.9.4.0
 **Update**
 

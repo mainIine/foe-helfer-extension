@@ -1734,6 +1734,9 @@ let MapAlerts = {
 	/** Time (ms) this list last set per alert id, kept in localStorage: tells its own alerts from ones the player moved by hand */
 	Known: JSON.parse(localStorage.getItem('MapAlertsKnown') || '{}'),
 
+	/** The list is folded to its heading, kept in localStorage */
+	Collapsed: localStorage.getItem('MapAlertsCollapsed') === '1',
+
 	Busy: false,
 	RefreshTimer: null,
 	TickTimer: null,
@@ -1962,10 +1965,30 @@ let MapAlerts = {
 		if (rows.length === 0) return '';
 		rows.unshift(rows.pop());
 
-		return `<table class="foe-table">
-			<thead><tr><th colspan="3">${i18n('Boxes.Alerts.Title')}: ${MapAlerts.GetTitle()}</th></tr></thead>
+		const collapsed = MapAlerts.Collapsed,
+			set = entries.filter(entry => entry.alerts.length > 0).length;
+
+		// the heading folds the list, folded it names the number of times and of alerts set
+		return `<table class="foe-table${collapsed ? ' collapsed' : ''}">
+			<thead><tr><th colspan="3" class="clickable" onclick="MapAlerts.ToggleList()">
+				<span class="toggle">${collapsed ? '&#9656;' : '&#9662;'}</span> ${i18n('Boxes.Alerts.Title')}: ${MapAlerts.GetTitle()}${collapsed ? ` (${set}/${rows.length})` : ''}
+			</th></tr></thead>
 			<tbody>${rows.join('')}</tbody>
 		</table>`;
+	},
+
+
+	/**
+	 * Click on the heading: folds the list to its heading or unfolds it, in all boxes showing it
+	 *
+	 * @returns {void}
+	 */
+	ToggleList: () => {
+		MapAlerts.Collapsed = !MapAlerts.Collapsed;
+		localStorage.setItem('MapAlertsCollapsed', MapAlerts.Collapsed ? '1' : '0');
+
+		MapAlerts.Html = MapAlerts.Render();
+		$('.map-alerts').html(MapAlerts.Html);
 	},
 
 
