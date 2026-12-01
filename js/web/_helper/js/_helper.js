@@ -188,6 +188,7 @@ let HTML = {
 		// docs-pages:start
 		'Alerts': 'module/alerts',
 		'AlertsManage': 'module/alerts',
+		'AllyLevelUp': 'module/allies',
 		'AllyList': 'module/allies',
 		'BackgroundInfo': 'module/infobox',
 		'BoostList': 'module/productions',
