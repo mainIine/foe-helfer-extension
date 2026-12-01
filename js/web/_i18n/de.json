@@ -2427,5 +2427,12 @@
     "Settings.doubleFPtimeout.Title": "Doppeleinzahlungsblocker",
     "StrategyPoints.BuyableFP": "FoE-Helper: Anzahl der Forge Punkte, welche mit Münzen gekauft werden können.",
     "StrategyPoints.FPInBar": "FoE-Helper: Anzahl der Forge Punkte, in der FP-Leiste.",
+    "ToolbarPopup.Alerts.Empty": "Keine Alarme gesetzt",
+    "ToolbarPopup.Alerts.EmptyHint": "Alarme legst du im Spiel an. Hier siehst du sie auch dann, wenn das Spiel geschlossen ist.",
+    "ToolbarPopup.Alerts.OpenWorld": "__world__ öffnen",
+    "ToolbarPopup.Donate.Desc": "Dir gefällt diese kostenlose Extension? Jede kleine Spende ist immer gern gesehen.",
+    "ToolbarPopup.Donate.Thanks": "Vielen Dank!",
+    "ToolbarPopup.Donate.Title": "Spenden",
+    "ToolbarPopup.Intro": "Eine inoffizielle Browser-Erweiterung für Forge of Empires.",
     "_Language": "Deutsch"
 }

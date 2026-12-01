@@ -10,6 +10,7 @@
 - Shop Assistent: übersichtlicher – leere Spalten fallen weg, Fragmente stehen kurz als „🧩 75 Kit-Name“ da, und der Titel nennt den geöffneten Shop
 - Shop Assistent: rechnet im Gildengefechte-Shop die Belohnung deines aktuellen Platzes (oder eines frei gewählten) zu Münzen und Fragmenten dazu; gelb heißt „erst mit der Belohnung kaufbar“. Dafür einmal die Bestenliste der Gefechte öffnen
 - Kulturelle Siedlungen & Quanten-Invasion: Die Alarm-Liste lässt sich mit einem Klick auf ihre Überschrift einklappen – praktisch, wenn viele Produktionen zu unterschiedlichen Zeiten fertig werden
+- Alarme: Ein Klick auf das Helfer-Symbol in der Browserleiste zeigt jetzt alle Alarme mit Countdown – auch wenn das Spiel geschlossen ist. Ein Klick auf einen Alarm öffnet die passende Welt, das × löscht ihn
 
 **Bugfixes**
 

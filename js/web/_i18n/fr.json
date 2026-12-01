@@ -2441,5 +2441,8 @@
     "Settings.doubleFPtimeout.Title": "Bloqueur de double don",
     "StrategyPoints.BuyableFP": "FoE-Helper : Nombre de Points Forge pouvant être achetés avec des pièces.",
     "StrategyPoints.FPInBar": "FoE-Helper : Nombre de Pf dans votre barre.",
+    "ToolbarPopup.Donate.Desc": "Vous aimez cette petite extension ? Chaque petite donation est toujours la bienvenue.",
+    "ToolbarPopup.Donate.Thanks": "Merci beaucoup !",
+    "ToolbarPopup.Intro": "Une extension de navigateur tierce pour Forge of Empires.",
     "_Language": "Français"
 }
