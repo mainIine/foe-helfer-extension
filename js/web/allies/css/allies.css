@@ -94,3 +94,67 @@
 	margin-right: 8px;
 	white-space: nowrap;
 }
+
+/* level-up mini box: sits next to the game's ally window, the position is set by the
+   module where the game window can be read, otherwise these values apply */
+#AllyLevelUp {
+	width: 180px;
+	left: min(calc(50% + 456px), calc(100vw - 184px));
+	top: calc(50% + 130px);
+}
+
+#AllyLevelUp.ally-levelup-waiting {
+	visibility: hidden;
+}
+
+#AllyLevelUpBody {
+	padding: 4px 6px 6px;
+}
+
+#AllyLevelUpBody select {
+	width: 100%;
+	margin-bottom: 4px;
+}
+
+#AllyLevelUpBody .ally-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: bold;
+}
+
+#AllyLevelUpBody .ally-levels {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	white-space: nowrap;
+}
+
+#AllyLevelUpBody .ally-levels strong {
+	font-size: 1.5rem;
+	line-height: 1.2;
+	color: var(--sunflower);
+}
+
+#AllyLevelUpBody .ally-levels.none strong {
+	color: inherit;
+	opacity: 0.6;
+}
+
+#AllyLevelUpBody table {
+	width: 100%;
+}
+
+#AllyLevelUpBody td {
+	padding: 1px 0;
+	white-space: nowrap;
+}
+
+#AllyLevelUpBody td:last-child {
+	text-align: right;
+}
+
+#AllyLevelUpBody td img {
+	height: 16px;
+	vertical-align: text-bottom;
+}

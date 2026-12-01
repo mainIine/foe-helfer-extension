@@ -274,6 +274,11 @@
 		"hidden": true
 	},
 	{
+		"name": "ShowAllyLevelUpBox",
+		"status": true,
+		"hidden": true
+	},
+	{
 		"name": "ShowInvestments",
 		"status": true,
 		"hidden": true
