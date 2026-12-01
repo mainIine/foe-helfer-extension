@@ -24,7 +24,11 @@
 }
 
 body {
+	display: flex;
+	flex-direction: column;
 	width: 350px;
+	/* browsers cap a popup at 600px, the alert list scrolls inside that */
+	max-height: 580px;
 	margin: 0;
 	font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	color: var(--beige);
@@ -55,6 +59,13 @@ a:hover {
 }
 
 /* Header */
+
+header,
+#links,
+#donate,
+footer {
+	flex: none;
+}
 
 header {
 	display: flex;
@@ -123,7 +134,8 @@ summary {
 /* Alert lists */
 
 main {
-	max-height: 372px;
+	flex: 1 1 auto;
+	min-height: 0;
 	padding: 12px 14px 14px;
 	overflow-y: auto;
 	scrollbar-width: thin;
