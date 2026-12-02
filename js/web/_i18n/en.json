@@ -2028,7 +2028,7 @@
     "Boxes.YearReview.TopSource": "most from: __source__ (__amount__)",
     "Date": "DD/MMM/YYYY",
     "DateShort": "DD/MMM",
-    "DateTime": "DD/MMM/YY @ HH:mm:ss a",
+    "DateTime": "DD/MMM/YY @ HH:mm:ss",
     "Eras.0": "No age",
     "Eras.0.short": "-",
     "Eras.1": "Stone Age",

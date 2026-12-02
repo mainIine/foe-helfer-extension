@@ -5,6 +5,10 @@
 
 - FP Investments: new tab "Finished levels" – lists the GB levels of the last days you contributed to, with your spot, your contribution, reward and profit. If you were outbid after your last contribution, the row is marked red
 
+**Bugfixes**
+
+- English: date and time no longer show a 24-hour time with “am/pm” (e.g. “15:50:00 pm”)
+
 ---
 
 ##### 4.9.5.0
