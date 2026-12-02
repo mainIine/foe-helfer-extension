@@ -246,6 +246,7 @@
 	background: var(--table-bg-error, rgba(191, 0, 0, 0.25));
 }
 
+#InvestmentBody #InvestmentDoneTable tbody td:first-child,
 #InvestmentBody #InvestmentDoneTable tbody td.text-center {
 	white-space: nowrap;
 }

@@ -5,6 +5,10 @@
 
 - Investitionen: neuer Reiter „Abgeschlossene Stufen“ – listet die LG-Stufen der letzten Tage, in die du eingezahlt hast, mit deinem Platz, deiner Einzahlung, Belohnung und Gewinn. Wurdest du nach deiner letzten Einzahlung überboten, ist die Zeile rot markiert
 
+**Bugfixes**
+
+- Englisch: Datum und Uhrzeit zeigen keine 24-Stunden-Zeit mit „am/pm“ mehr (z. B. „15:50:00 pm“)
+
 ---
 
 ##### 4.9.5.0
