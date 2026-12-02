@@ -1,5 +1,12 @@
 ## Extension Changelog
 
+##### 4.9.6.0
+**Update**
+
+- Investitionen: neuer Reiter „Abgeschlossene Stufen“ – listet die LG-Stufen der letzten Tage, in die du eingezahlt hast, mit deinem Platz, deiner Einzahlung, Belohnung und Gewinn. Wurdest du nach deiner letzten Einzahlung überboten, ist die Zeile rot markiert
+
+---
+
 ##### 4.9.5.0
 **Update**
 

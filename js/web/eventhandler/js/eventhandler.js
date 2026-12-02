@@ -113,9 +113,10 @@ let EventHandler = {
 		const eventsDB = db.Events;
 		const id = data.eventid;
 		return db.transaction('rw', eventsDB, async () => {
-			let isNew = undefined === await eventsDB.get(id);
-			await db.Events.put(data);
-			return isNew;
+			const known = await eventsDB.get(id);
+			// keep what other modules stored with the event (finished great building levels of the investments)
+			await eventsDB.put({ ...known, ...data });
+			return known === undefined;
 		});
 	},
 
