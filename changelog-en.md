@@ -1,5 +1,12 @@
 ## Extension Changelog
 
+##### 4.9.6.0
+**Update**
+
+- FP Investments: new tab "Finished levels" – lists the GB levels of the last days you contributed to, with your spot, your contribution, reward and profit. If you were outbid after your last contribution, the row is marked red
+
+---
+
 ##### 4.9.5.0
 **Update**
 
