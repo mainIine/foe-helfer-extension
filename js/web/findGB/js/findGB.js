@@ -62,11 +62,10 @@ let findGB = {
             });
         }
 
-        html = ``;
-        html += `<table class="dark-bg w-full"><tr>`;
+        let html = `<table class="dark-bg w-full"><tr>`;
         html += `<td><select id="GBselect">`;
         html += `<option value="" disabled selected>${i18n("Boxes.findGB.selectGB")}</option>`
-        for (i of findGB.list) {
+        for (const i of findGB.list) {
             html += `<option value="${i}">${i}</option>`
         }
         html += `</select></td>`;
@@ -77,7 +76,7 @@ let findGB = {
         html += `</tr></table>`;
         html += `<table id="foundGB" class="foe-table"><thead class="sticky"><tr><th>${i18n("General.Player")}</th><th>${i18n("General.GB")}</th><th>${i18n("General.Level")}</th><th class="text-center">${i18n("Boxes.OwnpartCalculator.Tier")}</th></tr></thead>`
 
-        for (i of findGB.found) {
+        for (const i of findGB.found) {
             html += findGB.row(i)
         }
         html += `</table>`
@@ -89,15 +88,32 @@ let findGB = {
         });
     },
 
+    /**
+     * Normalises the level filter: empty fields mean "from 0" / "up to 1000", swapped values are turned around.
+     * The inputs deliver strings, so they are converted first - compared as text "80" would be greater than "100".
+     *
+     * @param {string|number} min Content of the "min level" field
+     * @param {string|number} max Content of the "max level" field
+     * @returns {number[]} [min, max] as numbers in ascending order
+     */
+    levelRange: (min, max) => {
+        const from = min === '' || isNaN(min) ? 0 : Number(min),
+            to = max === '' || isNaN(max) ? 1000 : Number(max);
+
+        return from > to ? [to, from] : [from, to];
+    },
+
+
+    /**
+     * Adds every GB of a ranking page or of another player's GB list that matches the filter to the result table.
+     *
+     * @param {Object[]} data Ranking entries or GB overview rows
+     */
     check: (data) => {
         let name = $('#GBselect option:selected')[0].value;
         if (name == "") return;
-        let min = $('#GBminLevel')[0].value;
-        let max = $('#GBmaxLevel')[0].value;
+        const [min, max] = findGB.levelRange($('#GBminLevel')[0].value, $('#GBmaxLevel')[0].value);
         let p = $('#GBhasProgress')[0].checked;
-        if (min =='') min=0;
-        if (max =='') max=1000;
-        if (min > max) [min,max]=[max, min];
         for (let GB of data) {
             let progress = Math.round((((GB.points || 0) + (GB.current_progress || 0))/((GB.requiredPoints || 0) + (GB.max_progress || 0)) || 0)*100);
             if (GB.name == name && GB.level>=min && GB.level<=max && ((p && progress > 0) || !p)) {
