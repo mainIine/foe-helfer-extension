@@ -4,10 +4,12 @@
 **Update**
 
 - Investitionen: neuer Reiter „Abgeschlossene Stufen“ – listet die LG-Stufen der letzten Tage, in die du eingezahlt hast, mit deinem Platz, deiner Einzahlung, Belohnung und Gewinn. Wurdest du nach deiner letzten Einzahlung überboten, ist die Zeile rot markiert
+- Event-Cockpit: Zur Aufgabe „Die Bevölkerung begeistert machen“ zeigt das Cockpit, wie viel Zufriedenheit noch fehlt, und nennt alle Wege dorthin – Gebäude aus dem Inventar aufstellen, Gebäude vorübergehend einlagern oder Dekorationen aus dem Baumenü bauen
 
 **Bugfixes**
 
 - Englisch: Datum und Uhrzeit zeigen keine 24-Stunden-Zeit mit „am/pm“ mehr (z. B. „15:50:00 pm“)
+- Event-Cockpit: Aufgaben mit Minuten-Produktionen (z. B. „13-mal eine 15-Minuten-Produktion fertigstellen“) bekommen jetzt ebenfalls einen Tipp
 
 ---
 

@@ -68,13 +68,17 @@ FoEproxy.addFoeHelperHandler('InventoryUpdated', () => EventCockpit.Refresh());
  */
 EventCockpit.Tips = {
 
-	/** @type {Object<string,RegExp>} duration of a production task per game language: the hours as first group */
-	Hours: { de: /(\d+)-Stunden-Produktion/i },
+	/** @type {Object<string,Object<number,RegExp>>} duration of a production task per game language: seconds of the unit and the wording with the number as first group */
+	Durations: { de: { 3600: /(\d+)-Stunden-Produktion/i, 60: /(\d+)-Minuten-Produktion/i } },
+
+	/** @type {number} happiness per inhabitant from which the population is enthusiastic */
+	Enthusiasm: 1.4,
 
 	/** @type {QuestTipRule[]} known task types; a language without wording gets no suggestion */
 	Rules: [
 		{ kind: 'population_gain', icon: 'residential', words: { de: /Bevölkerung hinzugewinnen/i } },
 		{ kind: 'happiness_gain', icon: 'icon_smiley', words: { de: /Zufriedenheit hinzugewinnen/i } },
+		{ kind: 'enthusiasm', icon: 'icon_smiley', words: { de: /Bevölkerung begeistert machen/i } },
 		{ kind: 'decoration_build', icon: 'decoration', words: { de: /Dekorationen errichten/i } },
 		{ kind: 'guild_goods_donate', icon: 'icon_quest_clan_treasury', words: { de: /Gildenkasse spenden/i } },
 		{ kind: 'fp_spend', icon: 'icon_quest_alchemie', words: { de: /Forge-Punkte ausgeben/i } },
@@ -83,7 +87,7 @@ EventCockpit.Tips = {
 		{ kind: 'production_own', icon: 'workshop', words: { de: /Produktionen in Produktionsstätten deines Zeitalters fertigstellen/i } },
 		{ kind: 'production_previous', icon: 'workshop', words: { de: /Produktionen in Produktionsstätten des vorigen Zeitalters fertigstellen/i } },
 		{ kind: 'motivate', icon: 'social', words: { de: /Gebäude anderer Spieler motivieren/i } },
-		{ kind: 'production_duration', icon: 'workshop', words: { de: /-Stunden-Produktion in einer Produktionsstätte fertigstellen/i } },
+		{ kind: 'production_duration', icon: 'workshop', words: { de: /-(?:Stunden|Minuten)-Produktion in einer Produktionsstätte fertigstellen/i } },
 	],
 
 	/** @type {number} progress changes kept at most */
@@ -286,8 +290,12 @@ EventCockpit.Tips = {
 	 * limited (the timer would start anew or be lost), finished, and only as
 	 * much population as the free population covers while they are stored.
 	 *
-	 * @param {string} resource 'population' or 'happiness'
-	 * @returns {{id: number, name: string, value: number}[]} buildings that give the resource, largest value first
+	 * For 'enthusiasm' the value is what the population gains towards
+	 * enthusiastic while the building is stored: its happiness is gone (a gain
+	 * when it is negative) and its population no longer raises the demand.
+	 *
+	 * @param {string} resource 'population', 'happiness' or 'enthusiasm'
+	 * @returns {{id: number, name: string, value: number, population: number}[]} buildings that give the resource, largest value first
 	 */
 	Storable: (resource) => {
 		const free = ResourceStock.population || 0;
@@ -304,8 +312,10 @@ EventCockpit.Tips = {
 				if (population > free) return null;
 
 				// a placed copy starts unpolished, so the happiness counts without the polish bonus
-				const value = resource === 'population' ? population : CityBuildings.setHappiness(meta, { ...building, state: {} }, era) || 0;
-				return { id: building.id, name: meta.name, value };
+				const value = resource === 'population' ? population
+					: resource === 'happiness' ? CityBuildings.setHappiness(meta, { ...building, state: {} }, era) || 0
+					: Math.floor(EventCockpit.Tips.Enthusiasm * Math.max(0, population) - (CityBuildings.setHappiness(meta, building, era) || 0));
+				return { id: building.id, name: meta.name, value, population: Math.max(0, population) };
 			})
 			.filter(building => building && building.value > 0)
 			.sort((a, b) => b.value - a.value);
@@ -371,13 +381,29 @@ EventCockpit.Tips = {
 
 
 	/**
+	 * Tiles a building covers.
+	 *
+	 * @param {Object} meta city entity
+	 * @returns {number} tiles
+	 */
+	Area: (meta) => {
+		const size = meta.components?.AllAge?.placement?.size;
+		return (meta.width || size?.x || 1) * (meta.length || size?.y || 1);
+	},
+
+
+	/**
 	 * Decorations in the inventory that give happiness: no time limit (its
 	 * timer would start when placed), valued in the own era, the one that
 	 * gives the most happiness per tile first.
 	 *
-	 * @returns {{name: string, value: number, stock: number, area: number}[]} decorations
+	 * With every kind of building, the value is what the population gains
+	 * towards enthusiastic: population a building brings raises the demand.
+	 *
+	 * @param {boolean} [any] every kind of building instead of decorations only
+	 * @returns {{name: string, value: number, stock: number, area: number, population: number}[]} buildings; population is what one of them needs
 	 */
-	InventoryDecorations: () => {
+	InventoryDecorations: (any = false) => {
 		const stock = {};
 		for (const item of Object.values(MainParser.Inventory || {})) {
 			const id = item.item?.__class__ === 'BuildingItemPayload' ? item.item.cityEntityId : null;
@@ -387,12 +413,16 @@ EventCockpit.Tips = {
 		return Object.entries(stock)
 			.map(([id, count]) => {
 				const meta = MainParser.CityEntities[id];
-				if (!meta || meta.type !== 'decoration' || count <= 0 || CityBuildings.isLimitedBuilding(meta) !== false) return null;
+				if (!meta || count <= 0 || CityBuildings.isLimitedBuilding(meta) !== false) return null;
+				if (any ? ['greatbuilding', 'main_building'].includes(meta.type) : meta.type !== 'decoration') return null;
+
+				const population = any ? CityBuildings.setPopulation(meta, {}, CurrentEra) || 0 : 0;
 				return {
 					name: meta.name,
-					value: CityBuildings.setHappiness(meta, {}, CurrentEra) || 0,
+					value: Math.floor((CityBuildings.setHappiness(meta, {}, CurrentEra) || 0) - EventCockpit.Tips.Enthusiasm * Math.max(0, population)),
 					stock: count,
-					area: (meta.width || 1) * (meta.length || 1),
+					area: EventCockpit.Tips.Area(meta),
+					population: Math.max(0, -population),
 				};
 			})
 			.filter(deco => deco && deco.value > 0)
@@ -401,24 +431,117 @@ EventCockpit.Tips = {
 
 
 	/**
-	 * Suggestion to place decorations from the inventory until the missing
-	 * happiness is reached; no store kit needed.
+	 * Suggestion to place buildings from the inventory until the missing
+	 * happiness is reached; no store kit needed. The kinds that give the most
+	 * per tile come first; a kind is only taken when the kinds still allowed
+	 * after it can cover the rest, so a few small stacks do not use them up.
 	 *
 	 * @param {number} need missing happiness
+	 * @param {boolean} [any] every kind of building instead of decorations only (for an enthusiastic population)
 	 * @returns {string} HTML, empty when the inventory does not cover it
 	 */
-	InventoryTip: (need) => {
-		const picks = [];
-		let left = need;
+	InventoryTip: (need, any = false) => {
+		const tips = EventCockpit.Tips,
+			picks = [];
+		let left = need,
+			tiles = 0,
+			free = ResourceStock.population || 0;
 
-		for (const deco of EventCockpit.Tips.InventoryDecorations()) {
-			if (left <= 0 || picks.length >= EventCockpit.Tips.MaxChoices) break;
-			const count = Math.min(deco.stock, Math.ceil(left / deco.value));
+		for (const deco of tips.InventoryDecorations(any)) {
+			if (left <= 0 || picks.length >= tips.MaxChoices) break;
+
+			const count = Math.min(deco.stock, Math.ceil(left / deco.value), deco.population ? Math.floor(free / deco.population) : Infinity);
+			if (count * deco.value < left / (tips.MaxChoices - picks.length)) continue;
+
 			picks.push(`<b>${EventCockpit.Num(count)}× ${HTML.escapeHtml(deco.name)}</b> (+${EventCockpit.Num(deco.value)})`);
 			left -= count * deco.value;
+			tiles += count * deco.area;
+			free -= count * deco.population;
 		}
 
-		return left > 0 ? '' : HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.PlaceFromInventory'), { buildings: picks.join(', ') });
+		return left > 0 ? '' : HTML.i18nReplacer(i18n(any ? 'Boxes.EventCockpit.Tip.EnthusiasmPlace' : 'Boxes.EventCockpit.Tip.PlaceFromInventory'), {
+			buildings: picks.join(', '),
+			tiles: EventCockpit.Num(tiles),
+		});
+	},
+
+
+	/**
+	 * Happiness of the city against what an enthusiastic population needs.
+	 * The population is the total of the game, the happiness the sum of the
+	 * placed buildings as they are (polished ones count double).
+	 *
+	 * @returns {{happiness: number, population: number, needed: number, missing: number}} missing is 0 or less once the population is enthusiastic
+	 */
+	HappinessState: () => {
+		const population = ResourceStock.total_population || 0,
+			needed = Math.ceil(EventCockpit.Tips.Enthusiasm * population),
+			happiness = Object.values(MainParser.CityMapData || {}).reduce((sum, building) => {
+				const meta = MainParser.CityEntities[building.cityentity_id];
+				if (!meta || building.state?.__class__ === 'ConstructionState') return sum;
+				return sum + (CityBuildings.setHappiness(meta, building, Technologies.getEraName(building.cityentity_id, building.level)) || 0);
+			}, 0);
+
+		return { happiness, population, needed, missing: needed - happiness };
+	},
+
+
+	/**
+	 * Suggestion to store buildings until the population is enthusiastic:
+	 * buildings with negative happiness and those whose population raises the
+	 * demand by more than their happiness covers. Every way listed is enough
+	 * on its own: first one kind of building (the fewest buildings first,
+	 * among them the smallest that still does it), then a mix of the others.
+	 * While they are stored, the free population must cover their population.
+	 *
+	 * @param {number} need missing happiness
+	 * @returns {string} HTML, empty without a fitting building
+	 */
+	EnthusiasmStoreTip: (need) => {
+		const tips = EventCockpit.Tips,
+			kits = tips.ItemStock('store_building'),
+			free = ResourceStock.population || 0,
+			buildings = tips.Storable('enthusiasm'),
+			kinds = {};
+
+		buildings.forEach(building => (kinds[`${building.name}|${building.value}`] = kinds[`${building.name}|${building.value}`] || []).push(building));
+
+		const ways = Object.values(kinds)
+			.map(list => list.slice(0, Math.ceil(need / list[0].value)))
+			.filter(list => list.length * list[0].value >= need && list.length * list[0].population <= free)
+			.sort((a, b) => a.length - b.length || a[0].value - b[0].value)
+			.slice(0, tips.MaxChoices);
+
+		// a mix of the remaining buildings, the largest first; the last one is the smallest that still does it
+		if (ways.length < tips.MaxChoices) {
+			const rest = buildings.filter(building => !ways.some(list => list[0].name === building.name)),
+				mix = [];
+			let left = need,
+				room = free;
+
+			for (const building of rest) {
+				if (left <= 0) break;
+				if (building.population > room) continue;
+
+				const pick = [...rest].reverse().find(other => !mix.includes(other) && other.value >= left && other.population <= room) || building;
+				mix.push(pick);
+				left -= pick.value;
+				room -= pick.population;
+			}
+			if (left <= 0) ways.push(mix);
+		}
+
+		const names = ways.filter(list => list.length <= kits).map(list => {
+			const groups = {};
+			list.forEach(building => (groups[`${building.name}|${building.value}`] = groups[`${building.name}|${building.value}`] || []).push(building));
+
+			return Object.values(groups).map(group => tips.BuildingLink(group.map(building => building.id),
+				`${group.length > 1 ? `${group.length}× ` : ''}${HTML.escapeHtml(group[0].name)} (+${EventCockpit.Num(group[0].value)})`)).join(' + ');
+		});
+		if (names.length === 0) return '';
+
+		return HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.EnthusiasmStore'), { building: names[0], stock: EventCockpit.Num(kits) })
+			+ (names.length > 1 ? ' ' + HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.Alternatives'), { buildings: names.slice(1).join(', ') }) : '');
 	},
 
 
@@ -426,12 +549,14 @@ EventCockpit.Tips = {
 	 * Decorations of the build menu the player can afford: no special
 	 * buildings, from an era before the own one (its research is done), paid
 	 * with coins and supplies only (some cost diamonds) and with enough of
-	 * both in stock for the given number.
+	 * both in stock for the given number or, with a happiness to reach, for as
+	 * many as that takes.
 	 *
-	 * @param {number} count decorations to build
-	 * @returns {{name: string, era: number, size: string, area: number, coins: number, supplies: number}[]} smallest and cheapest first
+	 * @param {number} count decorations to build; ignored with a happiness
+	 * @param {number} [happiness] happiness the decorations must give together
+	 * @returns {{name: string, era: number, size: string, area: number, coins: number, supplies: number, value: number, count: number}[]} the ones that take the fewest tiles first, then the cheapest
 	 */
-	MenuDecorations: (count) => Object.values(MainParser.CityEntities || {})
+	MenuDecorations: (count, happiness) => Object.values(MainParser.CityEntities || {})
 		.filter(meta => meta.type === 'decoration' && meta.__class__ !== 'GenericCityEntity' && !meta.is_special && meta.requirements?.cost
 			&& Object.entries(meta.requirements.cost.resources || {}).every(([resource, amount]) => !amount || ['money', 'supplies'].includes(resource)))
 		.map(meta => {
@@ -445,11 +570,13 @@ EventCockpit.Tips = {
 				area: width * length,
 				coins: cost.money || 0,
 				supplies: cost.supplies || 0,
+				value: meta.provided_happiness || 0,
+				count: happiness ? Math.ceil(happiness / (meta.provided_happiness || 0)) : count,
 			};
 		})
-		.filter(deco => deco.era > 0 && deco.era < CurrentEraID
-			&& deco.coins * count <= (ResourceStock.money || 0) && deco.supplies * count <= (ResourceStock.supplies || 0))
-		.sort((a, b) => a.area - b.area || (a.coins + a.supplies) - (b.coins + b.supplies) || a.era - b.era),
+		.filter(deco => deco.era > 0 && deco.era < CurrentEraID && (!happiness || deco.count <= EventCockpit.Tips.MaxRounds)
+			&& deco.coins * deco.count <= (ResourceStock.money || 0) && deco.supplies * deco.count <= (ResourceStock.supplies || 0))
+		.sort((a, b) => a.count * a.area - b.count * b.area || a.count * (a.coins + a.supplies) - b.count * (b.coins + b.supplies) || a.era - b.era),
 
 
 	/**
@@ -815,6 +942,36 @@ EventCockpit.Tips = {
 
 
 		/**
+		 * Make the population enthusiastic: the happiness must reach 140 % of
+		 * the population. Shows how much is missing and every way that closes
+		 * the gap on its own: buildings from the inventory, storing buildings
+		 * that weigh on it, decorations from the build menu.
+		 *
+		 * @returns {string} HTML, empty once the population is enthusiastic
+		 */
+		enthusiasm: () => {
+			const tips = EventCockpit.Tips,
+				state = tips.HappinessState();
+			if (state.missing <= 0) return '';
+
+			const decos = tips.MenuDecorations(0, state.missing).slice(0, tips.MaxChoices)
+					.map(deco => `<b>${EventCockpit.Num(deco.count)}× ${HTML.escapeHtml(deco.name)}</b> (${i18n('Eras.' + deco.era)}, ${deco.size}, ${tips.CostText({ money: deco.coins * deco.count, supplies: deco.supplies * deco.count })})`),
+				ways = [
+					tips.InventoryTip(state.missing, true),
+					tips.EnthusiasmStoreTip(state.missing),
+					decos.length > 0 ? HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.EnthusiasmBuild'), { buildings: decos.join(', ') }) : '',
+				].filter(Boolean);
+
+			return HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.Enthusiasm'), {
+				happiness: EventCockpit.Num(state.happiness),
+				needed: EventCockpit.Num(state.needed),
+				population: EventCockpit.Num(state.population),
+				missing: EventCockpit.Num(state.missing),
+			}) + ways.map(way => `<br>${way}`).join(`<br><em>${i18n('Boxes.EventCockpit.Or')}</em>`);
+		},
+
+
+		/**
 		 * Build decorations: the task names no era, so the smallest and
 		 * cheapest decoration of the build menu does it.
 		 *
@@ -904,15 +1061,17 @@ EventCockpit.Tips = {
 
 
 		/**
-		 * Finish productions of a given duration in any production building.
+		 * Finish productions of a given duration (hours or minutes) in any production building.
 		 *
 		 * @param {number} need productions still to finish
 		 * @param {Object} condition condition with the duration in its wording
 		 * @returns {string} HTML
 		 */
 		production_duration: (need, condition) => {
-			const hours = Number((condition.description || '').match(EventCockpit.Tips.Hours[MainParser.Language])?.[1]);
-			return hours ? EventCockpit.Tips.ProductionTip(need, null, hours * 3600) : '';
+			const seconds = Object.entries(EventCockpit.Tips.Durations[MainParser.Language] || {})
+				.map(([unit, words]) => Number((condition.description || '').match(words)?.[1]) * unit)
+				.find(Boolean);
+			return seconds ? EventCockpit.Tips.ProductionTip(need, null, seconds) : '';
 		},
 	},
 
