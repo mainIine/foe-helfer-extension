@@ -10,6 +10,7 @@
 
 - Englisch: Datum und Uhrzeit zeigen keine 24-Stunden-Zeit mit „am/pm“ mehr (z. B. „15:50:00 pm“)
 - Event-Cockpit: Aufgaben mit Minuten-Produktionen (z. B. „13-mal eine 15-Minuten-Produktion fertigstellen“) bekommen jetzt ebenfalls einen Tipp
+- LG-Spürhund: Ein Stufenbereich mit beiden Feldern (z. B. 80 bis 100) lässt die Liste nicht mehr leer
 
 ---
 
