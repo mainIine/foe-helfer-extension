@@ -823,7 +823,7 @@
     "Boxes.GBGoods.NoGoods": "pas de ressources",
     "Boxes.GBGoods.NothingMissing": "Votre stock couvre la demande de ressources de tous les GM.",
     "Boxes.GBGoods.Or": "Or",
-    "Boxes.GBGoods.PerGood": "__montant__ par ressource",
+    "Boxes.GBGoods.PerGood": "__amount__ par ressource",
     "Boxes.GBGoods.ShowLess": "Affiche moins",
     "Boxes.GBGoods.ShowMore": "Afficher __count__ résultats supplémentaires",
     "Boxes.GBGoods.ShowOnMap": "Marquez les bâtiments de la ville",
