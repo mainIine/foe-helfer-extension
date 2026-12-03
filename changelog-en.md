@@ -4,10 +4,12 @@
 **Update**
 
 - FP Investments: new tab "Finished levels" – lists the GB levels of the last days you contributed to, with your spot, your contribution, reward and profit. If you were outbid after your last contribution, the row is marked red
+- Event Cockpit: for the task “Make the population enthusiastic” the cockpit shows how much happiness is still missing and names every way to get there – place buildings from the inventory, store buildings for a while or build decorations from the build menu
 
 **Bugfixes**
 
 - English: date and time no longer show a 24-hour time with “am/pm” (e.g. “15:50:00 pm”)
+- Event Cockpit: tasks with productions of some minutes (e.g. “finish a 15-minute production 13 times”) now get a tip as well
 
 ---
 
