@@ -12,6 +12,7 @@
 - Event-Cockpit: Aufgaben mit Minuten-Produktionen (z. B. „13-mal eine 15-Minuten-Produktion fertigstellen“) bekommen jetzt ebenfalls einen Tipp
 - LG-Spürhund: Ein Stufenbereich mit beiden Feldern (z. B. 80 bis 100) lässt die Liste nicht mehr leer
 - Statistiken: Ein eigener Zeitraum, der bis heute reicht, zeigt wieder Daten statt eines leeren Diagramms
+- Produktionsübersicht: Gebäude, die Sondergüter zusammen mit anderen Rohstoffen produzieren (z. B. Didukh-Traum, Piratenschatzbucht), stehen wieder bei den Sondergütern statt „Du hast keine Gebäude in dieser Kategorie“
 
 ---
 
