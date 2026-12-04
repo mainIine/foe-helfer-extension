@@ -12,6 +12,7 @@
 - Event Cockpit: tasks with productions of some minutes (e.g. “finish a 15-minute production 13 times”) now get a tip as well
 - GB Tracker: a level range with both fields filled (e.g. 80 to 100) no longer leaves the list empty
 - Statistics: a custom time range that ends today shows data again instead of an empty chart
+- Arrow markers (building search, GB Goods Planner, Guild Battlegrounds sectors) work again with the new game client – no more “not supported in this browser” in Chrome and Edge
 
 ---
 
