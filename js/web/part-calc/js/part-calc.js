@@ -148,6 +148,7 @@ let Parts = {
 	ArcPercentsForeignRate: null, // saved cost calculator rate the foreign ArcPercents were loaded from
 	Exts: [0, 0, 0, 0, 0],
 	Reservations: [], // places promised in the chat but not paid yet (own GB, current level): {fp, known: player ids that had paid then}
+	ReservedPlaces: [], // indices of the places the reservations take, left out of the copy string
 	ReservationTolerance: 0.05, // a new contribution this close to a reserved amount counts as its payment
 
 	//Settings Copybox
@@ -1001,6 +1002,7 @@ let Parts = {
 			const k = OpenReservations.findIndex(r => Parts.Reservations[r].fp === Parts.Maezens[i]);
 			if (k >= 0) ReservedRows[i] = OpenReservations.splice(k, 1)[0];
 		}
+		Parts.ReservedPlaces = Object.keys(ReservedRows).map(Number);
 
 		for (let i = 0; i < Parts.PlaceCount; i++) {
 			EigenCounter += Eigens[i];
@@ -1076,7 +1078,7 @@ let Parts = {
 					}
 				}
 
-				if (ReservedRows[i] !== undefined) MaezenDiffString = ` <small class="reserved-label">${i18n('Boxes.OwnpartCalculator.Reserved')}</small>`;
+				if (ReservedRows[i] !== undefined) MaezenDiffString = `<small class="reserved-label">${i18n('Boxes.OwnpartCalculator.Reserved')}</small>`;
 
 				h.push('<td class="text-center paidFP"><b>' + MaezenString + MaezenDiffString + '</b></td>');
 			}

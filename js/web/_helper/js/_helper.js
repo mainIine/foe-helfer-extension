@@ -230,6 +230,7 @@ let HTML = {
 		'ReconstructionList': 'module/reconstruction',
 		'ReconstructionMap': 'module/reconstruction',
 		'RecurringQuestsBox': 'module/recurring-quests',
+		'Reminders': 'module/reminders',
 		'SettingsBox': 'settings',
 		'UnitOverview': 'module/armies',
 		'WebRequest': 'module/web-requests',

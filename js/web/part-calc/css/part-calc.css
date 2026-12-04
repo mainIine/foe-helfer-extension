@@ -423,7 +423,11 @@
 	background-color: rgba(255, 181, 57, 0.08);
 }
 
+/* below the amount, so the column keeps its width */
 #OwnPartBox .reserved-label {
+	display: block;
 	color: var(--sunflower);
 	font-weight: normal;
+	font-size: 0.8em;
+	line-height: 1;
 }

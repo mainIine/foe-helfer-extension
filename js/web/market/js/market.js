@@ -72,10 +72,10 @@ let Market = {
 
 
 	/**
-	 * Takes over the filter settings saved on the last visit; remembers the shipped ones first.
+	 * Takes over the filter settings saved on the last visit; remembers the shipped ones on the first call.
 	 */
     LoadFilters: () => {
-        Market.FilterDefaults = Object.fromEntries(Market.FilterKeys.map(k => [k, Market[k]]));
+        if (!Market.FilterDefaults) Market.FilterDefaults = Object.fromEntries(Market.FilterKeys.map(k => [k, Market[k]]));
 
         let saved = {};
         try {
@@ -185,7 +185,7 @@ let Market = {
         h.push('<table class="filters">');
         h.push('<thead class="sticky">');
         h.push('<tr>');
-        h.push('<th colspan="2"></th>');
+        h.push(`<th colspan="2" class="text-left"><span class="btn btn-slim" id="marketResetFilters" title="${HTML.i18nTooltip(i18n('Boxes.Market.ResetFiltersTT'))}">${i18n('Boxes.Market.ResetFilters')}</span></th>`);
         h.push('<th class="text-left">' + i18n('Boxes.Market.TradePartner') + '</th>');
         h.push('<th class="text-left">' + i18n('Boxes.Market.TradeForGoods') + '</th>');
         h.push('<th class="text-left">' + i18n('Boxes.Market.Rating') + '</th>');
@@ -218,7 +218,7 @@ let Market = {
         h.push('<td><label class="game-cursor" for="maxresults">' + i18n('Boxes.Market.MaxResults') + '</label></td>');
         h.push('<td><input type="number" id="maxresults" step="1" min="1" max="1000000" value="' + Market.MaxResults + '"></td>');
         h.push(`<td>${check('ShowOwnOffers', 'Boxes.Market.ShowOwnOffers')}</td>`);
-        h.push(`<td><span class="btn btn-slim" id="marketResetFilters" title="${HTML.i18nTooltip(i18n('Boxes.Market.ResetFiltersTT'))}">${i18n('Boxes.Market.ResetFilters')}</span></td>`);
+        h.push('<td></td>');
         h.push(`<td>${check('TradeDisadvantage', 'Boxes.Market.TradeDisadvantage')}</td>`);
         h.push('</tr>');
 
