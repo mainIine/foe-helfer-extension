@@ -75,10 +75,8 @@ let MarketOffers = {
             Market.TradeDisadvantage = true;
 
             Market.Offer = 6 * Math.floor(GoodIndex/5) + 2 + GoodIndex%5;
-            Market.OfferSelect = GoodsList[GoodIndex]['name'];
 
             Market.Need = 0;
-            Market.NeedSelect = null;
 
             Market.Show(true);
         });
@@ -101,10 +99,8 @@ let MarketOffers = {
             Market.TradeDisadvantage = true;
 
             Market.Offer = 0;
-            Market.OfferSelect = null;
 
             Market.Need = 6 * Math.floor(GoodIndex / 5) + 2 + GoodIndex % 5;
-            Market.NeedSelect = GoodsList[GoodIndex]['name'];
 
             Market.Show(true);
         });

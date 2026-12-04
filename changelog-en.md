@@ -1,5 +1,30 @@
 ## Extension Changelog
 
+##### 5.0.0.0
+**Update**
+
+- New: Push Hub – push messages to your phone for everything that is easily forgotten: the GE shortly before it ends if your goal is not reached yet (with your progress, e.g. “52/64”), the PvP arena before your attempts are full and refills go to waste (both optionally once more shortly before), the harvest in the Quantum Incursion and the settlement (sets the “All ready” bell by itself) and the focus targets of the Guild Battlegrounds. If you like, every reminder and every other alert of the helper arrives on your phone and rings there even while the browser is closed – easiest without an app and without an account: pair, scan the QR code with the camera of your phone, allow notifications (on the iPhone via the home screen). Alternatively via the free app ntfy (also via QR code) or via Discord with a ping while the browser is running
+- Push Hub: guild channel – one link for the guild chat, and the focus targets of the Guild Battlegrounds ring on the phones of the whole guild shortly before they unlock (optionally the end of the GE as well). Everyone in the guild can subscribe, even without the FoE Helper – a phone is enough. Opened on a computer, the link shows a QR code for the phone; every helper with the link reports the targets, and “New code” locks out former members
+- New: QI Situation – every open node of the Quantum Incursion at a glance, live with progress and the players involved. The targets of your guild leaders come first, plus bosses and strongholds with their state, the steps from your position and the effects of garrisons & co. One click sends the overview to Discord or copies it as text for the guild chat
+- New logo: the FoE Helper has a fresh icon – in the browser toolbar, in the window behind the icon and in notifications, now sharp on high-resolution screens as well
+- GB Calculator: spots that are already promised in the chat but not paid yet are reserved with a click on the lock next to the spot number. They then count as taken and are left out of the copy text. The reservation is kept until the level-up and released by itself once the matching contribution arrives
+- Power leveling: next to the own part of every level, the running total up to that level
+- Market Filter: keeps every filter, including the chosen goods, for your next visit; a button resets them
+- Guild Battlegrounds: sectors in the "Progress" tab can now be sent to Discord and Web Requests as well, and the new placeholder #progress puts the progress of the guilds in the sector into templates (e.g. "Guild A 120/200, Guild B 40/200")
+- FP Investments: new tab "Finished levels" – lists the GB levels of the last days you contributed to, with your spot, your contribution, reward and profit. If you were outbid after your last contribution, the row is marked red
+- Event Cockpit: for the task “Make the population enthusiastic” the cockpit shows how much happiness is still missing and names every way to get there – place buildings from the inventory, store buildings for a while or build decorations from the build menu
+
+**Bugfixes**
+
+- English: date and time no longer show a 24-hour time with “am/pm” (e.g. “15:50:00 pm”)
+- Event Cockpit: tasks with productions of some minutes (e.g. “finish a 15-minute production 13 times”) now get a tip as well
+- GB Tracker: a level range with both fields filled (e.g. 80 to 100) no longer leaves the list empty
+- Statistics: a custom time range that ends today shows data again instead of an empty chart
+- Arrow markers (building search, GB Goods Planner, Guild Battlegrounds sectors) work again with the new game client – no more “not supported in this browser” in Chrome and Edge
+- Production overview: buildings that produce special goods together with other resources (e.g. Didukh Dreams, Pirate Treasure Cove) are listed under special goods again instead of “There are no buildings in this category”
+
+---
+
 ##### 4.9.5.0
 **Update**
 

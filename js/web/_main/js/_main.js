@@ -1408,11 +1408,13 @@ let MainParser = {
 
 
 	/**
-	 * Etwas zur background.js schicken
+	 * Sends a request to the background script
 	 *
 	 * @param {any & {type: string}} data
+	 * @param {number} [timeout] ms to wait for the answer, requests that go out to the web need longer
+	 * @returns {Promise<any>} the data of the answer, undefined on an error
 	 */
-	sendExtMessage: async (data) => {
+	sendExtMessage: async (data, timeout = 1000) => {
 		const bgApiHandler = MainParser.foeHelperBgApiHandler;
 
 		/** @type {null|Promise<{ok:true,data:any}|{ok:false,error:string}|unknown>} */
@@ -1435,7 +1437,7 @@ let MainParser = {
 
 		const response = await new Promise((resolve, reject) => {
 			responsePromise.then(resolve, reject);
-			setTimeout(() => resolve({ ok: false, error: "response timeout for: " + JSON.stringify(data) }), 1000)
+			setTimeout(() => resolve({ ok: false, error: "response timeout for: " + JSON.stringify(data) }), timeout)
 		});
 
 		if (typeof response !== 'object' || typeof response.ok !== 'boolean') {

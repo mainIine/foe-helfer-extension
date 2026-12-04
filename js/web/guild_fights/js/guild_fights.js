@@ -46,6 +46,8 @@ FoEproxy.addWsHandler('GuildBattlegroundSignalsService', 'updateSignal', data =>
 		own.signals.push({ provinceId: d.provinceId || 0, signal: d.signal });
 	}
 
+	Guild_fights.FreshAt = GameTime.get();
+
 	Guild_fights.UpdateFocus();
 
 	if ($('#LiveGildFighting').length > 0) {
@@ -117,7 +119,7 @@ FoEproxy.addHandler('GuildBattlegroundService', 'getBattleground', (data, postDa
 	}
 
 	Guild_fights.MapData = data.responseData;
-	Guild_fights.MapDataAt = GameTime.get();
+	Guild_fights.MapDataAt = Guild_fights.FreshAt = GameTime.get();
 
 	// the signals come with the map data; a focus panel the player closed returns with every visit
 	Guild_fights.FocusPanelDismissed = false;
@@ -218,6 +220,9 @@ let Guild_fights = {
 	ProvinceBuildings: JSON.parse(localStorage.getItem('GuildFights.ProvinceBuildings') || '{}'),
 	// game time the map data (getBattleground) arrived, provinces updated by websocket carry their own attritionAt
 	MapDataAt: 0,
+	// game time of the latest signals and sector locks (map data or their websocket updates): the guild channel
+	// of the push hub takes the report of the member with the newest knowledge
+	FreshAt: 0,
 	// offset to server time in minutes entered in the settings, null = use the detected one
 	serverOffsetManual: JSON.parse(localStorage.getItem('GuildFights.serverOffsetManual') || 'null'),
 	// offset to server time in minutes detected from the attrition timer
@@ -284,7 +289,7 @@ let Guild_fights = {
 	/**
 	 * Initializes and verifies the existence of a local IndexedDB database specific to the given player ID.
 	 *
-	 * Creates a new Dexie database instance named with the pattern `FoeHelperDB_GuildFights_<playerID>`.
+	 * Creates a new Dexie database instance named with the pattern `FHelper_GuildFights_<playerID>` (see IndexDB.Name).
 	 * Defines the database schema with two object stores:
 	 * - `snapshots`: Indexed by a composite key of `player_id+gbground+time`,
 	 *   and secondary indexes on `gbground+player_id`, `date+player_id`, and `gbground`.
@@ -297,7 +302,7 @@ let Guild_fights = {
 	 */
 	checkForDB: async (playerID) => {
 
-		const DBName = `FoeHelperDB_GuildFights_${playerID}`;
+		const DBName = IndexDB.Name(playerID, 'GuildFights');
 
 		Guild_fights.db = new Dexie(DBName);
 
@@ -306,6 +311,7 @@ let Guild_fights = {
 			history: '&gbground'
 		});
 
+		IndexDB.MoveFrom(Guild_fights.db);
 		Guild_fights.db.open();
 	},
 
@@ -387,6 +393,8 @@ let Guild_fights = {
 						ProvinceMap.RefreshSector(provinceData);
 					}
 				}
+
+				Guild_fights.FreshAt = GameTime.get();
 
 				// a new owner moves targets and unlock times, a fight on a focus target only its progress
 				if (ownerTouched) {
@@ -919,6 +927,9 @@ let Guild_fights = {
 	 */
 	UpdateFocus: () => {
 		clearTimeout(Guild_fights.FocusTimer);
+
+		// new or moved focus targets get their bells when the reminders ask for it
+		Reminders.SyncGbg();
 
 		Guild_fights.UpdateMenuCounter();
 		Guild_fights.UpdateFocusPanel();
@@ -2174,6 +2185,7 @@ let Guild_fights = {
 
 		progress.push('<th>' + i18n('Boxes.GuildFights.Progress') + '</th>');
 		progress.push('<th>' + i18n('Boxes.GuildFights.RequiredProgress') + '</th>');
+		progress.push('<th></th>');
 		progress.push('</tr></thead><tbody>');
 
 		for (let i in mapdata) {
@@ -2204,6 +2216,7 @@ let Guild_fights = {
 						}
 
 						progress.push('</td><td data-field="' + id + '" class="required-progress">' + mapdata[i]['conquestProgress'][0].maxProgress + '</td>');
+						progress.push(`<td class="text-right">${Guild_fights.GetSendButtons(id)}</td>`);
 					}
 				}
 			}
@@ -2228,6 +2241,7 @@ let Guild_fights = {
 				}
 
 				progress.push('</td><td data-field="' + id + '" class="required-progress">' + mapdata[i]['conquestProgress'][0].maxProgress + '</td>');
+				progress.push(`<td class="text-right">${Guild_fights.GetSendButtons(id)}</td>`);
 			}
 		}
 
@@ -2358,23 +2372,7 @@ let Guild_fights = {
 				if (Guild_fights.showVPColumn)
 					nextup.push(Guild_fights.GetVPCell(prov[x]));
 
-				let discordButtons = '';
-				if (prov[x].owner !== own.clan.name && Guild_fights.discordWebhook.url != '') {
-					if (Guild_fights.discordWebhook.template != '') {
-						let tpl = Discord.WebHooks.find(x => x.name == Guild_fights.discordWebhook.template);
-						if (tpl)
-							discordButtons += `<button class="btn btn-slim discord custom" data-original-title="${i18n('Boxes.GuildFights.DiscordSendCustom')}" onclick="Discord.sendGBGSectorCustom(${prov[x]['id']});"></button>`;
-					}
-					discordButtons += `<button class="btn btn-slim discord" data-original-title="${i18n('Boxes.GuildFights.DiscordSend')}" onclick="Discord.sendGBGSector(${prov[x]['id']});"></button>`;
-				}
-				if (prov[x].owner !== own.clan.name && Guild_fights.webRequestProfile != '' && WebRequest.GetProfile(Guild_fights.webRequestProfile)) {
-					discordButtons += `<button class="btn btn-slim webrequest" data-original-title="${i18n('Boxes.GuildFights.WebRequestSend')}" onclick="WebRequest.sendGBGSector(${prov[x]['id']});"></button>`;
-				}
-
-				nextup.push(`<td class="text-right">`);
-				if (discordButtons != '')
-					nextup.push(`<div class="btn-group">${discordButtons}</div>`);
-				nextup.push(`</td>`);
+				nextup.push(`<td class="text-right">${prov[x].owner !== own.clan.name ? Guild_fights.GetSendButtons(prov[x].id) : ''}</td>`);
 
 				nextup.push(`<td class="text-right" style="white-space:nowrap">
 					${Guild_fights.GetMarkerButton(prov[x].id)}<span id="alert-${prov[x]['id']}">${Guild_fights.GetAlertButton(prov[x].id)}</span>
@@ -2645,6 +2643,31 @@ let Guild_fights = {
 	 * @param {Event} e Click event of the discord button
 	 */
 	/**
+	 * Buttons of a sector row that send it to Discord (with the chosen template and
+	 * as default message) or to the chosen web request profile.
+	 *
+	 * @param {number} provId id of the province
+	 * @returns {string} html, empty when neither Discord nor a web request is set up
+	 */
+	GetSendButtons: (provId) => {
+		let buttons = '';
+
+		if (Guild_fights.discordWebhook.url != '') {
+			if (Guild_fights.discordWebhook.template != '' && Discord.WebHooks.some(x => x.name == Guild_fights.discordWebhook.template)) {
+				buttons += `<button class="btn btn-slim discord custom" data-original-title="${i18n('Boxes.GuildFights.DiscordSendCustom')}" onclick="Discord.sendGBGSectorCustom(${provId});"></button>`;
+			}
+			buttons += `<button class="btn btn-slim discord" data-original-title="${i18n('Boxes.GuildFights.DiscordSend')}" onclick="Discord.sendGBGSector(${provId});"></button>`;
+		}
+
+		if (Guild_fights.webRequestProfile != '' && WebRequest.GetProfile(Guild_fights.webRequestProfile)) {
+			buttons += `<button class="btn btn-slim webrequest" data-original-title="${i18n('Boxes.GuildFights.WebRequestSend')}" onclick="WebRequest.sendGBGSector(${provId});"></button>`;
+		}
+
+		return buttons ? `<div class="btn-group">${buttons}</div>` : '';
+	},
+
+
+	/**
 	 * Collects the placeholder values of a sector, shared by the Discord
 	 * templates and the web request module
 	 *
@@ -2664,14 +2687,25 @@ let Guild_fights = {
 						neighbors.push(result.clan.name);
 		}
 
+		// guilds with progress in the sector, the leading one first
+		const progress = (sector.conquestProgress || [])
+			.filter(p => p.progress > 0)
+			.sort((a, b) => b.progress - a.progress)
+			.map(p => {
+				const name = Guild_fights.MapData.battlegroundParticipants.find(x => x.participantId === p.participantId)?.clan?.name ?? '?';
+				return `${name} ${p.progress}/${p.maxProgress}`;
+			});
+
 		return {
 			'#battletype': sector.isAttackBattleType ? '🔴' : '🔵',
 			'#name': sector.title,
-			'#time': timeAt,
+			// open sectors have no unlock time: "now", so Discord time tags still work
+			'#time': sector.lockedUntil ? timeAt : Math.round(MainParser.getCurrentDateTime() / 1000),
 			'#attrition': sector.gainAttritionChance,
 			'#guild': sector.owner,
 			'#vp': ''+sector.victoryPoints+ (sector.victoryPointsBonus ? " (+" + sector.victoryPointsBonus + ")":''),
 			'#neighbors': neighbors.join(", "),
+			'#progress': progress.join(', '),
 			'#player': ExtPlayerName ?? '',
 			'#world': ExtWorld ?? ''
 		};
@@ -2932,10 +2966,12 @@ let Guild_fights = {
 						$('<td />').attr({
 							field: `${data['id']}-${data['ownerId']}`,
 							class: 'required-progress'
-						}).text(data['conquestProgress'][0].maxProgress))
+						}).text(data['conquestProgress'][0].maxProgress),
+						$('<td class="text-right" />').html(Guild_fights.GetSendButtons(data['id'])))
 					);
 
 				cell = $(`#province-${data['id']}`);
+				cell.find('[data-original-title]').tooltip({ container: 'body' });
 			}
 
 			cell.removeClass('pulse');
@@ -3053,6 +3089,8 @@ let Guild_fights = {
 	 * time and alerts the player removed by hand are left alone.
 	 */
 	AutoSetAlerts: () => {
+		Reminders.SyncGbg();
+
 		if (!Guild_fights.autoAlert || !Guild_fights.AlertsLoaded || !Guild_fights.MapData) return;
 
 		for (const provId of Guild_fights.ListedProvinces) {

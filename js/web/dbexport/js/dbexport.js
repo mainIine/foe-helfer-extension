@@ -13,7 +13,7 @@ let DBExport = {
      * @param {string} dbName
      * @returns {boolean}
      */
-    isOwnDB: (dbName) => typeof dbName === 'string' && dbName.startsWith('FoeHelperDB_') && dbName.endsWith('_' + ExtPlayerID),
+    isOwnDB: (dbName) => typeof dbName === 'string' && dbName.startsWith(IndexDB.Prefix) && dbName.endsWith('_' + ExtPlayerID),
 
     CurrentTab: 'Export',
 
@@ -336,7 +336,7 @@ let DBExport = {
             let Filename = dbName.split(/_/);
             let ImportPlayerID = Array.isArray(Filename) ? parseInt(Filename.pop()) : undefined;
 
-            if (!dbName.startsWith('FoeHelperDB_'))
+            if (!dbName.startsWith(IndexDB.Prefix) && !dbName.startsWith(IndexDB.LegacyPrefix))
             {
                 $("#debex_import_wrapper").append(`<p class="error">${dbName} <span class="icon error">X</span><span class="errmsg">${i18n('Boxes.DBExport.ImportFileError')}</span></p>`);
                 return 0;
@@ -354,14 +354,21 @@ let DBExport = {
                 return 0;
             }
 
-            // Import File
-            let importDB = await new Dexie(dbName);
+            // Import File - backups from before the renaming of the databases go under the current name
+            const targetName = IndexDB.CurrentName(dbName);
 
-            await importDB.delete();
+            await Dexie.delete(targetName);
+            localStorage.removeItem('DBMovePending_' + targetName);
 
-            importDB = await Dexie.import(blob, {
+            const importDB = new Dexie(targetName);
+            importDB.version(importMeta.data.databaseVersion).stores(
+                Object.fromEntries(importMeta.data.tables.map(t => [t.name, t.schema]))
+            );
+
+            await importDB.import(blob, {
                 progressCallback
             });
+            importDB.close();
 
             $("#debex_import_wrapper").append(`<p class="success">${dbName} <span class="icon success"></span></p>`);
             return 1;

@@ -641,9 +641,14 @@ Object.assign(Parts, {
 			EigenNettos,
 			Unlock
 		} = Parts.PowerLevelingData,
-			Rows = [];
+			Rows = [],
+			SumTitle = HTML.i18nTooltip(i18n('Boxes.PowerLeveling.OwnPartRunningSum'));
+
+		let OwnPartRunning = 0;
 
 		for (let i = StartLevel; i < EndLevel; i++) {
+			OwnPartRunning += EigenNettos[i];
+
 			const h = ['<tr>'];
 			h.push('<td class="bright" style="white-space:nowrap">' + i + ' → ' + (i + 1) + '</td>');
 			for (let Place = 0; Place < PlaceCount; Place++) {
@@ -658,7 +663,9 @@ Object.assign(Parts, {
 				h.push('<td class="success no-select"><strong>' + HTML.Format(EigenBruttos[i]) + '</strong></td>');
 				h.push('<td class="no-select">' + HTML.Format(MainParser.round(DoubleCollections[i])) + '</td>');
 			}
-			h.push('<td><strong class="info no-select">' + HTML.Format(MainParser.round(EigenNettos[i])) + '</strong></td>');
+			h.push('<td class="no-select"><strong class="info">' + HTML.Format(MainParser.round(EigenNettos[i])) + '</strong>'
+				+ (i > StartLevel ? ` <small class="running-sum" data-original-title="${SumTitle}">Σ ${HTML.Format(MainParser.round(OwnPartRunning))}</small>` : '')
+				+ '</td>');
 			if (Unlock) h.push('<td class="no-select unlock-costs">' + Parts.GetUnlockCostCell(Unlock.Rows[i]) + '</td>');
 			h.push('<td><span class="hidden-text">' + i + '</span><span class="btn btn-slim button-powerlevel-copy">' + i18n('Boxes.PowerLeveling.CopyValues') + '</span></td>');
 			h.push('</tr>');

@@ -42,6 +42,17 @@ FoEproxy.addHandler('GreatBuildingsService', (data) => {
 });
 
 
+// finished levels of other players' great buildings: event history of the town hall ...
+FoEproxy.addHandler('OtherPlayerService', 'getEventsPaginated', (data) => {
+	Investment.LogLevelUps(data['responseData']?.['events']);
+});
+
+// ... and the live push while the game is open
+FoEproxy.addWsHandler('OtherPlayerService', 'newEvent', (data) => {
+	Investment.LogLevelUps([data['responseData']], true);
+});
+
+
 let Investment = {
 	Data: null,
 	Einsatz: 0,
@@ -49,6 +60,8 @@ let Investment = {
 	Medals: 0,
 	HiddenElements: 0,
 	RequestBlockTime: 0,
+	CurrentTab: 'open',
+	DonePeriods: [3, 7, 14, 30, 0],
 
 
 	BuildBox: (event)=> {
@@ -157,11 +170,26 @@ let Investment = {
 
 		b.push(`</div>`);
 
+		b.push(`<div class="tabs dark-bg"><ul class="horizontal">`);
+		for (const tab of ['open', 'done']) {
+			b.push(`<li class="${Investment.CurrentTab === tab ? 'active' : ''}"><a class="toggle-tabs game-cursor" data-value="${tab}"><span>${i18n('Boxes.Investment.Tab.' + tab)}</span></a></li>`);
+		}
+		b.push(`</ul></div>`);
+
 		b.push(`<div id="history-wrapper"></div>`);
 
 		$('#InvestmentBody').html(b.join('')).promise().done(function(){
 			Investment.CalcFPs();
+
+			$('#InvestmentBody .toggle-tabs').on('click', function () {
+				Investment.CurrentTab = $(this).data('value');
+				Investment.Show();
+			});
 		});
+
+		if (Investment.CurrentTab === 'done') {
+			return Investment.ShowDone();
+		}
 
 		// Table for history
 
@@ -394,6 +422,193 @@ let Investment = {
 				container: '#history-wrapper'
 			});
 
+		});
+	},
+
+
+	/**
+	 * Adds the finished levels of other players' great buildings to the stored
+	 * game events (EventHandler.db): building, level reached, own final place and
+	 * avatar from the event, the own FP and the place before from the investment
+	 * list as long as it still knows the level.
+	 *
+	 * @param {Object[]} Events Events of the event history or a single pushed event
+	 * @param {boolean} [Live=false] Pushed event, the current time replaces a missing date
+	 * @returns {Promise<void>}
+	 */
+	LogLevelUps: async (Events, Live = false) => {
+		const LevelUps = (Array.isArray(Events) ? Events : []).filter(e =>
+			e?.['type'] === 'great_building_contribution' && e['id'] && e['other_player']?.['player_id'] && e['great_building_name'] && e['level'] > 0);
+
+		if (!LevelUps.length) return;
+		await EventHandler.dbLoaded;
+		await IndexDB.getDB();
+
+		const Table = EventHandler.db.Events;
+		let added = 0;
+
+		for (const e of LevelUps) {
+			const Player = e['other_player'],
+				date = (typeof e['date'] === 'string' ? EventHandler.ParseDate(e['date']) : null) || (Live ? MainParser.getCurrentDate() : null);
+
+			if (!date) continue; // unknown date format of the event history
+
+			// the investment list still holds the level that was just finished
+			const open = await IndexDB.db.investhistory.where('playerId').equals(Player['player_id'])
+				.filter(row => row['gbname'] === e['great_building_name'] && row['level'] === e['level'] - 1).first();
+
+			added += await EventHandler.db.transaction('rw', Table, async () => {
+				const known = await Table.get(e['id']);
+
+				if (known?.['level']) return 0;
+
+				await Table.put({
+					eventid: e['id'],
+					date: date,
+					eventtype: e['type'],
+					playerid: Player['player_id'],
+					playername: Player['name'],
+					isneighbor: Player['is_neighbor'] ? 1 : 0,
+					isguildmember: Player['is_guild_member'] ? 1 : 0,
+					isfriend: Player['is_friend'] ? 1 : 0,
+					...known,
+					gbname: e['great_building_name'],
+					level: e['level'],
+					rank: e['rank'],
+					avatar: Player['avatar'],
+					invested: open?.['currentFp'],
+					lastrank: open?.['rank'],
+				});
+
+				return 1;
+			});
+		}
+
+		if (added && Investment.CurrentTab === 'done' && $('#Investment').length !== 0) {
+			Investment.Show();
+		}
+	},
+
+
+	/**
+	 * Own FP and own place of a finished level, taken from the logged contributions
+	 * of this browser or the investment list, whichever knows more FP.
+	 *
+	 * @param {Object} LevelUp Stored level-up event
+	 * @param {Object[]} Contributions Rows of "gbContributions" of the owner
+	 * @returns {{invested: (number|undefined), lastRank: (number|undefined)}}
+	 */
+	GetLevelUpStake: (LevelUp, Contributions) => {
+		const rows = Contributions.filter(row => row['ownerId'] === LevelUp['playerid'] && row['level'] === LevelUp['level'] - 1),
+			named = rows.filter(row => row['cityEntityId'] && MainParser.CityEntities[row['cityEntityId']]?.['name'] === LevelUp['gbname']),
+			unnamed = rows.filter(row => !row['cityEntityId']);
+
+		// contributions logged without the building only count when they can't belong to another one
+		const own = (named.length ? named : (new Set(unnamed.map(row => row['entityId'])).size === 1 ? unnamed : []))
+			.sort((a, b) => a['date'] - b['date']);
+		const last = own[own.length - 1],
+			logged = (last ? last['total'] ?? own.reduce((sum, row) => sum + row['fp'], 0) : undefined);
+
+		if (logged !== undefined && logged >= (LevelUp['invested'] ?? 0)) {
+			return { invested: logged, lastRank: last['rank'] ?? LevelUp['lastrank'] };
+		}
+
+		return { invested: LevelUp['invested'], lastRank: LevelUp['lastrank'] };
+	},
+
+
+	/**
+	 * Renders the tab of the finished levels: date, owner, building with the level
+	 * reached, own final place, own FP, reward and profit. A place lost after the
+	 * last own contribution is marked.
+	 *
+	 * @returns {Promise<void>}
+	 */
+	ShowDone: async () => {
+		const InvestmentSettings = JSON.parse(localStorage.getItem('InvestmentSettings') || '{}'),
+			days = (Investment.DonePeriods.includes(InvestmentSettings['doneDays']) ? InvestmentSettings['doneDays'] : 7),
+			from = (days ? moment(MainParser.getCurrentDate()).subtract(days, 'days').toDate() : new Date(0)),
+			// events stored before this list existed lack the level until the event history shows them again
+			LevelUps = (await EventHandler.db.Events.where('eventtype').equals('great_building_contribution').toArray())
+				.filter(row => row['level'] && row['date'] >= from).sort((a, b) => b['date'] - a['date']),
+			Contributions = await IndexDB.db.gbContributions.where('ownerId').anyOf([...new Set(LevelUps.map(row => row['playerid']))]).toArray(),
+			GBs = {},
+			h = [];
+
+		for (const Entity of Object.values(MainParser.CityEntities)) {
+			if (Entity['type'] === 'greatbuilding') GBs[Entity['name']] = Entity;
+		}
+
+		h.push(`<div class="done-bar dark-bg"><label>${i18n('Boxes.Investment.Done.Period')}: <select id="invest-done-days">`);
+		for (const period of Investment.DonePeriods) {
+			h.push(`<option value="${period}"${period === days ? ' selected' : ''}>${period ? HTML.i18nReplacer(i18n('Boxes.Investment.Done.Days'), { days: period }) : i18n('Boxes.Investment.Done.All')}</option>`);
+		}
+		h.push(`</select></label><span class="text-muted">${i18n('Boxes.Investment.Done.Hint')}</span></div>`);
+
+		h.push('<table id="InvestmentDoneTable" class="foe-table">' +
+			'<thead class="sticky"><tr class="sorter-header">' +
+			`<th class="is-number descending" data-type="invest-done">${i18n('Boxes.Investment.Done.Date')}</th>` +
+			`<th class="case-sensitive" data-type="invest-done">${i18n('Boxes.Investment.Overview.Player')}</th>` +
+			`<th class="case-sensitive" data-type="invest-done">${i18n('Boxes.Investment.Overview.Building')}</th>` +
+			`<th class="is-number text-center" data-type="invest-done">&nbsp;</th>` +
+			`<th class="is-number text-center" data-type="invest-done">${i18n('Boxes.Investment.Overview.Invested')}</th>` +
+			`<th class="is-number text-center invest-tooltip" data-type="invest-done" title="${HTML.i18nTooltip(i18n('Boxes.Investment.Done.RewardDesc'))}">${i18n('Boxes.Investment.Done.Reward')}</th>` +
+			`<th class="is-number text-center" data-type="invest-done">${i18n('Boxes.Investment.Overview.Profit')}</th>` +
+			'</tr></thead><tbody class="invest-done">');
+
+		for (const LevelUp of LevelUps) {
+			const { invested, lastRank } = Investment.GetLevelUpStake(LevelUp, Contributions),
+				Entity = GBs[LevelUp['gbname']],
+				rank = LevelUp['rank'],
+				lost = lastRank > 0 && rank > lastRank;
+			let reward;
+
+			if (Entity) {
+				// gold tier level-ups use the gold contribution boost, places beyond the reward places get nothing
+				const Tier = MainParser.GetGBTierForLevel(Entity, LevelUp['level'] - 1),
+					Rewards = GreatBuildings.GetPatronRewards(Entity['id'], LevelUp['level'] - 1, MainParser.GetArkBonus(Tier));
+
+				if (Rewards) reward = Rewards[rank - 1] || 0;
+			}
+
+			// HTML.Format shows a zero as "-", here a zero is a value
+			const format = (number) => (number === 0 ? '0' : HTML.Format(number)),
+				profit = (invested !== undefined && reward !== undefined ? reward - invested : undefined),
+				unknown = `<span class="invest-tooltip text-muted" title="${HTML.i18nTooltip(i18n('Boxes.Investment.Done.Unknown'))}">?</span>`,
+				lostTitle = (lost ? HTML.i18nTooltip(HTML.i18nReplacer(i18n('Boxes.Investment.Done.Lost'), { before: lastRank, after: rank })) : '');
+
+			h.push(`<tr${lost ? ' class="lost"' : ''}>` +
+				`<td class="is-number" data-number="${LevelUp['date'].getTime()}">${moment(LevelUp['date']).format(i18n('DateTime'))}</td>` +
+				`<td class="case-sensitive" data-text="${helper.str.cleanup(LevelUp['playername'])}"><img style="max-width: 22px" src="${srcLinks.GetPortrait(LevelUp['avatar'])}" alt=""> ${MainParser.GetPlayerLink(LevelUp['playerid'], LevelUp['playername'])}</td>` +
+				`<td class="case-sensitive" data-text="${helper.str.cleanup(LevelUp['gbname'])}">${LevelUp['gbname']} (${LevelUp['level']})</td>` +
+				`<td class="is-number text-center" data-number="${rank}">${lost ? `<b class="invest-tooltip" title="${lostTitle}">${lastRank} ➜</b> ` : ''}<img class="rank invest-tooltip" src="${extUrl}js/web/x_img/gb_p${Math.min(rank, 6)}.png" title="${lost ? lostTitle : i18n('Boxes.Investment.Rank') + ' ' + rank}" /></td>` +
+				`<td class="is-number text-center" data-number="${invested ?? -1}">${invested !== undefined ? format(invested) : unknown}</td>` +
+				`<td class="is-number text-center" data-number="${reward ?? -1}">${reward !== undefined ? format(reward) : unknown}</td>` +
+				`<td class="is-number text-center" data-number="${profit ?? 0}">${profit !== undefined ? `<b class="${profit < 0 ? 'error' : 'success'}">${format(profit)}</b>` : unknown}</td>` +
+				'</tr>');
+		}
+
+		h.push('</tbody></table>');
+
+		if (!LevelUps.length) {
+			h.push(`<p class="text-center">${i18n('Boxes.Investment.Done.Empty')}</p>`);
+		}
+
+		$('#history-wrapper').html(h.join('')).promise().done(function () {
+			$('#InvestmentDoneTable').tableSorter();
+
+			$('#invest-done-days').on('change', function () {
+				const saved = JSON.parse(localStorage.getItem('InvestmentSettings') || '{}');
+
+				saved['doneDays'] = parseInt($(this).val());
+				localStorage.setItem('InvestmentSettings', JSON.stringify(saved));
+				Investment.ShowDone();
+			});
+
+			$('#history-wrapper .invest-tooltip').tooltip({
+				html: true,
+				container: '#history-wrapper'
+			});
 		});
 	},
 

@@ -1737,6 +1737,9 @@ let MapAlerts = {
 	/** The list is folded to its heading, kept in localStorage */
 	Collapsed: localStorage.getItem('MapAlertsCollapsed') === '1',
 
+	/** Time (server s) per map whose "everything ready" alert the reminders set last, kept in localStorage: each time is set only once, an alert the player removed stays removed */
+	AutoAt: JSON.parse(localStorage.getItem('MapAlertsAutoAt') || '{}'),
+
 	Busy: false,
 	RefreshTimer: null,
 	TickTimer: null,
@@ -1932,6 +1935,7 @@ let MapAlerts = {
 			}
 
 			MapAlerts.Html = MapAlerts.Render();
+			MapAlerts.AutoSet();
 		}
 
 		const boxes = $('.map-alerts').html(MapAlerts.Html);
@@ -1989,6 +1993,25 @@ let MapAlerts = {
 
 		MapAlerts.Html = MapAlerts.Render();
 		$('.map-alerts').html(MapAlerts.Html);
+	},
+
+
+	/**
+	 * Sets the "everything ready" alert of the active map on its own when the reminders
+	 * ask for it, once per time: an alert the player removed is not set again
+	 *
+	 * @returns {void}
+	 */
+	AutoSet: () => {
+		const entries = MapAlerts.Entries,
+			last = entries[entries.length - 1];
+
+		if (!last || last.alerts.length > 0 || MapAlerts.Busy || !Reminders.IsOn(ActiveMap)) return;
+		if (Math.abs((MapAlerts.AutoAt[ActiveMap] || 0) - last.at) <= MapAlerts.Slack) return;
+
+		MapAlerts.AutoAt[ActiveMap] = last.at;
+		localStorage.setItem('MapAlertsAutoAt', JSON.stringify(MapAlerts.AutoAt));
+		MapAlerts.Toggle(entries.length - 1);
 	},
 
 

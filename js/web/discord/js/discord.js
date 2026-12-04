@@ -236,7 +236,7 @@ let Discord = {
 	 *
 	 * @returns {string} HTML string with one <code> element per placeholder
 	 */
-	PlaceholderList: ()=> ['#name', '#battletype', '#time', '#attrition', '#guild', '#vp', '#neighbors', '#player', '#world']
+	PlaceholderList: ()=> ['#name', '#battletype', '#time', '#attrition', '#guild', '#vp', '#neighbors', '#progress', '#player', '#world']
 		.map(p => `<code>${p}</code>`)
 		.join(' '),
 
@@ -568,9 +568,13 @@ let Discord = {
 		let LiveFightSettings = JSON.parse(localStorage.getItem('LiveFightSettings'));
 		let copyTileColors = LiveFightSettings?.copyTileColors ?? LiveFightSettings?.showTileColors ?? 1;
 		let battleColor = (copyTileColors !== 0 ? (sector.isAttackBattleType ? '🔴' : '🔵') : '');
-		let msg = battleColor +" **" + sector.title + "** <t:" + timeAt + ":t>, <t:" + timeAt + ":R>";
 
-		return msg;
+		// an open sector has no unlock time, its progress matters instead
+		if (!sector.lockedUntil) {
+			return battleColor + " **" + sector.title + "** " + Guild_fights.GetSectorVars(sector)['#progress'];
+		}
+
+		return battleColor +" **" + sector.title + "** <t:" + timeAt + ":t>, <t:" + timeAt + ":R>";
 	},
 
 	createGBGCustomMessage: (sector,tpl) => {

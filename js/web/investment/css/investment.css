@@ -199,41 +199,6 @@
 	background-size: 18px 18px;
 }
 
-#InvestmentBody .last-update-message {
-    position: absolute;
-    bottom: 1px;
-    right: 4px;
-    background: rgba(0, 0, 0, 0.392);
-    padding: 1px 10px 1px 5px;
-    font-size: 0.9em;
-    box-sizing: border-box;
-    line-height: 18px;
-    display: flex;
-}
-
-#InvestmentBody .last-update-message .updaterequired {
-    color: var(--sunflower);
-}
-
-#InvestmentBody .last-update-message span.icon {
-    display: block;
-    text-indent: -9999px;
-    width: 18px;
-    height: 18px;
-    margin-right: 5px;
-}
-
-#InvestmentBody .last-update-message .icon.uptodate {
-    background: url(../images/uptodate.svg);
-	background-size: 18px 18px;
-
-}
-
-#InvestmentBody .last-update-message .icon.updaterequired {
-    background: url(../images/update_required.svg);
-	background-size: 18px 18px;
-}
-
 #InvestmentBody tr th span {
 	display: inline-block;
 	width: 25px;
@@ -251,7 +216,6 @@
     margin-right: 5px;
 }
 
-
 #InvestmentBody tr th span.blueprints {
 	background: url(../../x_img/blueprint.png) center no-repeat;
 	background-size: contain;
@@ -262,19 +226,27 @@
 	background-size: contain;
 }
 
-#InvestmentBody tr th span {
-	display: inline-block;
-	width: 25px;
-	height: 25px;
-	vertical-align: bottom;
+#InvestmentBody .tabs ul.horizontal {
+	border-bottom: none;
 }
 
-#InvestmentBody tr th span.blueprints {
-	background: url(../../x_img/blueprint.png) center no-repeat;
-	background-size: contain;
+#InvestmentBody .done-bar {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 5px 10px;
+	font-size: 0.9em;
 }
 
-#InvestmentBody tr th span.medal {
-	background: url(../../x_img/medal.png) center no-repeat;
-	background-size: contain;
+#InvestmentBody .done-bar label {
+	white-space: nowrap;
+}
+
+#InvestmentBody table tbody tr.lost td {
+	background: var(--table-bg-error, rgba(191, 0, 0, 0.25));
+}
+
+#InvestmentBody #InvestmentDoneTable tbody td:first-child,
+#InvestmentBody #InvestmentDoneTable tbody td.text-center {
+	white-space: nowrap;
 }

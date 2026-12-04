@@ -1,5 +1,30 @@
 ## Extension Changelog
 
+##### 5.0.0.0
+**Update**
+
+- Neu: Push-Zentrale – Push-Nachrichten aufs Handy für alles, was man gern vergisst: die GEX kurz vor Ende, wenn dein Ziel noch nicht geschafft ist (mit Stand, z. B. „52/64“), die PvP-Arena, bevor die Versuche voll sind und Nachschub verfällt (beides auf Wunsch kurz vorher noch einmal), die Ernte in Quanten-Invasion und Siedlung (setzt die Glocke „Alles fertig“ von selbst) und die Fokus-Ziele der Gildengefechte. Auf Wunsch kommt jede Erinnerung und jeder andere Alarm des Helfers aufs Handy und klingelt dort sogar bei geschlossenem Browser – am einfachsten ohne App und ohne Konto: koppeln, QR-Code mit der Handy-Kamera scannen, Mitteilungen erlauben (auf dem iPhone über den Home-Bildschirm). Alternativ über die kostenlose App ntfy (ebenfalls per QR-Code) oder über Discord mit Ping, solange der Browser läuft
+- Push-Zentrale: Gildenkanal – ein Link für den Gildenchat, und die Fokus-Ziele der Gildengefechte klingeln kurz vor der Entsperrung auf den Handys der ganzen Gilde (auf Wunsch auch das Ende der GEX). Abonnieren kann jeder in der Gilde, auch ohne FoE Helper – ein Handy reicht. Wer den Link am Rechner öffnet, bekommt einen QR-Code fürs Handy; jeder Helfer mit dem Link meldet die Ziele mit, und „Neuer Code“ sperrt ehemalige Mitglieder aus
+- Neu: QI-Lagebild – alle offenen Knoten der Quanten-Invasion auf einen Blick, live mit Fortschritt und beteiligten Spielern. Ziele der Gildenleitung stehen oben, dazu Bosse und Festungen mit ihrem Stand, Schritte ab deiner Position und die Wirkung von Garnisonen & Co. Mit einem Klick geht die Übersicht an Discord oder als Text in den Gildenchat
+- Neues Logo: Der FoE Helper hat ein frisches Symbol – in der Browserleiste, im Fenster hinter dem Symbol und in den Mitteilungen, jetzt auch auf hochauflösenden Bildschirmen gestochen scharf
+- LG Rechner: Plätze, die im Chat schon vergeben, aber noch nicht eingezahlt sind, reservierst du mit einem Klick auf das Schloss neben der Platznummer. Sie zählen dann als belegt und fehlen im Kopiertext. Die Reservierung bleibt bis zum Stufenaufstieg gespeichert und löst sich von selbst, sobald die passende Einzahlung kommt
+- Powerleveln: Neben dem Eigenanteil jeder Stufe steht die laufende Summe bis zu dieser Stufe
+- Marktübersicht: merkt sich alle Filter samt der gewählten Güter bis zum nächsten Besuch; ein Knopf setzt sie zurück
+- Gildengefechte: Sektoren im Reiter „Fortschritt“ lassen sich jetzt auch an Discord und Web Requests schicken, und der neue Platzhalter #progress nennt in Vorlagen den Fortschritt der Gilden im Sektor (z. B. „Gilde A 120/200, Gilde B 40/200“)
+- Investitionen: neuer Reiter „Abgeschlossene Stufen“ – listet die LG-Stufen der letzten Tage, in die du eingezahlt hast, mit deinem Platz, deiner Einzahlung, Belohnung und Gewinn. Wurdest du nach deiner letzten Einzahlung überboten, ist die Zeile rot markiert
+- Event-Cockpit: Zur Aufgabe „Die Bevölkerung begeistert machen“ zeigt das Cockpit, wie viel Zufriedenheit noch fehlt, und nennt alle Wege dorthin – Gebäude aus dem Inventar aufstellen, Gebäude vorübergehend einlagern oder Dekorationen aus dem Baumenü bauen
+
+**Bugfixes**
+
+- Englisch: Datum und Uhrzeit zeigen keine 24-Stunden-Zeit mit „am/pm“ mehr (z. B. „15:50:00 pm“)
+- Event-Cockpit: Aufgaben mit Minuten-Produktionen (z. B. „13-mal eine 15-Minuten-Produktion fertigstellen“) bekommen jetzt ebenfalls einen Tipp
+- LG-Spürhund: Ein Stufenbereich mit beiden Feldern (z. B. 80 bis 100) lässt die Liste nicht mehr leer
+- Statistiken: Ein eigener Zeitraum, der bis heute reicht, zeigt wieder Daten statt eines leeren Diagramms
+- Markierungspfeile (Gebäudesuche, LG-Güterplaner, Sektoren der Gildengefechte) funktionieren mit dem neuen Spiel-Client wieder – kein „in diesem Browser nicht unterstützt“ mehr in Chrome und Edge
+- Produktionsübersicht: Gebäude, die Sondergüter zusammen mit anderen Rohstoffen produzieren (z. B. Didukh-Traum, Piratenschatzbucht), stehen wieder bei den Sondergütern statt „Du hast keine Gebäude in dieser Kategorie“
+
+---
+
 ##### 4.9.5.0
 **Update**
 
