@@ -78,7 +78,16 @@ alertsDB.version(1).stores({
 	 * @type {object}
 	 * @property {{url: string, mention: string}|null} discord webhook and the Discord user id to mention
 	 * @property {{url: string}|null} ntfy server and topic, e.g. https://ntfy.sh/my-secret-topic
+	 * @property {{code: string}|null} phone pairing code of the phone page foe-helper.com/push/ (Web Push)
 	 * @property {string[]} keys kinds of alerts to push, see Push.keyOf
+	 */
+
+	/**
+	 * @typedef PhoneState
+	 * @type {object}
+	 * @property {string|null} code pairing code of this browser profile, shown as QR code
+	 * @property {string[]} codes codes whose reminders are on the server, emptied when no world uses them
+	 * @property {Object<number, string>} synced alert id -> code and state the server holds
 	 */
 
 	/**
@@ -92,8 +101,9 @@ alertsDB.version(1).stores({
 	 */
 
 	/**
-	 * Push messages to the phone: alerts that fire are also sent to Discord and/or ntfy.
-	 * ntfy messages are scheduled at ntfy itself as soon as the alert exists, so they
+	 * Push messages to the phone: alerts that fire are also sent to Discord, ntfy and/or
+	 * the paired phones. ntfy messages are scheduled at ntfy itself and the phone
+	 * reminders at api.foe-rechner.de (Web Push) as soon as the alert exists, so they
 	 * arrive even while the browser is closed; Discord gets them when the alert fires.
 	 * The reminders module of the game page sets the targets per world and player.
 	 */
@@ -111,6 +121,12 @@ alertsDB.version(1).stores({
 		const sweepAlarm = 'foe-push-sweep';
 		const discordPattern = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+(?:\?[\w=&]*)?$/;
 		const ntfyPattern = /^https:\/\/[\w.-]+(?::\d+)?\/[\w-]{1,64}$/;
+		// phone page and Web Push of foe-helper.com: the server keeps the schedule (31 days ahead at most)
+		const phoneApi = 'https://api.foe-rechner.de/Push/';
+		const phonePattern = /^[0-9A-HJKMNP-TV-Z]{16}$/;
+		const phoneWindow = 30 * 24 * 3600 * 1000;
+		const phoneMinLead = 5000;
+		const phoneKey = 'pushPhone';
 
 		/**
 		 * checks and limits a push configuration
@@ -123,16 +139,19 @@ alertsDB.version(1).stores({
 
 			const discord = config.discord?.url ? config.discord : null,
 				ntfy = config.ntfy?.url ? config.ntfy : null,
+				phone = config.phone?.code ? config.phone : null,
 				mention = String(discord?.mention || '');
 
 			if (discord && !discordPattern.test(discord.url)) throw 'Push: invalid Discord webhook';
 			if (mention && !/^\d{15,22}$/.test(mention)) throw 'Push: invalid Discord user id';
 			if (ntfy && !ntfyPattern.test(ntfy.url)) throw 'Push: invalid ntfy topic';
-			if (!discord && !ntfy) return null;
+			if (phone && !phonePattern.test(phone.code)) throw 'Push: invalid pairing code';
+			if (!discord && !ntfy && !phone) return null;
 
 			return {
 				discord: discord ? { url: discord.url, mention } : null,
 				ntfy: ntfy ? { url: ntfy.url } : null,
+				phone: phone ? { code: phone.code } : null,
 				keys: Array.isArray(config.keys) ? keys.filter(k => config.keys.includes(k)) : [],
 			};
 		}
@@ -216,11 +235,12 @@ alertsDB.version(1).stores({
 		 * @param {string} title
 		 * @param {string} body
 		 * @param {string} server origin of the world, opened by a tap on the ntfy message
-		 * @returns {Promise<{discord?: string, ntfy?: string}>} "ok" or the error per target
+		 * @returns {Promise<{discord?: string, ntfy?: string, phone?: string}>} "ok" or the error per target
 		 */
 		async function send(config, title, body, server) {
 			const world = worldOf(server),
-				jobs = {};
+				jobs = {},
+				status = response => response.ok ? 'ok' : `HTTP ${response.status}`;
 
 			if (config.discord) {
 				const mention = config.discord.mention;
@@ -234,18 +254,21 @@ alertsDB.version(1).stores({
 						content: `${mention ? `<@${mention}> ` : ''}**${title}** (${world})\n${body}`.slice(0, 2000),
 						allowed_mentions: { users: mention ? [mention] : [] },
 					}),
-				});
+				}).then(status);
 			}
 
-			if (config.ntfy) jobs.ntfy = ntfyPublish(config.ntfy.url, title, body, server);
+			if (config.ntfy) jobs.ntfy = ntfyPublish(config.ntfy.url, title, body, server).then(status);
+
+			// a test right after the pairing may find the push service not ready yet ("later")
+			if (config.phone) jobs.phone = phoneCall('test', { channel: config.phone.code, title: `${title} (${world})`, body })
+				.then(r => r.sent > 0 ? 'ok' : (r.transient > 0 ? 'later' : 'no device'));
 
 			const names = Object.keys(jobs),
 				results = await Promise.allSettled(Object.values(jobs));
 
 			return Object.fromEntries(names.map((name, i) => {
 				const r = results[i];
-				if (r.status === 'rejected') return [name, String(r.reason?.message || r.reason)];
-				return [name, r.value.ok ? 'ok' : `HTTP ${r.value.status}`];
+				return [name, r.status === 'rejected' ? String(r.reason?.message || r.reason) : r.value];
 			}));
 		}
 
@@ -257,8 +280,14 @@ alertsDB.version(1).stores({
 			const config = (await getAll())[configKey(alert.server, alert.playerId)];
 			if (!config || !config.keys.includes(keyOf(alert))) return;
 
+			// the server pushes the phone reminder by itself; one it does not hold yet goes out now
+			if (config.phone && (await phoneState()).synced[alert.id] !== phoneSignature(alert, config.phone.code)) {
+				phoneCall('schedule', { channel: config.phone.code, items: [await phoneItem(alert, Date.now() + 1000)] })
+					.catch(err => console.warn('phone push failed', err));
+			}
+
 			// ntfy delivers a message scheduled for exactly this alert by itself
-			const targets = isScheduled(alert, config) ? { ...config, ntfy: null } : config;
+			const targets = isScheduled(alert, config) ? { ...config, ntfy: null, phone: null } : { ...config, phone: null };
 			if (!targets.discord && !targets.ntfy) return;
 
 			const result = await send(targets, alert.data.title, alert.data.body, alert.server);
@@ -379,6 +408,150 @@ alertsDB.version(1).stores({
 		}
 
 		/**
+		 * POST to the push API of foe-helper.com
+		 * @param {string} route e.g. "schedule"
+		 * @param {Object} body JSON body with the pairing code as "channel"
+		 * @returns {Promise<Object>} answer with status OK
+		 */
+		async function phoneCall(route, body) {
+			const response = await fetch(phoneApi + route, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(body),
+			});
+			const json = await response.json().catch(() => ({}));
+
+			if (json.status !== 'OK') throw new Error(json.msg || `HTTP ${response.status}`);
+			return json;
+		}
+
+		/**
+		 * @returns {Promise<PhoneState>}
+		 */
+		async function phoneState() {
+			return { code: null, codes: [], synced: {}, ...(await browser.storage.local.get(phoneKey))[phoneKey] };
+		}
+
+		/**
+		 * @param {PhoneState} state
+		 */
+		const savePhoneState = state => browser.storage.local.set({ [phoneKey]: state });
+
+		/**
+		 * @param {FoEAlert} alert
+		 * @param {string} code
+		 * @returns {string} what the server has to hold for the alert
+		 */
+		const phoneSignature = (alert, code) => `${code}|${alert.data.expires}|${alert.data.title}\n${alert.data.body}`;
+
+		/**
+		 * @param {FoEAlert} alert
+		 * @param {number} [due] delivery time (ms), the expiry of the alert by default
+		 * @returns {Promise<{key: string, due: number, title: string, body: string, url: string}>} reminder for the server
+		 */
+		async function phoneItem(alert, due = alert.data.expires) {
+			return {
+				key: `${await installId()}-${alert.id}`,
+				due: Math.floor(due / 1000),
+				title: `${alert.data.title} (${worldOf(alert.server)})`.slice(0, 150),
+				body: (alert.data.body || '').slice(0, 400),
+				url: alert.server + '/game/index',
+			};
+		}
+
+		/**
+		 * @returns {Promise<string>} pairing code of this browser profile, created on first use;
+		 * every world that pairs a phone uses it, so one scan covers all of them
+		 */
+		async function phoneCode() {
+			const state = await phoneState();
+			if (state.code) return state.code;
+
+			const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+			state.code = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => alphabet[b & 31]).join('');
+			await savePhoneState(state);
+			return state.code;
+		}
+
+		/**
+		 * Mirrors all pending alerts that go to a phone to the server: one full sync per
+		 * pairing code, keyed by the install id (other browsers on the same code keep theirs).
+		 * Codes no world uses any more are emptied once.
+		 */
+		async function syncPhones() {
+			const all = await getAll(),
+				state = await phoneState(),
+				now = Date.now(),
+				items = {},
+				synced = {},
+				prefix = `${await installId()}-`;
+
+			for (const config of Object.values(all)) if (config.phone) items[config.phone.code] ??= [];
+			for (const code of state.codes) items[code] ??= [];
+			if (Object.keys(items).length === 0) return;
+
+			const alerts = (await alertsDB.alerts.toArray()).sort((a, b) => a.data.expires - b.data.expires);
+
+			for (const alert of alerts) {
+				const config = all[configKey(alert.server, alert.playerId)],
+					lead = alert.data.expires - now;
+
+				if (!config?.phone || alert.triggered || alert.delete || !config.keys.includes(keyOf(alert))) continue;
+				if (lead < phoneMinLead || lead > phoneWindow || items[config.phone.code].length >= 100) continue;
+
+				items[config.phone.code].push(await phoneItem(alert));
+				synced[alert.id] = phoneSignature(alert, config.phone.code);
+			}
+
+			const codes = [];
+
+			for (const [code, list] of Object.entries(items)) {
+				const used = Object.values(all).some(config => config.phone?.code === code);
+
+				try {
+					await phoneCall('schedule', { channel: code, prefix, items: list });
+					if (used) codes.push(code);
+				} catch (err) {
+					console.warn('phone sync failed', err);
+					// keep the code for the next try; its alerts are pushed when they fire
+					codes.push(code);
+					for (const id of Object.keys(synced)) if (synced[id].startsWith(code)) delete synced[id];
+				}
+			}
+
+			await savePhoneState({ ...(await phoneState()), codes, synced });
+		}
+
+		// changes come in bursts (a new list of the maps): one sync after a short pause
+		let phoneQueue = Promise.resolve(),
+			phoneTimer = null;
+
+		/**
+		 * @param {number} [delay] ms to wait for further changes
+		 */
+		function phoneSync(delay = 1500) {
+			clearTimeout(phoneTimer);
+			phoneTimer = setTimeout(() => {
+				phoneQueue = phoneQueue.then(syncPhones).catch(err => console.warn('phone sync failed', err));
+			}, delay);
+		}
+
+		/**
+		 * removes the reminder of a deleted alert from the server right away
+		 * @param {number} id
+		 */
+		async function phoneRemove(id) {
+			const state = await phoneState(),
+				signature = state.synced[id];
+			if (!signature) return;
+
+			delete state.synced[id];
+			await savePhoneState(state);
+			await phoneCall('schedule', { channel: signature.split('|')[0], remove: [`${await installId()}-${id}`] })
+				.catch(err => console.warn('phone remove failed', err));
+		}
+
+		/**
 		 * brings the scheduled messages of all pending alerts in line with the configurations,
 		 * e.g. after a new topic or when alerts reach the 3-day window
 		 * @param {{server: string, playerId: number}} [filter] only the alerts of this player
@@ -387,6 +560,8 @@ alertsDB.version(1).stores({
 			const all = await getAll(),
 				now = Date.now(),
 				alerts = filter ? await alertsDB.alerts.where(filter).toArray() : await alertsDB.alerts.toArray();
+
+			phoneSync(0);
 
 			await Promise.all(alerts
 				.filter(alert => alert.data.expires > now && !alert.triggered)
@@ -410,8 +585,16 @@ alertsDB.version(1).stores({
 			},
 			send,
 			alert: pushAlert,
-			schedule,
-			unschedule,
+			schedule: (id, config) => {
+				phoneSync();
+				return schedule(id, config);
+			},
+			unschedule: async (id) => {
+				await phoneRemove(id);
+				return unschedule(id);
+			},
+			phoneCode,
+			phoneStatus: code => phoneCall('status', { channel: code }),
 		};
 	})();
 
@@ -1041,6 +1224,19 @@ alertsDB.version(1).stores({
 						if (!config) return APIerror('no push target set');
 						const result = await Push.send(config, request.title || 'FoE Helper', request.body || '', server);
 						return APIsuccess(result);
+					}
+
+					case 'phoneCode': { // action
+						return APIsuccess(await Push.phoneCode());
+					}
+
+					case 'phoneStatus': { // action
+						if (!config?.phone) return APIerror('no phone paired');
+						try {
+							return APIsuccess(await Push.phoneStatus(config.phone.code));
+						} catch (e) {
+							return APIerror(String(e.message || e));
+						}
 					}
 				}
 				return APIerror('malformed request: unknown "action"');

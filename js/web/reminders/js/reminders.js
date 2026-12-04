@@ -24,7 +24,7 @@
  * PvP arena attempts before they are full, the "all ready" bell of the Quantum Incursion
  * and the settlement, the bells of the focus targets on the battlegrounds. They are
  * browser alerts like all others; the background script pushes the kinds the player
- * wants to the phone via Discord or ntfy.
+ * wants to the phone: paired via QR code (Web Push of foe-helper.com), Discord or ntfy.
  * @namespace
  */
 let Reminders = {
@@ -45,8 +45,13 @@ let Reminders = {
 	/** @type {Object<string, Object>} settings per kind, kept in localStorage */
 	Settings: {},
 
-	/** @type {{discord: {url: string, mention: string}, ntfy: {url: string}}} push targets, kept in localStorage */
-	Targets: { discord: { url: '', mention: '' }, ntfy: { url: '' } },
+	/** @type {{discord: {url: string, mention: string}, ntfy: {url: string}, phone: {code: string}}} push targets, kept in localStorage */
+	Targets: { discord: { url: '', mention: '' }, ntfy: { url: '' }, phone: { code: '' } },
+
+	/** @type {?{devices: Object[], pending: number, error?: string}} last status of the paired phones */
+	Phone: null,
+
+	PhoneTimer: null,
 
 	/** @type {Object<string, {key: number, expires: number, id: number}>} last alert per own kind: occasion, local time (ms) and id, kept in localStorage */
 	State: {},
@@ -76,6 +81,7 @@ let Reminders = {
 		Reminders.Targets = {
 			discord: { url: '', mention: '', ...targets.discord },
 			ntfy: { url: '', ...targets.ntfy },
+			phone: { code: '', ...targets.phone },
 		};
 		Reminders.State = JSON.parse(localStorage.getItem('RemindersState') || '{}');
 
@@ -157,6 +163,8 @@ let Reminders = {
 			<div class="reminders-push-targets">
 				<h2>${i18n('Boxes.Reminders.Push.Title')}</h2>
 				<p class="reminders-hint">${i18n('Boxes.Reminders.Push.Info')}</p>
+				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.PhoneTT'))}">${i18n('Boxes.Reminders.Push.Phone')}</label>
+				<span class="reminders-phone" id="reminders-phone"></span>
 				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.DiscordTT'))}">${i18n('Boxes.Reminders.Push.Discord')}</label>
 				<input type="text" class="reminders-target" data-target="discord.url" list="reminders-webhooks" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${t.discord.url}">
 				<datalist id="reminders-webhooks">${webhooks.map(hook => `<option value="${HTML.escapeHtml(hook.url)}">${HTML.escapeHtml(hook.name || '')}</option>`).join('')}</datalist>
@@ -194,15 +202,19 @@ let Reminders = {
 				Reminders.SaveSettings();
 			})
 			.on('change', '.reminders-target', () => {
-				if (Reminders.SaveTargets() && $('#reminders-qr').hasClass('open')) Reminders.ShowQr(true);
+				if (Reminders.SaveTargets() && Reminders.QrOpen('ntfy')) Reminders.ShowQr(true);
 			})
 			.on('click', '#reminders-ntfy-random', () => {
 				$('[data-target="ntfy.url"]').val(Reminders.RandomTopic());
 				if (Reminders.SaveTargets()) Reminders.ShowQr(true);
 			})
-			.on('click', '#reminders-ntfy-qr', () => Reminders.ShowQr(!$('#reminders-qr').hasClass('open')))
+			.on('click', '#reminders-ntfy-qr', () => Reminders.ShowQr(!Reminders.QrOpen('ntfy')))
+			.on('click', '#reminders-phone-pair', () => Reminders.PairPhone())
+			.on('click', '#reminders-phone-qr', () => Reminders.ShowQr(!Reminders.QrOpen('phone'), 'phone'))
+			.on('click', '#reminders-phone-remove', () => Reminders.RemovePhone())
 			.on('click', '#reminders-test', () => Reminders.Test());
 
+		Reminders.RenderPhone();
 		Reminders.RenderState();
 	},
 
@@ -598,8 +610,8 @@ let Reminders = {
 			return false;
 		}
 
-		Reminders.Targets = targets;
-		localStorage.setItem('RemindersTargets', JSON.stringify(targets));
+		Reminders.Targets = { ...targets, phone: Reminders.Targets.phone };
+		localStorage.setItem('RemindersTargets', JSON.stringify(Reminders.Targets));
 		Reminders.SendTargets();
 
 		return true;
@@ -609,11 +621,12 @@ let Reminders = {
 	/**
 	 * Push configuration for the background script
 	 *
-	 * @returns {{discord: ?Object, ntfy: ?Object, keys: string[]}}
+	 * @returns {{discord: ?Object, ntfy: ?Object, phone: ?Object, keys: string[]}}
 	 */
 	PushConfig: () => ({
 		discord: Reminders.Targets.discord.url ? Reminders.Targets.discord : null,
 		ntfy: Reminders.Targets.ntfy.url ? Reminders.Targets.ntfy : null,
+		phone: Reminders.Targets.phone.code ? Reminders.Targets.phone : null,
 		keys: Reminders.Kinds.filter(kind => Reminders.Settings[kind]?.push),
 	}),
 
@@ -640,7 +653,7 @@ let Reminders = {
 
 		const config = Reminders.PushConfig();
 
-		if (!config.discord && !config.ntfy) {
+		if (!config.discord && !config.ntfy && !config.phone) {
 			HTML.ShowToastMsg({ show: 'force', head: i18n('Boxes.Reminders.Push.Title'), text: i18n('Boxes.Reminders.Push.None'), type: 'info', hideAfter: 5000 });
 			return;
 		}
@@ -658,9 +671,10 @@ let Reminders = {
 
 		$('#reminders-test').prop('disabled', false);
 
-		const names = { discord: 'Discord', ntfy: 'ntfy' },
+		const names = { discord: 'Discord', ntfy: 'ntfy', phone: i18n('Boxes.Reminders.Push.Phone') },
+			reasons = { later: i18n('Boxes.Reminders.Push.PhoneLater'), 'no device': i18n('Boxes.Reminders.Push.PhoneNone') },
 			ok = Object.keys(result).filter(target => result[target] === 'ok').map(target => names[target]),
-			failed = Object.keys(result).filter(target => result[target] !== 'ok').map(target => `${names[target]} (${result[target]})`);
+			failed = Object.keys(result).filter(target => result[target] !== 'ok').map(target => `${names[target]} (${reasons[result[target]] || result[target]})`);
 
 		HTML.ShowToastMsg({
 			show: 'force',
@@ -699,24 +713,181 @@ let Reminders = {
 
 
 	/**
-	 * Shows or hides the QR code of the stored ntfy topic. Scanned on Android it opens
-	 * the subscribe dialog of the ntfy app (deep link ntfy://host/topic); the iPhone app
-	 * has no such link, so the topic is shown to type it in.
+	 * Is the QR code of a target open?
+	 *
+	 * @param {string} kind ntfy | phone
+	 * @returns {boolean}
+	 */
+	QrOpen: (kind) => $('#reminders-qr').hasClass('open') && $('#reminders-qr').data('kind') === kind,
+
+
+	/**
+	 * Shows or hides a QR code. ntfy: scanned on Android it opens the subscribe dialog
+	 * of the ntfy app (deep link ntfy://host/topic); the iPhone app has no such link, so
+	 * the topic is shown to type it in. Phone: the camera opens the phone page with the
+	 * pairing code; the status is polled while the code is open.
 	 *
 	 * @param {boolean} open
+	 * @param {string} [kind] ntfy | phone
 	 * @returns {void}
 	 */
-	ShowQr: (open) => {
-		const url = Reminders.Targets.ntfy.url,
-			$qr = $('#reminders-qr');
+	ShowQr: (open, kind = 'ntfy') => {
+		const $qr = $('#reminders-qr'),
+			ntfy = Reminders.Targets.ntfy.url,
+			code = Reminders.Targets.phone.code;
 
-		if (open && !url) {
+		clearInterval(Reminders.PhoneTimer);
+
+		if (open && kind === 'ntfy' && !ntfy) {
 			HTML.ShowToastMsg({ show: 'force', head: i18n('Boxes.Reminders.Push.Title'), text: i18n('Boxes.Reminders.Push.QrNone'), type: 'info', hideAfter: 5000 });
 			open = false;
 		}
 
-		$qr.toggleClass('open', open).html(open ? `${QrCode.svg(url.replace(/^https:/, 'ntfy:'), 150)}
-			<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.QrInfo'), { topic: `<strong>${HTML.escapeHtml(Reminders.NtfyTopic(url))}</strong>` })}</p>` : '');
+		if (open && kind === 'phone' && !code) open = false;
+
+		$qr.toggleClass('open', open).data('kind', open ? kind : '');
+
+		if (!open) {
+			$qr.html('');
+			return;
+		}
+
+		if (kind === 'ntfy') {
+			$qr.html(`${QrCode.svg(ntfy.replace(/^https:/, 'ntfy:'), 150)}
+				<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.QrInfo'), { topic: `<strong>${HTML.escapeHtml(Reminders.NtfyTopic(ntfy))}</strong>` })}</p>`);
+			return;
+		}
+
+		$qr.html(`${QrCode.svg(Reminders.PhoneUrl(code), 150)}
+			<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.PhoneQrInfo'), { code: `<strong class="reminders-code">${Reminders.PrettyCode(code)}</strong>` })}</p>`);
+
+		// the phone page registers within a few minutes: follow it, then stop
+		let polls = 0;
+		Reminders.PhoneTimer = setInterval(() => {
+			if (!$('#reminders-qr').length || ++polls > 75) {
+				clearInterval(Reminders.PhoneTimer);
+				return;
+			}
+			Reminders.LoadPhone(true);
+		}, 4000);
+	},
+
+
+	/**
+	 * Address of the phone page for a pairing code (the code stays in the #fragment)
+	 *
+	 * @param {string} code
+	 * @returns {string}
+	 */
+	PhoneUrl: (code) => `https://foe-helper.com/push/#${code}`,
+
+
+	/**
+	 * Pairing code in groups of four for reading and typing
+	 *
+	 * @param {string} code
+	 * @returns {string}
+	 */
+	PrettyCode: (code) => code.match(/.{4}/g).join('-'),
+
+
+	/**
+	 * Phone row of the push targets: pairing button, or status, QR code and removal
+	 *
+	 * @returns {void}
+	 */
+	RenderPhone: () => {
+		const code = Reminders.Targets.phone.code,
+			phone = Reminders.Phone;
+
+		if (!code) {
+			$('#reminders-phone').html(`<button class="btn btn-slim" id="reminders-phone-pair">${i18n('Boxes.Reminders.Push.Pair')}</button>
+				<small class="reminders-hint">${i18n('Boxes.Reminders.Push.PairInfo')}</small>`);
+			return;
+		}
+
+		let state = '…';
+
+		if (phone?.error) state = `<span class="text-danger">${HTML.escapeHtml(phone.error)}</span>`;
+		else if (phone && phone.devices.length === 0) state = i18n('Boxes.Reminders.Push.PhoneNone');
+		else if (phone) state = HTML.i18nReplacer(i18n('Boxes.Reminders.Push.PhoneState'), {
+			devices: phone.devices.map(device => HTML.escapeHtml(device.label || '?')).join(', '),
+			pending: phone.pending,
+		});
+
+		$('#reminders-phone').html(`<span class="reminders-phone-state">${state}</span>
+			<button class="btn btn-slim" id="reminders-phone-qr">${i18n('Boxes.Reminders.Push.Qr')}</button>
+			<button class="btn btn-slim" id="reminders-phone-remove">${i18n('Boxes.Reminders.Push.Unpair')}</button>`);
+
+		if (phone === null) Reminders.LoadPhone();
+	},
+
+
+	/**
+	 * Reads the paired phones and the planned reminders from the server
+	 *
+	 * @param {boolean} [watch] called while the QR code is open: report a new phone
+	 * @returns {Promise<void>}
+	 */
+	LoadPhone: async (watch = false) => {
+		if (!Reminders.Targets.phone.code) return;
+
+		const before = Reminders.Phone?.devices?.length ?? 0;
+
+		try {
+			Reminders.Phone = await MainParser.sendExtMessage({ type: 'push', playerId: ExtPlayerID, action: 'phoneStatus', config: Reminders.PushConfig() }, 10000);
+		} catch (e) {
+			Reminders.Phone = { error: String(e?.message || e), devices: [], pending: 0 };
+		}
+
+		if (watch && Reminders.Phone.devices.length > before) {
+			HTML.ShowToastMsg({
+				show: 'force',
+				head: i18n('Boxes.Reminders.Push.Title'),
+				text: HTML.i18nReplacer(i18n('Boxes.Reminders.Push.PhonePaired'), { device: HTML.escapeHtml(Reminders.Phone.devices.at(-1).label || '?') }),
+				type: 'success',
+				hideAfter: 6000,
+			});
+			Reminders.ShowQr(false);
+		}
+
+		Reminders.RenderPhone();
+	},
+
+
+	/**
+	 * Pairs a phone: the code of this browser (the same for all worlds, so one scan
+	 * covers them) becomes the target of this world and its QR code opens
+	 *
+	 * @returns {Promise<void>}
+	 */
+	PairPhone: async () => {
+		const code = await MainParser.sendExtMessage({ type: 'push', playerId: ExtPlayerID, action: 'phoneCode' });
+		if (!code) return;
+
+		Reminders.Targets.phone = { code };
+		Reminders.Phone = null;
+		localStorage.setItem('RemindersTargets', JSON.stringify(Reminders.Targets));
+		await Reminders.SendTargets();
+
+		Reminders.RenderPhone();
+		Reminders.ShowQr(true, 'phone');
+	},
+
+
+	/**
+	 * This world no longer pushes to the phone; the pairing stays for other worlds
+	 *
+	 * @returns {Promise<void>}
+	 */
+	RemovePhone: async () => {
+		if (Reminders.QrOpen('phone')) Reminders.ShowQr(false);
+
+		Reminders.Targets.phone = { code: '' };
+		Reminders.Phone = null;
+		localStorage.setItem('RemindersTargets', JSON.stringify(Reminders.Targets));
+		await Reminders.SendTargets();
+		Reminders.RenderPhone();
 	},
 
 

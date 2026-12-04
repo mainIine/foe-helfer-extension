@@ -140,3 +140,29 @@
 	flex: 0 0 auto;
 	border-radius: 4px;
 }
+
+#Reminders .reminders-phone {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+}
+
+#Reminders .reminders-phone .reminders-hint,
+#Reminders .reminders-phone-state {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-size: 11px;
+}
+
+#Reminders .reminders-phone button {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+
+#Reminders .reminders-code {
+	font-family: monospace;
+	letter-spacing: 1px;
+	color: var(--sunflower);
+	white-space: nowrap;
+}
