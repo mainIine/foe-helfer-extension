@@ -1805,7 +1805,7 @@
     "Boxes.Reminders.Push.Mention": "Deine Discord-ID",
     "Boxes.Reminders.Push.MentionTT": "Damit Discord dich anpingt und das Handy klingelt: in Discord unter Einstellungen → Erweitert den Entwicklermodus einschalten, dann Rechtsklick auf deinen Namen → „Benutzer-ID kopieren“.",
     "Boxes.Reminders.Push.Ntfy": "ntfy-Topic",
-    "Boxes.Reminders.Push.NtfyTT": "Kostenlos und ohne Konto: die App „ntfy“ installieren (Android/iPhone) und dort dieses Topic abonnieren. Wer das Topic kennt, liest mit – also ein zufälliges nehmen. Eigener ntfy-Server: die komplette URL eintragen.",
+    "Boxes.Reminders.Push.NtfyTT": "Kostenlos und ohne Konto: die App „ntfy“ installieren (Android/iPhone), dort mit + abonnieren und nur den Topic-Namen eintragen, ohne https://ntfy.sh/ – „Use another server“ bleibt aus. Ein Passwort gibt es nicht, der Name ist der Schlüssel: Wer ihn kennt, liest mit – also ein zufälliges nehmen. Eigener ntfy-Server: hier die komplette URL eintragen.",
     "Boxes.Reminders.Push.Random": "Zufällig",
     "Boxes.Reminders.Push.Test": "Test senden",
     "Boxes.Reminders.Push.TestTitle": "Test",

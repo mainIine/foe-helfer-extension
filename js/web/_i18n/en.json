@@ -1802,7 +1802,7 @@
     "Boxes.Reminders.Push.Mention": "Your Discord ID",
     "Boxes.Reminders.Push.MentionTT": "So Discord pings you and your phone rings: in Discord switch on developer mode under Settings → Advanced, then right-click your name → \"Copy User ID\".",
     "Boxes.Reminders.Push.Ntfy": "ntfy topic",
-    "Boxes.Reminders.Push.NtfyTT": "Free and without an account: install the app \"ntfy\" (Android/iPhone) and subscribe to this topic there. Anyone who knows the topic can read along – so take a random one. Own ntfy server: enter the full URL.",
+    "Boxes.Reminders.Push.NtfyTT": "Free and without an account: install the app \"ntfy\" (Android/iPhone), subscribe with + and enter only the topic name, without https://ntfy.sh/ – leave \"Use another server\" off. There is no password, the name is the key: anyone who knows it can read along – so take a random one. Own ntfy server: enter the full URL here.",
     "Boxes.Reminders.Push.Random": "Random",
     "Boxes.Reminders.Push.Test": "Send test",
     "Boxes.Reminders.Push.TestTitle": "Test",
