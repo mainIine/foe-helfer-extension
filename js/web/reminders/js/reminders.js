@@ -812,14 +812,16 @@ let Reminders = {
 			return;
 		}
 
-		if (kind === 'ntfy') {
-			$qr.html(`${QrCode.svg(ntfy.replace(/^https:/, 'ntfy:'), 150)}
-				<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.QrInfo'), { topic: `<strong>${HTML.escapeHtml(Reminders.NtfyTopic(ntfy))}</strong>` })}</p>`);
-			return;
-		}
+		$qr.html(kind === 'ntfy'
+			? `${QrCode.svg(ntfy.replace(/^https:/, 'ntfy:'), 150)}
+				<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.QrInfo'), { topic: `<strong>${HTML.escapeHtml(Reminders.NtfyTopic(ntfy))}</strong>` })}</p>`
+			: `${QrCode.svg(Reminders.PhoneUrl(code), 150)}
+				<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.PhoneQrInfo'), { code: `<strong class="reminders-code">${Reminders.PrettyCode(code)}</strong>` })}</p>`);
 
-		$qr.html(`${QrCode.svg(Reminders.PhoneUrl(code), 150)}
-			<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.PhoneQrInfo'), { code: `<strong class="reminders-code">${Reminders.PrettyCode(code)}</strong>` })}</p>`);
+		// the code sits below the push rows: bring it into view, or a second click on the button closes it unseen
+		$qr[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+		if (kind === 'ntfy') return;
 
 		// the phone page registers within a few minutes: follow it, then stop
 		let polls = 0;
