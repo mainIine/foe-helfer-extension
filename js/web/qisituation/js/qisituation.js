@@ -325,6 +325,15 @@ let QiSituation = {
 
 
 	/**
+	 * Whether the guild leaders want a node done: marked as target or given a priority
+	 * other than "avoid".
+	 * @param {QiSituationNode} n
+	 * @returns {boolean}
+	 */
+	IsGoal: (n) => n.target || ['high', 'medium', 'low'].includes(n.priority),
+
+
+	/**
 	 * Sort order of the node list: open before the rest, then the priority of the
 	 * guild leaders, targets, kind (bosses first) and the progress still missing.
 	 * @param {QiSituationNode} a
@@ -499,7 +508,7 @@ let QiSituation = {
 	SummaryHtml: (nodes) => {
 		const done = nodes.filter(n => n.state === 'finished').length,
 			open = nodes.filter(n => n.state === 'open'),
-			targets = open.filter(n => n.target || ['high', 'medium'].includes(n.priority)).length,
+			targets = open.filter(QiSituation.IsGoal).length,
 			boss = nodes.find(n => n.final) || nodes.find(n => n.kind === 'final-boss'),
 			percent = nodes.length ? Math.round(done / nodes.length * 100) : 0,
 			tile = (value, label, cls = '') => `<div class="qis-tile ${cls}"><strong>${value}</strong><span>${label}</span></div>`;
@@ -703,7 +712,7 @@ let QiSituation = {
 
 		let list;
 		if (message === 'priority') {
-			list = nodes.filter(n => n.state === 'open' && (n.target || !['none', 'avoid'].includes(n.priority)));
+			list = nodes.filter(n => n.state === 'open' && QiSituation.IsGoal(n));
 		}
 		else if (message === 'important') {
 			list = nodes.filter(n => QiSituation.ImportantKinds.includes(n.kind) || n.final)

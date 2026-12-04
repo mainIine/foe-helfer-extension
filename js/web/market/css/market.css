@@ -67,3 +67,8 @@
 	/*position: static;*/
 	display: inline-block;
 }
+
+/* the label of the reset button is longer than a slim button allows */
+#Market #marketResetFilters {
+	max-width: none;
+}
