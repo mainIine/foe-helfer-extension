@@ -1077,7 +1077,7 @@ let Reminders = {
 		let text = '…';
 
 		if (state?.error) text = `<span class="text-danger">${HTML.escapeHtml(state.error)}</span>`;
-		else if (state) text = HTML.i18nReplacer(i18n('Boxes.Reminders.Push.GuildState'), { devices: state.devices, pending: state.pending });
+		else if (state) text = HTML.i18nReplacer(i18n(state.devices === 1 ? 'Boxes.Reminders.Push.GuildStateOne' : 'Boxes.Reminders.Push.GuildState'), { devices: state.devices, pending: state.pending });
 
 		$('#reminders-guild').html(`<span class="reminders-phone-state">${text}</span>
 			<button class="btn btn-slim" id="reminders-guild-copy" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.GuildCopyTT'))}">${i18n('Boxes.Reminders.Push.GuildCopy')}</button>
