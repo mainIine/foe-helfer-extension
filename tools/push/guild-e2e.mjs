@@ -83,10 +83,10 @@ function member(name) {
 const leader = member('leader'), second = member('second');
 const guildRows = () => sql(`SELECT item_key, due_at, body FROM push_schedule WHERE channel = SHA2('${leader.Reminders.Targets.guild.code}', 256) ORDER BY item_key`).split('\n').filter(Boolean).map(l => l.split('\t'));
 
-// leader creates the channel: link copied, admin code kept
+// leader creates the channel: chat text with the link copied, admin code kept
 await leader.Reminders.CreateGuild();
 const code = leader.Reminders.Targets.guild.code;
-check('create: code and admin code stored, link copied', /^[0-9A-HJKMNP-TV-Z]{16}$/.test(code) && leader.Reminders.Targets.guild.admin.length === 16 && leader.env.clipboard === `https://foe-helper.com/push/g/${code}`, JSON.stringify(leader.Reminders.Targets.guild));
+check('create: code and admin code stored, link copied', /^[0-9A-HJKMNP-TV-Z]{16}$/.test(code) && leader.Reminders.Targets.guild.admin.length === 16 && leader.env.clipboard === `Boxes.Reminders.Push.GuildChat https://foe-helper.com/push/g/${code}`, JSON.stringify(leader.Reminders.Targets.guild));
 
 // second member pastes the link
 second.env.input = `Kommt alle rein: https://foe-helper.com/push/g/${code} !`;

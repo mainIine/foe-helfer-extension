@@ -203,6 +203,7 @@ let Reminders = {
 				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.GuildTT'))}">${i18n('Boxes.Reminders.Push.Guild')}</label>
 				<span class="reminders-phone" id="reminders-guild"></span>
 				<span class="reminders-guild-admin" id="reminders-guild-admin"></span>
+				<small class="reminders-hint reminders-guild-hint">${i18n('Boxes.Reminders.Push.GuildNoHelper')}</small>
 				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.DiscordTT'))}">${i18n('Boxes.Reminders.Push.Discord')}</label>
 				<input type="text" class="reminders-target" data-target="discord.url" list="reminders-webhooks" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${t.discord.url}">
 				<datalist id="reminders-webhooks">${webhooks.map(hook => `<option value="${HTML.escapeHtml(hook.url)}">${HTML.escapeHtml(hook.name || '')}</option>`).join('')}</datalist>
@@ -1079,11 +1080,11 @@ let Reminders = {
 		else if (state) text = HTML.i18nReplacer(i18n('Boxes.Reminders.Push.GuildState'), { devices: state.devices, pending: state.pending });
 
 		$('#reminders-guild').html(`<span class="reminders-phone-state">${text}</span>
-			<button class="btn btn-slim" id="reminders-guild-copy">${i18n('Boxes.Reminders.Push.GuildCopy')}</button>
+			<button class="btn btn-slim" id="reminders-guild-copy" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.GuildCopyTT'))}">${i18n('Boxes.Reminders.Push.GuildCopy')}</button>
 			<button class="btn btn-slim" id="reminders-guild-qr">${i18n('Boxes.Reminders.Push.Qr')}</button>
 			${target.admin ? `<button class="btn btn-slim" id="reminders-guild-rotate" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.GuildRotateTT'))}">${i18n('Boxes.Reminders.Push.GuildRotate')}</button>` : ''}
 			<button class="btn btn-slim" id="reminders-guild-remove">${i18n('Boxes.Reminders.Push.Unpair')}</button>`);
-		$('#reminders-guild-rotate').tooltip({ container: 'body', html: true });
+		$('#reminders-guild-copy, #reminders-guild-rotate').tooltip({ container: 'body', html: true });
 
 		$('#reminders-guild-admin').html(target.admin
 			? `<label class="reminders-guild-gex"><input type="checkbox" id="reminders-guild-gex"${target.gex ? ' checked' : ''}> ${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.GuildGex'), {
@@ -1181,7 +1182,8 @@ let Reminders = {
 	 * @returns {void}
 	 */
 	CopyGuildLink: (text) => {
-		helper.str.copyToClipboard(Reminders.GuildUrl(Reminders.Targets.guild.code));
+		// the chat text says right away that members need no FoE Helper
+		helper.str.copyToClipboard(`${i18n('Boxes.Reminders.Push.GuildChat')} ${Reminders.GuildUrl(Reminders.Targets.guild.code)}`);
 		Reminders.GuildToast(text);
 	},
 

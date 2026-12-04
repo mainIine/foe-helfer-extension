@@ -165,6 +165,13 @@
 	flex: 1 1 auto;
 }
 
+/* below the guild row: members need no FoE Helper */
+#Reminders .reminders-push-targets .reminders-guild-hint {
+	grid-column: 2;
+	margin-top: -2px;
+	color: var(--sunflower);
+}
+
 /* settings of the guild channel admin, below its row */
 #Reminders .reminders-guild-admin {
 	grid-column: 2;
