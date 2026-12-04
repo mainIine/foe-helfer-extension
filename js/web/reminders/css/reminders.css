@@ -124,3 +124,19 @@
 	flex: 0 0 auto;
 	white-space: nowrap;
 }
+
+#Reminders .reminders-qr {
+	display: none;
+	grid-column: 1 / -1;
+	align-items: center;
+	gap: 10px;
+}
+
+#Reminders .reminders-qr.open {
+	display: flex;
+}
+
+#Reminders .reminders-qr svg {
+	flex: 0 0 auto;
+	border-radius: 4px;
+}

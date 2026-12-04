@@ -36,7 +36,10 @@
 		"parts": ["copybox", "powerleveling", "settings"]
 	},
 	"alerts",
-	"reminders",
+	{
+		"name": "reminders",
+		"parts": ["qrcode"]
+	},
 	{
 		"name": "guild_fights",
 		"parts": ["province_map", "ranking"]

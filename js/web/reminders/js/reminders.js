@@ -166,7 +166,9 @@ let Reminders = {
 				<span class="reminders-ntfy">
 					<input type="text" class="reminders-target" data-target="ntfy.url" spellcheck="false" placeholder="foe-…" value="${Reminders.NtfyTopic(t.ntfy.url)}">
 					<button class="btn btn-slim" id="reminders-ntfy-random">${i18n('Boxes.Reminders.Push.Random')}</button>
+					<button class="btn btn-slim" id="reminders-ntfy-qr" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.QrTT'))}">${i18n('Boxes.Reminders.Push.Qr')}</button>
 				</span>
+				<div class="reminders-qr" id="reminders-qr"></div>
 				<span></span>
 				<span><button class="btn" id="reminders-test">${i18n('Boxes.Reminders.Push.Test')}</button></span>
 			</div>`);
@@ -191,11 +193,14 @@ let Reminders = {
 				$(this).val(Reminders.Settings[kind][field]);
 				Reminders.SaveSettings();
 			})
-			.on('change', '.reminders-target', () => Reminders.SaveTargets())
+			.on('change', '.reminders-target', () => {
+				if (Reminders.SaveTargets() && $('#reminders-qr').hasClass('open')) Reminders.ShowQr(true);
+			})
 			.on('click', '#reminders-ntfy-random', () => {
 				$('[data-target="ntfy.url"]').val(Reminders.RandomTopic());
-				Reminders.SaveTargets();
+				if (Reminders.SaveTargets()) Reminders.ShowQr(true);
 			})
+			.on('click', '#reminders-ntfy-qr', () => Reminders.ShowQr(!$('#reminders-qr').hasClass('open')))
 			.on('click', '#reminders-test', () => Reminders.Test());
 
 		Reminders.RenderState();
@@ -691,6 +696,28 @@ let Reminders = {
 	 * @returns {string}
 	 */
 	NtfyTopic: (url) => url.startsWith('https://ntfy.sh/') ? url.slice(16) : url,
+
+
+	/**
+	 * Shows or hides the QR code of the stored ntfy topic. Scanned on Android it opens
+	 * the subscribe dialog of the ntfy app (deep link ntfy://host/topic); the iPhone app
+	 * has no such link, so the topic is shown to type it in.
+	 *
+	 * @param {boolean} open
+	 * @returns {void}
+	 */
+	ShowQr: (open) => {
+		const url = Reminders.Targets.ntfy.url,
+			$qr = $('#reminders-qr');
+
+		if (open && !url) {
+			HTML.ShowToastMsg({ show: 'force', head: i18n('Boxes.Reminders.Push.Title'), text: i18n('Boxes.Reminders.Push.QrNone'), type: 'info', hideAfter: 5000 });
+			open = false;
+		}
+
+		$qr.toggleClass('open', open).html(open ? `${QrCode.svg(url.replace(/^https:/, 'ntfy:'), 150)}
+			<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.QrInfo'), { topic: `<strong>${HTML.escapeHtml(Reminders.NtfyTopic(url))}</strong>` })}</p>` : '');
+	},
 
 
 	/**
