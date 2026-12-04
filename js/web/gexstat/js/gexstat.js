@@ -69,7 +69,7 @@ let GexStat = {
 	 */
 	checkForDB: async (playerID) => {
 
-		const DBName = `FoeHelperDB_GexStat_${playerID}`;
+		const DBName = IndexDB.Name(playerID, 'GexStat');
 
 		GexStat.db = new Dexie(DBName);
 
@@ -81,6 +81,7 @@ let GexStat = {
 			participation: '&gexweek'
 		});
 
+		IndexDB.MoveFrom(GexStat.db);
 		GexStat.db.open();
 	},
 

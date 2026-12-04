@@ -284,7 +284,7 @@ let Guild_fights = {
 	/**
 	 * Initializes and verifies the existence of a local IndexedDB database specific to the given player ID.
 	 *
-	 * Creates a new Dexie database instance named with the pattern `FoeHelperDB_GuildFights_<playerID>`.
+	 * Creates a new Dexie database instance named with the pattern `FHelper_GuildFights_<playerID>` (see IndexDB.Name).
 	 * Defines the database schema with two object stores:
 	 * - `snapshots`: Indexed by a composite key of `player_id+gbground+time`,
 	 *   and secondary indexes on `gbground+player_id`, `date+player_id`, and `gbground`.
@@ -297,7 +297,7 @@ let Guild_fights = {
 	 */
 	checkForDB: async (playerID) => {
 
-		const DBName = `FoeHelperDB_GuildFights_${playerID}`;
+		const DBName = IndexDB.Name(playerID, 'GuildFights');
 
 		Guild_fights.db = new Dexie(DBName);
 
@@ -306,6 +306,7 @@ let Guild_fights = {
 			history: '&gbground'
 		});
 
+		IndexDB.MoveFrom(Guild_fights.db);
 		Guild_fights.db.open();
 	},
 
