@@ -1,8 +1,9 @@
 ## Extension Changelog
 
-##### 4.9.6.0
+##### 4.10.0.0
 **Update**
 
+- New: QI Situation – every open node of the Quantum Incursion at a glance, live with progress and the players involved. The targets of your guild leaders come first, plus bosses and strongholds with their state, the steps from your position and the effects of garrisons & co. One click sends the overview to Discord or copies it as text for the guild chat
 - FP Investments: new tab "Finished levels" – lists the GB levels of the last days you contributed to, with your spot, your contribution, reward and profit. If you were outbid after your last contribution, the row is marked red
 - Event Cockpit: for the task “Make the population enthusiastic” the cockpit shows how much happiness is still missing and names every way to get there – place buildings from the inventory, store buildings for a while or build decorations from the build menu
 

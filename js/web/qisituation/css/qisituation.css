@@ -1,0 +1,514 @@
+/*
+ * **************************************************************************************
+ * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * You may use, distribute and modify this code under the
+ * terms of the AGPL license.
+ *
+ * See file LICENSE.md or go to
+ * https://github.com/mainIine/foe-helfer-extension/blob/master/LICENSE.md
+ * for full license details.
+ *
+ * **************************************************************************************
+ */
+
+/* Box */
+#qiSituation {
+	top: 12%;
+	left: 30%;
+	width: 540px;
+	height: 620px;
+	min-width: 420px;
+}
+
+#qiSituationBody {
+	display: flex;
+	flex-direction: column;
+	position: relative;
+}
+
+#qiSituation .qis-empty {
+	padding: 24px 16px;
+	text-align: center;
+	opacity: 0.85;
+}
+
+/* Summary: map progress, tiles and status */
+#qiSituation .qis-summary {
+	display: grid;
+	grid-template-columns: 1fr repeat(3, auto);
+	gap: 6px;
+	align-items: stretch;
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--border-table-bottom);
+}
+
+#qiSituation .qis-mapbar {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	min-width: 140px;
+}
+
+#qiSituation .qis-mapbar-head {
+	display: flex;
+	justify-content: space-between;
+	font-size: 11px;
+}
+
+#qiSituation .qis-tile {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-width: 62px;
+	padding: 3px 6px;
+	background: var(--black-30);
+	border: 1px solid var(--border-table-bottom);
+	border-radius: 4px;
+}
+
+#qiSituation .qis-tile strong {
+	font-size: 15px;
+	line-height: 1.2;
+}
+
+#qiSituation .qis-tile span {
+	font-size: 10px;
+	opacity: 0.8;
+	white-space: nowrap;
+}
+
+#qiSituation .qis-tile-hot {
+	border-color: var(--sunflower);
+}
+
+#qiSituation .qis-tile-hot strong {
+	color: var(--sunflower);
+}
+
+#qiSituation .qis-status {
+	grid-column: 1 / -1;
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 11px;
+	opacity: 0.9;
+}
+
+#qiSituation .qis-live {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	color: var(--limegreen);
+	font-weight: bold;
+}
+
+#qiSituation .qis-live::before {
+	content: '';
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--limegreen);
+	animation: qis-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes qis-pulse {
+	0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(50, 205, 50, 0.6); }
+	50% { opacity: 0.6; box-shadow: 0 0 0 4px rgba(50, 205, 50, 0); }
+}
+
+#qiSituation .qis-asof {
+	font-style: italic;
+}
+
+/* Progress bars */
+#qiSituation .qis-bar {
+	position: relative;
+	height: 14px;
+	background: var(--black-50);
+	border: 1px solid var(--border-table-bottom);
+	border-radius: 3px;
+	overflow: hidden;
+}
+
+#qiSituation .qis-mapbar .qis-bar {
+	height: 8px;
+}
+
+#qiSituation .qis-bar > span {
+	display: block;
+	height: 100%;
+	background: linear-gradient(90deg, var(--btn-bg-green), var(--limegreen));
+	transition: width 0.6s ease;
+}
+
+#qiSituation .qis-bar > em {
+	position: absolute;
+	inset: 0;
+	font-size: 10px;
+	font-style: normal;
+	line-height: 12px;
+	text-align: center;
+	color: var(--white);
+	text-shadow: 0 0 2px var(--black), 0 0 2px var(--black);
+	white-space: nowrap;
+}
+
+#qiSituation .qis-army-attacking .qis-bar > span {
+	background: linear-gradient(90deg, #7a1d12, var(--att));
+}
+
+#qiSituation .qis-army-defending .qis-bar > span {
+	background: linear-gradient(90deg, #12355a, var(--def));
+}
+
+#qiSituation .qis-army-none .qis-bar > span {
+	background: linear-gradient(90deg, #6b5410, var(--sunflower));
+}
+
+/* Bosses and strongholds */
+#qiSituation .qis-important {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	padding: 5px 8px;
+	border-bottom: 1px solid var(--border-table-bottom);
+}
+
+#qiSituation .qis-important-head {
+	font-size: 11px;
+	opacity: 0.8;
+	margin-right: 2px;
+}
+
+#qiSituation .qis-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px 6px 1px 2px;
+	background: var(--black-30);
+	border: 1px solid var(--border-table-bottom);
+	border-left-width: 3px;
+	border-radius: 12px;
+	font-size: 11px;
+}
+
+#qiSituation .qis-chip .qis-icon {
+	width: 18px;
+	height: 18px;
+	background-size: 200px 18px;
+}
+
+#qiSituation .qis-chip em {
+	font-style: normal;
+	opacity: 0.85;
+}
+
+#qiSituation .qis-chip.qis-finished {
+	opacity: 0.55;
+}
+
+#qiSituation .qis-chip.qis-open {
+	box-shadow: 0 0 4px var(--sunflower);
+}
+
+#qiSituation .qis-army-attacking.qis-chip {
+	border-left-color: var(--att);
+}
+
+#qiSituation .qis-army-defending.qis-chip {
+	border-left-color: var(--def);
+}
+
+/* Filter bar */
+#qiSituation .qis-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	padding: 5px 8px;
+	border-bottom: 1px solid var(--border-table-bottom);
+}
+
+#qiSituation .qis-filter .qis-count {
+	display: inline-block;
+	min-width: 14px;
+	margin-left: 2px;
+	padding: 0 4px;
+	border-radius: 8px;
+	background: var(--black-50);
+	font-size: 10px;
+}
+
+#qiSituation .qis-filter-attacking .qis-count {
+	background: var(--att);
+}
+
+#qiSituation .qis-filter-defending .qis-count {
+	background: var(--def);
+}
+
+#qiSituation .qis-check {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+	font-size: 11px;
+	cursor: pointer;
+}
+
+/* Node list */
+#qiSituation .qis-list {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden auto;
+}
+
+#qiSituation .qis-node {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 5px 8px 5px 6px;
+	border-bottom: 1px solid var(--border-table-bottom);
+	border-left: 4px solid transparent;
+}
+
+#qiSituation .qis-node:nth-child(odd) {
+	background: var(--table-bg-odd);
+}
+
+#qiSituation .qis-node.qis-army-attacking {
+	border-left-color: var(--att);
+}
+
+#qiSituation .qis-node.qis-army-defending {
+	border-left-color: var(--def);
+}
+
+#qiSituation .qis-node.qis-army-none {
+	border-left-color: var(--sunflower);
+}
+
+#qiSituation .qis-node.qis-prio-high,
+#qiSituation .qis-node.qis-target {
+	background: var(--table-bg-highlight);
+}
+
+#qiSituation .qis-node.qis-prio-avoid {
+	opacity: 0.6;
+}
+
+#qiSituation .qis-node.qis-finished {
+	opacity: 0.55;
+}
+
+#qiSituation .qis-node.qis-changed {
+	animation: qis-flash 1.5s ease-out;
+}
+
+@keyframes qis-flash {
+	0% { box-shadow: inset 0 0 0 200px rgba(255, 210, 60, 0.35); }
+	100% { box-shadow: inset 0 0 0 200px rgba(255, 210, 60, 0); }
+}
+
+#qiSituation .qis-node-main {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+#qiSituation .qis-node-head {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+}
+
+#qiSituation .qis-label {
+	min-width: 26px;
+}
+
+#qiSituation .qis-kind {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	opacity: 0.9;
+}
+
+#qiSituation .qis-meta {
+	display: inline-flex;
+	gap: 8px;
+	margin-left: auto;
+	font-size: 11px;
+	white-space: nowrap;
+	opacity: 0.85;
+}
+
+#qiSituation .qis-here {
+	color: var(--sunflower);
+}
+
+/* Badges: priority of the guild leaders, target, final node */
+#qiSituation .qis-badge {
+	padding: 0 5px;
+	border-radius: 8px;
+	font-size: 10px;
+	line-height: 15px;
+	white-space: nowrap;
+}
+
+#qiSituation .qis-badge-high {
+	background: var(--danger-red);
+	color: var(--white);
+}
+
+#qiSituation .qis-badge-medium {
+	background: var(--orange);
+	color: var(--black);
+}
+
+#qiSituation .qis-badge-low {
+	background: var(--sunflower);
+	color: var(--black);
+}
+
+#qiSituation .qis-badge-avoid {
+	background: var(--grey);
+	color: var(--white);
+}
+
+#qiSituation .qis-badge-target,
+#qiSituation .qis-badge-final {
+	padding: 0;
+	font-size: 12px;
+}
+
+/* Map effects of a node */
+#qiSituation .qis-effects {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+#qiSituation .qis-effect {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	font-size: 10px;
+	padding: 0 5px 0 1px;
+	border-radius: 8px;
+	background: var(--black-30);
+}
+
+#qiSituation .qis-effect::before {
+	content: '';
+	width: 16px;
+	height: 16px;
+	background-image: url('../../x_img/qiboosts.png');
+	background-size: 33px 16px;
+	background-position: 0 0;
+}
+
+#qiSituation .qis-effect.qis-boost-att_def_boost_attacker::before {
+	background-position: -17px 0;
+}
+
+#qiSituation .qis-effect-before {
+	border: 1px solid var(--danger-red);
+}
+
+#qiSituation .qis-effect-after {
+	border: 1px solid var(--limegreen);
+}
+
+/* Node icons: sprite x_img/qinodes.png (400 x 36, ten icons), scaled to 32px rows and 18px chips */
+#qiSituation .qis-icon {
+	flex: 0 0 auto;
+	width: 32px;
+	height: 32px;
+	background-image: url('../../x_img/qinodes.png');
+	background-repeat: no-repeat;
+	background-size: 356px 32px;
+	background-position: 0 0;
+}
+
+#qiSituation .qis-icon.qis-kind-goods { background-position: 0 0; }
+#qiSituation .qis-icon.qis-kind-unknown { background-position: -38px 0; }
+#qiSituation .qis-icon.qis-kind-start { background-position: -72px 0; }
+#qiSituation .qis-icon.qis-kind-stronghold { background-position: -104px 0; }
+#qiSituation .qis-icon.qis-kind-mini-boss { background-position: -139px 0; }
+#qiSituation .qis-icon.qis-kind-final-boss { background-position: -171px 0; }
+#qiSituation .qis-icon.qis-kind-resources { background-position: -207px 0; }
+#qiSituation .qis-icon.qis-kind-regular { background-position: -246px 0; }
+#qiSituation .qis-icon.qis-kind-garrison { background-position: -286px 0; }
+#qiSituation .qis-icon.qis-kind-units { background-position: -324px 0; }
+
+#qiSituation .qis-chip .qis-icon.qis-kind-stronghold { background-position: -58px 0; }
+#qiSituation .qis-chip .qis-icon.qis-kind-mini-boss { background-position: -78px 0; }
+#qiSituation .qis-chip .qis-icon.qis-kind-final-boss { background-position: -96px 0; }
+#qiSituation .qis-chip .qis-icon.qis-kind-regular { background-position: -138px 0; }
+#qiSituation .qis-chip .qis-icon.qis-kind-garrison { background-position: -161px 0; }
+
+/* Footer and share menu */
+#qiSituation .qis-footer {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 8px;
+	border-top: 1px solid var(--border-table-bottom);
+}
+
+#qiSituation .qis-footer .qis-check {
+	margin-left: 0;
+	margin-right: auto;
+}
+
+#qiSituation .qis-share-menu {
+	display: none;
+	position: absolute;
+	right: 8px;
+	bottom: 36px;
+	z-index: 2;
+	min-width: 280px;
+	padding: 6px;
+	background: var(--window-bg);
+	border: 1px solid var(--window-border);
+	border-radius: 4px;
+	box-shadow: 0 2px 10px var(--black-65);
+}
+
+#qiSituation .qis-share-menu.open {
+	display: block;
+}
+
+#qiSituation .qis-share-menu td {
+	padding: 3px 4px;
+	white-space: nowrap;
+}
+
+#qiSituation .qis-webhook {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 6px;
+	font-size: 11px;
+}
+
+#qiSituation .qis-webhook select {
+	flex: 1 1 auto;
+	background-color: var(--text-darker);
+	color: var(--beige);
+	border: 1px solid var(--border-table-bottom);
+	padding: 2px;
+}
+
+#qiSituation .qis-hint {
+	margin: 6px 2px 0;
+	font-size: 11px;
+	font-style: italic;
+	opacity: 0.85;
+}
