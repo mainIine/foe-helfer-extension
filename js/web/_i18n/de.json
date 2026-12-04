@@ -1784,6 +1784,7 @@
     "Boxes.Reminders.ColState": "Stand",
     "Boxes.Reminders.ColPush": "Push",
     "Boxes.Reminders.ColPushTT": "Auch aufs Handy schicken (Discord oder ntfy, siehe unten). Bei QI, Siedlung und GG gilt das für alle Glocken dort.",
+    "Boxes.Reminders.Again": "zusätzlich __minutes__ Min. vorher (0 = aus)",
     "Boxes.Reminders.Gex.Title": "Gildenexpedition",
     "Boxes.Reminders.Gex.Lead": "__hours__ Std. vor Ende, wenn Stufe __level__ noch nicht geschafft ist",
     "Boxes.Reminders.Gex.Body": "Endet __time__ (__end__) – Stand: __solved__/__goal__ Begegnungen",

@@ -12,8 +12,15 @@
  */
 
 /**
+ * @typedef ReminderOccasion
+ * @property {number} end server time (s) of the occasion (end of the expedition, moment the attempts are full)
+ * @property {string} title
+ * @property {function(number): string} body text for the given server time of firing
+ */
+
+/**
  * @typedef ReminderPlan
- * @property {number} key the occasion (end of the expedition, moment the attempts are full): one reminder per occasion
+ * @property {number} key the occasion: one reminder per occasion and slot
  * @property {number} at server time (s) the reminder is due
  * @property {string} title
  * @property {function(number): string} body text for the given server time of firing
@@ -32,10 +39,14 @@ let Reminders = {
 	/** Kinds in the order of the box; gex and arena are alerts of this module, the others bells of their modules */
 	Kinds: ['gex', 'arena', 'guild_raids', 'cultural_outpost', 'gbg', 'other'],
 
-	/** @type {Object<string, {on?: boolean, push: boolean, lead?: number, level?: number}>} lead in hours (gex) or minutes (arena), level: expedition level to finish */
+	/**
+	 * lead: reminder in hours (gex) or minutes (arena) before the occasion; again: additional reminder in minutes
+	 * before it, 0 = none; level: expedition level to finish
+	 * @type {Object<string, {on?: boolean, push: boolean, lead?: number, again?: number, level?: number}>}
+	 */
 	Defaults: {
-		gex: { on: false, push: false, lead: 24, level: 4 },
-		arena: { on: false, push: false, lead: 30 },
+		gex: { on: false, push: false, lead: 24, again: 0, level: 4 },
+		arena: { on: false, push: false, lead: 30, again: 0 },
 		guild_raids: { on: false, push: false },
 		cultural_outpost: { on: false, push: false },
 		gbg: { on: false, push: false },
@@ -48,7 +59,10 @@ let Reminders = {
 	/** @type {{discord: {url: string, mention: string}, ntfy: {url: string}}} push targets, kept in localStorage */
 	Targets: { discord: { url: '', mention: '' }, ntfy: { url: '' } },
 
-	/** @type {Object<string, {key: number, expires: number, id: number}>} last alert per own kind: occasion, local time (ms) and id, kept in localStorage */
+	/** Alerts of this module: the reminder at the lead time and the optional additional one ("kind:again"), also their alert tags */
+	Slots: ['gex', 'gex:again', 'arena', 'arena:again'],
+
+	/** @type {Object<string, {key: number, expires: number, id: number}>} last alert per slot: occasion, local time (ms) and id, kept in localStorage */
 	State: {},
 
 	/** PvP arena attempts: stock, last refill and time of the stock (server s), moment the stock is full */
@@ -129,9 +143,10 @@ let Reminders = {
 			t = Reminders.Targets,
 			number = (kind, field, min, max) => `<input type="number" class="reminders-number" data-kind="${kind}" data-field="${field}" min="${min}" max="${max}" value="${s[kind][field]}">`,
 			level = `<select class="reminders-number" data-kind="gex" data-field="level">${[1, 2, 3, 4, 5].map(l => `<option value="${l}"${l === s.gex.level ? ' selected' : ''}>${l}</option>`).join('')}</select>`,
+			again = (kind, max) => '<br>' + HTML.i18nReplacer(i18n('Boxes.Reminders.Again'), { minutes: number(kind, 'again', 0, max) }),
 			when = {
-				gex: HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.Lead'), { hours: number('gex', 'lead', 1, 167), level }),
-				arena: HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.Lead'), { minutes: number('arena', 'lead', 0, 480) }),
+				gex: HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.Lead'), { hours: number('gex', 'lead', 1, 167), level }) + again('gex', 1440),
+				arena: HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.Lead'), { minutes: number('arena', 'lead', 0, 480) }) + again('arena', 480),
 				guild_raids: i18n('Boxes.Reminders.Map.Lead'),
 				cultural_outpost: i18n('Boxes.Reminders.Map.Lead'),
 				gbg: i18n('Boxes.Reminders.Gbg.Lead'),
@@ -261,7 +276,7 @@ let Reminders = {
 
 				if (solved >= goal) return `<span class="text-success">${HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.Done'), { solved })}</span>`;
 
-				const at = next(data => data.category === 'reminders' && data.tag === 'gex');
+				const at = next(data => Reminders.IsOwn(data, 'gex'));
 
 				return HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.State'), { solved, goal, time: time(state.deactivationTime) }) + (at ? '<br>' + bell(at) : '');
 			}
@@ -273,7 +288,7 @@ let Reminders = {
 				if (!refill || arena.count === null) return '–';
 
 				const max = refill.maxAmount,
-					at = next(data => data.category === 'reminders' && data.tag === 'arena');
+					at = next(data => Reminders.IsOwn(data, 'arena'));
 
 				if (!arena.fullAt) return `<span class="text-warning">${HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.Full'), { max })}</span>`;
 
@@ -297,6 +312,16 @@ let Reminders = {
 			}
 		}
 	},
+
+
+	/**
+	 * Is the alert one of the reminders of this kind (either slot)?
+	 *
+	 * @param {Object} data alert data
+	 * @param {string} kind
+	 * @returns {boolean}
+	 */
+	IsOwn: (data, kind) => data.category === 'reminders' && data.tag.split(':')[0] === kind,
 
 
 	/**
@@ -348,39 +373,63 @@ let Reminders = {
 
 
 	/**
-	 * Due reminders of the own kinds, null when there is nothing to remind of
+	 * What the own kinds remind of, null when there is nothing to remind of
 	 *
-	 * @type {Object<string, function(): ?ReminderPlan>}
+	 * @type {Object<string, function(): ?ReminderOccasion>}
 	 */
-	Plans: {
+	Occasions: {
 		gex: () => {
 			const state = GExAttempts.state,
-				{ lead, level } = Reminders.Settings.gex,
 				solved = Reminders.GexSolved(),
-				goal = level * 16,
+				goal = Reminders.Settings.gex.level * 16,
 				end = state.deactivationTime;
 
 			if (!state.active || !end || solved >= goal) return null;
 
 			return {
-				key: end,
-				at: end - lead * 3600,
+				end,
 				title: i18n('Boxes.Reminders.Gex.Title'),
 				body: from => HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.Body'), { time: moment.unix(end).from(moment.unix(from)), end: moment.unix(end).calendar(moment.unix(from)), solved, goal }),
 			};
 		},
 
 		arena: () => {
-			const fullAt = Reminders.Arena.fullAt;
-			if (!fullAt) return null;
+			const end = Reminders.Arena.fullAt;
+			if (!end) return null;
 
 			return {
-				key: fullAt,
-				at: fullAt - Reminders.Settings.arena.lead * 60,
+				end,
 				title: i18n('Boxes.Reminders.Arena.Title'),
-				body: from => HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.Body'), { time: moment.unix(fullAt).from(moment.unix(from)), end: moment.unix(fullAt).calendar(moment.unix(from)) }),
+				body: from => HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.Body'), { time: moment.unix(end).from(moment.unix(from)), end: moment.unix(end).calendar(moment.unix(from)) }),
 			};
 		},
+	},
+
+
+	/**
+	 * Due reminder of a slot, null when there is nothing to remind of. Of the two reminders
+	 * the earlier one is dropped once the later one is due: when the helper learns of the
+	 * occasion late, only the later one fires
+	 *
+	 * @param {string} slot
+	 * @param {number} serverNow server time (s)
+	 * @returns {?ReminderPlan}
+	 */
+	Plan: (slot, serverNow) => {
+		const [kind, isAgain] = slot.split(':'),
+			occasion = Reminders.IsOn(kind) ? Reminders.Occasions[kind]() : null;
+
+		if (!occasion) return null;
+
+		const s = Reminders.Settings[kind],
+			lead = occasion.end - s.lead * (kind === 'gex' ? 3600 : 60),
+			again = s.again > 0 && occasion.end - s.again * 60 !== lead ? occasion.end - s.again * 60 : null,
+			at = isAgain ? again : lead,
+			other = isAgain ? lead : again;
+
+		if (at === null || (other !== null && other > at && other <= serverNow + 60)) return null;
+
+		return { key: occasion.end, at, title: occasion.title, body: occasion.body };
 	},
 
 
@@ -416,8 +465,8 @@ let Reminders = {
 
 			// without an answer from the background everything stays as it is until the next round
 			if (Array.isArray(stored)) {
-				for (const kind of Object.keys(Reminders.Plans)) {
-					await Reminders.SyncKind(kind, stored.filter(alert => alert.data.category === 'reminders' && alert.data.tag === kind));
+				for (const slot of Reminders.Slots) {
+					await Reminders.SyncSlot(slot, stored.filter(alert => alert.data.category === 'reminders' && alert.data.tag === slot));
 				}
 
 				Reminders.Stored = await Alerts.getAll().catch(() => null) || stored;
@@ -436,17 +485,18 @@ let Reminders = {
 
 
 	/**
-	 * Keeps one alert per own kind at the time of its plan. A reminder that is due
+	 * Keeps one alert per slot at the time of its plan. A reminder that is due
 	 * fires right away, each occasion only once; an alert the player deleted stays deleted
 	 *
-	 * @param {string} kind
-	 * @param {Object[]} alerts stored alerts of this kind
+	 * @param {string} slot
+	 * @param {Object[]} alerts stored alerts of this slot
 	 * @returns {Promise<void>}
 	 */
-	SyncKind: async (kind, alerts) => {
+	SyncSlot: async (slot, alerts) => {
 		const now = Date.now(),
-			plan = Reminders.IsOn(kind) ? Reminders.Plans[kind]() : null,
-			state = Reminders.State[kind],
+			serverNow = GameTime.get(),
+			plan = Reminders.Plan(slot, serverNow),
+			state = Reminders.State[slot],
 			pending = alerts.filter(alert => alert.data.expires > now),
 			same = plan && state?.key === plan.key,
 			removed = same && state.expires > now && !alerts.some(alert => alert.id === state.id);
@@ -456,13 +506,12 @@ let Reminders = {
 
 			// removed by the player: this occasion is done; nothing to remind of: a reminder that had not fired yet is forgotten,
 			// so it comes again once there is something to remind of (switched on again, goal raised)
-			if (removed) Reminders.SaveState(kind, { ...state, expires: now });
-			else if (!plan && state?.expires > now) Reminders.SaveState(kind, null);
+			if (removed) Reminders.SaveState(slot, { ...state, expires: now });
+			else if (!plan && state?.expires > now) Reminders.SaveState(slot, null);
 			return;
 		}
 
-		const serverNow = GameTime.get(),
-			due = plan.at <= serverNow + 60,
+		const due = plan.at <= serverNow + 60,
 			fireAt = Math.max(plan.at, serverNow),
 			data = {
 				title: plan.title,
@@ -471,7 +520,7 @@ let Reminders = {
 				expires: Math.round((fireAt - GameTime.Offset) * 1000),
 				repeat: -1,
 				persistent: true,
-				tag: kind,
+				tag: slot,
 				category: 'reminders',
 				vibrate: false,
 				actions: null,
@@ -489,7 +538,7 @@ let Reminders = {
 		}
 
 		if (!Number.isInteger(id)) return;
-		Reminders.SaveState(kind, { key: plan.key, expires: due ? now : data.expires, id });
+		Reminders.SaveState(slot, { key: plan.key, expires: due ? now : data.expires, id });
 
 		if (due) {
 			// desktop notifications are often silent, the game tab plays the helper sound
@@ -549,15 +598,15 @@ let Reminders = {
 
 
 	/**
-	 * Stores the state of an own kind
+	 * Stores the state of a slot
 	 *
-	 * @param {string} kind
+	 * @param {string} slot
 	 * @param {?{key: number, expires: number, id: number}} state null forgets the last alert
 	 * @returns {void}
 	 */
-	SaveState: (kind, state) => {
-		if (state) Reminders.State[kind] = state;
-		else delete Reminders.State[kind];
+	SaveState: (slot, state) => {
+		if (state) Reminders.State[slot] = state;
+		else delete Reminders.State[slot];
 
 		localStorage.setItem('RemindersState', JSON.stringify(Reminders.State));
 	},

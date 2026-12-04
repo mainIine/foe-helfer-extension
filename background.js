@@ -111,6 +111,8 @@ alertsDB.version(1).stores({
 		const sweepAlarm = 'foe-push-sweep';
 		const discordPattern = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+(?:\?[\w=&]*)?$/;
 		const ntfyPattern = /^https:\/\/[\w.-]+(?::\d+)?\/[\w-]{1,64}$/;
+		// helper logo: Discord avatar and ntfy notification icon (the ntfy apps load PNG/JPEG only)
+		const helperLogo = 'https://foe-helper.com/theme/img/favicon/apple-touch-icon.png';
 
 		/**
 		 * checks and limits a push configuration
@@ -167,14 +169,15 @@ alertsDB.version(1).stores({
 		}
 
 		/**
-		 * The kind of an alert: reminders carry it in their tag, the map and battleground
-		 * alerts in their category, everything else (own alerts, events) is "other"
+		 * The kind of an alert: reminders carry it in their tag (an additional reminder as
+		 * "kind:again"), the map and battleground alerts in their category, everything else
+		 * (own alerts, events) is "other"
 		 * @param {FoEAlert} alert
 		 * @returns {string}
 		 */
 		function keyOf(alert) {
 			const {category, tag} = alert.data;
-			if (category === 'reminders') return tag;
+			if (category === 'reminders') return tag.split(':')[0];
 			return keys.includes(category) ? category : 'other';
 		}
 
@@ -204,6 +207,7 @@ alertsDB.version(1).stores({
 					title: `${title} (${worldOf(server)})`,
 					message: body || title,
 					tags: ['hourglass_flowing_sand'],
+					icon: helperLogo,
 					click: server + '/game/index',
 					...extra,
 				}),
@@ -230,7 +234,7 @@ alertsDB.version(1).stores({
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({
 						username: 'FoE Helper',
-						avatar_url: 'https://foe-helper.com/theme/img/favicon/apple-touch-icon.png',
+						avatar_url: helperLogo,
 						content: `${mention ? `<@${mention}> ` : ''}**${title}** (${world})\n${body}`.slice(0, 2000),
 						allowed_mentions: { users: mention ? [mention] : [] },
 					}),
