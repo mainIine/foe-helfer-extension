@@ -343,6 +343,13 @@
 	border-right: 1px solid var(--text-dark);
 }
 
+/* running sum of the own part next to the own part of a level */
+#PowerLevelingBox .running-sum {
+	opacity: 0.65;
+	font-size: 0.85em;
+	white-space: nowrap;
+}
+
 #PowerLevelingBox #PowerLevelingBoxBody .foe-table td.bright, strong.bright {
 	color: var(--sunflower);
 	font-weight: bold;
@@ -393,4 +400,30 @@
 	height: 18px;
 	vertical-align: text-bottom;
 	margin-left: 1px;
+}
+
+/* reserve a free place (promised in the chat, not paid yet) / release a reservation */
+#OwnPartBox .reserve-place::before,
+#OwnPartBox .release-place::before {
+	content: '🔒';
+	font-size: 10px;
+}
+
+#OwnPartBox .reserve-place {
+	opacity: 0.3;
+	filter: grayscale(1);
+}
+
+#OwnPartBox .reserve-place:hover {
+	opacity: 1;
+	filter: none;
+}
+
+#OwnPartBox tr.reserved td {
+	background-color: rgba(255, 181, 57, 0.08);
+}
+
+#OwnPartBox .reserved-label {
+	color: var(--sunflower);
+	font-weight: normal;
 }

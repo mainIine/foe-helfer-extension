@@ -34,7 +34,7 @@ FoEproxy.addHandler('TradeService', 'getTradeOffers', (data, postData) => {
 /**
  * Market function
  *
- * @type {{OfferSelect: null, Trades: [], TradeFair: boolean, TradePartnerGuild: boolean, TradeForHigher: boolean, MaxResults: number, TestGoodFilter: (function(*, *): boolean), TestFilter: (function(*): boolean), TradeFairStock: boolean, TradePartnerFriend: boolean, MinQuantity: number, TradeForEqual: boolean, TradeDisadvantage: boolean, Need: number, OnlyAffordable: boolean, Offer: number, NeedSelect: null, TradePartnerNeighbor: boolean, TradeAdvantage: boolean, Show: Market.Show, ShowOwnOffers: boolean, CalcBody: Market.CalcBody, TradeForLower: boolean}}
+ * Filters of the market box; they are kept between visits (see Market.FilterKeys).
  */
 let Market = {
     Trades: [],
@@ -59,10 +59,51 @@ let Market = {
     TradeFair: true,
     TradeDisadvantage: false,
 
-	OfferSelect: null,
-    NeedSelect: null,
-
     ScrollPositions: [],
+
+    /** @type {string[]} filter settings kept in localStorage 'MarketFilters' */
+    FilterKeys: ['Offer', 'Need', 'MinQuantity', 'MaxResults', 'OnlyAffordable', 'NeededForResearch',
+        'TradePartnerNeighbor', 'TradePartnerGuild', 'TradePartnerFriend', 'ShowOwnOffers',
+        'TradeForHigher', 'TradeForEqual', 'TradeForLower',
+        'TradeAdvantage', 'TradeFairStock', 'TradeFair', 'TradeDisadvantage'],
+
+    /** @type {?Object} filter settings as shipped, restored by Market.ResetFilters */
+    FilterDefaults: null,
+
+
+	/**
+	 * Takes over the filter settings saved on the last visit; remembers the shipped ones first.
+	 */
+    LoadFilters: () => {
+        Market.FilterDefaults = Object.fromEntries(Market.FilterKeys.map(k => [k, Market[k]]));
+
+        let saved = {};
+        try {
+            saved = JSON.parse(localStorage.getItem('MarketFilters') || '{}') || {};
+        }
+        catch (e) { /* broken entry: keep the defaults */ }
+
+        for (const k of Market.FilterKeys) {
+            if (typeof saved[k] === typeof Market.FilterDefaults[k]) Market[k] = saved[k];
+        }
+    },
+
+
+	/**
+	 * Saves the current filter settings.
+	 */
+    SaveFilters: () => {
+        localStorage.setItem('MarketFilters', JSON.stringify(Object.fromEntries(Market.FilterKeys.map(k => [k, Market[k]]))));
+    },
+
+
+	/**
+	 * Puts every filter back to the shipped setting.
+	 */
+    ResetFilters: () => {
+        Object.assign(Market, Market.FilterDefaults);
+        Market.CalcBody();
+    },
 
 
 	/**
@@ -89,13 +130,9 @@ let Market = {
                 let func = $(this).closest('.custom-options').data('function');
 
                 Market.ScrollPositions[func] = $(this).closest('.custom-options').scrollTop();
-
-                Market[`${func}Select`] = $(this).text().trim();
-
                 Market[func] = parseInt($(this).data('value'));
                 Market.CalcBody();
             });
-
 
             $('#Market').on('blur', '#minquantity', function () {
                 Market.MinQuantity = parseFloat($('#minquantity').val());
@@ -107,70 +144,12 @@ let Market = {
                 Market.CalcBody();
             });
 
-            $('#Market').on('click', '.tradepartnerneighbor', function () {
-                Market.TradePartnerNeighbor = !Market.TradePartnerNeighbor;
+            $('#Market').on('change', 'input[data-filter]', function () {
+                Market[this.dataset.filter] = this.checked;
                 Market.CalcBody();
             });
 
-            $('#Market').on('click', '.tradepartnerguild', function () {
-                Market.TradePartnerGuild = !Market.TradePartnerGuild;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('click', '.tradepartnerfriend', function () {
-                Market.TradePartnerFriend = !Market.TradePartnerFriend;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('click', '.showownoffers', function () {
-                Market.ShowOwnOffers = !Market.ShowOwnOffers;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('click', '.tradeforhigher', function () {
-                Market.TradeForHigher = !Market.TradeForHigher;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('click', '.tradeforequal', function () {
-                Market.TradeForEqual = !Market.TradeForEqual;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('click', '.tradeforlower', function () {
-                Market.TradeForLower = !Market.TradeForLower;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('click', '.tradeadvantage', function () {
-                Market.TradeAdvantage = !Market.TradeAdvantage;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('click', '.tradefairstock', function () {
-                Market.TradeFairStock = !Market.TradeFairStock;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('click', '.tradefair', function () {
-                Market.TradeFair = !Market.TradeFair;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('click', '.tradedisadvantage', function () {
-                Market.TradeDisadvantage = !Market.TradeDisadvantage;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('change', '.onlyaffordable', function () {
-                Market.OnlyAffordable = !Market.OnlyAffordable;
-                Market.CalcBody();
-            });
-
-            $('#Market').on('change', '.neededforresearch', function () {
-                Market.NeededForResearch = !Market.NeededForResearch;
-                Market.CalcBody();
-            });
+            $('#Market').on('click', '#marketResetFilters', Market.ResetFilters);
         }
         else if (event) {
             Market.CalcBody();
@@ -190,19 +169,23 @@ let Market = {
     CalcBody: () => {
         let h = [];
 
-        // Cache für die Forschungsbedarfs-Güter; wird in TestFilter ausgewertet.
+        // goods the research still needs, read by TestFilter
         Market._NeededResearchGoodsCache = Market.NeededForResearch
             ? Technologies.GetNeededResearchGoods()
             : null;
 
+        Market.SaveFilters();
+
         // Filters
+        const check = (key, label, tooltip = '') => `<label class="game-cursor"><input data-filter="${key}" class="game-cursor" ${Market[key] ? 'checked' : ''} type="checkbox"${tooltip ? ` title="${HTML.i18nTooltip(i18n(tooltip))}"` : ''}>${i18n(label)}</label>`;
+
         h.push('<div class="dark-bg" style="margin-bottom: 3px;">');
         h.push('<div style="float:right" class="text-right p5"><span class="btn" onclick="MarketOffers.Show(false)">'+i18n('Boxes.MarketOffers.Title')+'</span><br>');
         h.push('<span class="btn my-5" onclick="MarketOffers.ShowEvents(false)">'+i18n('Boxes.MarketOffers.Events') +'</span></div>');
         h.push('<table class="filters">');
         h.push('<thead class="sticky">');
         h.push('<tr>');
-        h.push('<th colspan="2"></td>');
+        h.push('<th colspan="2"></th>');
         h.push('<th class="text-left">' + i18n('Boxes.Market.TradePartner') + '</th>');
         h.push('<th class="text-left">' + i18n('Boxes.Market.TradeForGoods') + '</th>');
         h.push('<th class="text-left">' + i18n('Boxes.Market.Rating') + '</th>');
@@ -210,111 +193,38 @@ let Market = {
         h.push('</thead>');
 
         h.push('<tr>');
-        h.push('<td>' + i18n('Boxes.Market.Offer') + '</td>');
-
-        h.push('<td>');
-
-		let ID = 0;
-		h.push(`<div class="custom-select-wrapper">
-					<div class="custom-select">
-						<div class="custom-select__trigger">
-							<span class="trigger">${(Market.OfferSelect ? Market.OfferSelect : i18n('Boxes.Market.AllGoods'))}</span>
-							<div class="arrow"></div>
-						</div>
-						<div class="custom-options" data-function="Offer">
-							<span class="custom-option${(Market.Offer === ID ? ' selected' : '')}" data-value="${ID}">
-								${i18n('Boxes.Market.AllGoods')}
-							</span>`);
-
-							for (let era = 0; era < Technologies.Eras.NextEra - Technologies.Eras.BronzeAge; era++)
-                            {
-                                if (GoodsList.length < 5 * (era + 1)) break; // Era does not exist yet
-								ID += 1;
-
-								h.push(`<span class="custom-option era${(Market.Offer === ID ? ' selected' : '')}" data-value="${ID}">${i18n('Eras.' + (era + Technologies.Eras.BronzeAge))}</span>`);
-
-								for (let i = 0; i < 5; i++)
-								{
-									ID += 1;
-									h.push(`<span class="custom-option${(Market.Offer === ID ? ' selected' : '')}" data-value="${ID}">${GoodsList[5*era + i]['name']}</span>`);
-								}
-							}
-
-		h.push(			`</div>
-					</div>
-				</div>`);
-
-        h.push('</td>');
-
-        h.push('<td><label class="game-cursor"><input class="tradepartnerneighbor game-cursor" ' + (Market.TradePartnerNeighbor ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.TradePartnerNeighbor') + '</label></td>');
-        h.push('<td><label class="game-cursor"><input class="tradeforhigher game-cursor" ' + (Market.TradeForHigher ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.TradeForHigher') + '</label></td>');
-        h.push('<td><label class="game-cursor"><input class="tradeadvantage game-cursor" ' + (Market.TradeAdvantage ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.TradeAdvantage') + '</label></td>');
+        h.push(`<td>${i18n('Boxes.Market.Offer')}</td><td>${Market.GoodSelect('Offer')}</td>`);
+        h.push(`<td>${check('TradePartnerNeighbor', 'Boxes.Market.TradePartnerNeighbor')}</td>`);
+        h.push(`<td>${check('TradeForHigher', 'Boxes.Market.TradeForHigher')}</td>`);
+        h.push(`<td>${check('TradeAdvantage', 'Boxes.Market.TradeAdvantage')}</td>`);
         h.push('</tr>');
 
         h.push('<tr>');
-        h.push(`<td>${i18n('Boxes.Market.Need')}</td>`);
-
-        h.push('<td>');
-
-		ID = 0;
-		h.push(`<div class="custom-select-wrapper">
-					<div class="custom-select">
-						<div class="custom-select__trigger">
-							<span class="trigger">${(Market.NeedSelect ? Market.NeedSelect : i18n('Boxes.Market.AllGoods'))}</span>
-							<div class="arrow"></div>
-						</div>
-						<div class="custom-options" data-function="Need">
-							<span class="custom-option${(Market.Need === ID ? ' selected' : '')}" data-value="${ID}">
-								${i18n('Boxes.Market.AllGoods')}
-							</span>`);
-
-							for (let era = 0; era < Technologies.Eras.NextEra - Technologies.Eras.BronzeAge; era++)
-                            {
-                                if (GoodsList.length < 5 * (era + 1)) break; // Era does not exist yet
-
-								ID += 1;
-
-								h.push(`<span class="custom-option era${(Market.Need === ID ? ' selected' : '')}" data-value="${ID}">
-											${i18n('Eras.' + (era + Technologies.Eras.BronzeAge))}
-										</span>`);
-
-								for (let i = 0; i < 5; i++) {
-									ID += 1;
-									h.push(`<span class="custom-option${(Market.Need === ID ? ' selected' : '')}" data-value="${ID}">
-												${GoodsList[5*era + i]['name']}
-											</span>`);
-								}
-							}
-
-		h.push(			`</div>
-					</div>
-				</div>`);
-        h.push('</td>');
-
-        h.push('<td><label class="game-cursor"><input class="tradepartnerguild game-cursor" ' + (Market.TradePartnerGuild ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.TradePartnerGuild') + '</label></td>');
-        h.push('<td><label class="game-cursor"><input class="tradeforequal game-cursor" ' + (Market.TradeForEqual ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.TradeForEqual') + '</label></td>');
-        h.push('<td><label class="game-cursor"><input class="tradefairstock game-cursor" ' + (Market.TradeFairStock ? 'checked' : '') + ' type="checkbox" title="' + HTML.i18nTooltip(i18n('Boxes.Market.TradeFairStockTT')) + '">' + i18n('Boxes.Market.TradeFairStock') + '</label></td>');
+        h.push(`<td>${i18n('Boxes.Market.Need')}</td><td>${Market.GoodSelect('Need')}</td>`);
+        h.push(`<td>${check('TradePartnerGuild', 'Boxes.Market.TradePartnerGuild')}</td>`);
+        h.push(`<td>${check('TradeForEqual', 'Boxes.Market.TradeForEqual')}</td>`);
+        h.push(`<td>${check('TradeFairStock', 'Boxes.Market.TradeFairStock', 'Boxes.Market.TradeFairStockTT')}</td>`);
         h.push('</tr>');
 
         h.push('<tr>');
         h.push('<td><label class="game-cursor" for="minquantity">' + i18n('Boxes.Market.MinQuantity') + '</label></td>');
         h.push('<td title="' + HTML.i18nTooltip(i18n('Boxes.Market.TTMinQuantity')) + '"><input type="number" id="minquantity" step="1" min="0" max="1000000" value="' + Market.MinQuantity + '"></td>');
-        h.push('<td><label class="game-cursor"><input class="tradepartnerfriend game-cursor" ' + (Market.TradePartnerFriend ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.TradePartnerFriend') + '</label></td>');
-        h.push('<td><label class="game-cursor"><input class="tradeforlower game-cursor" ' + (Market.TradeForLower ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.TradeForLower') + '</label></td>');
-        h.push('<td><label class="game-cursor"><input class="tradefair game-cursor" ' + (Market.TradeFair ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.TradeFair') + '</label></td>');
+        h.push(`<td>${check('TradePartnerFriend', 'Boxes.Market.TradePartnerFriend')}</td>`);
+        h.push(`<td>${check('TradeForLower', 'Boxes.Market.TradeForLower')}</td>`);
+        h.push(`<td>${check('TradeFair', 'Boxes.Market.TradeFair')}</td>`);
         h.push('</tr>');
 
         h.push('<tr>');
         h.push('<td><label class="game-cursor" for="maxresults">' + i18n('Boxes.Market.MaxResults') + '</label></td>');
         h.push('<td><input type="number" id="maxresults" step="1" min="1" max="1000000" value="' + Market.MaxResults + '"></td>');
-        h.push('<td><label class="game-cursor"><input class="showownoffers game-cursor" ' + (Market.ShowOwnOffers ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.ShowOwnOffers') + '</label></td>');
-        h.push('<td></td>');
-        h.push('<td><label class="game-cursor"><input class="tradedisadvantage game-cursor" ' + (Market.TradeDisadvantage ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.TradeDisadvantage') + '</label></td>');
+        h.push(`<td>${check('ShowOwnOffers', 'Boxes.Market.ShowOwnOffers')}</td>`);
+        h.push(`<td><span class="btn btn-slim" id="marketResetFilters" title="${HTML.i18nTooltip(i18n('Boxes.Market.ResetFiltersTT'))}">${i18n('Boxes.Market.ResetFilters')}</span></td>`);
+        h.push(`<td>${check('TradeDisadvantage', 'Boxes.Market.TradeDisadvantage')}</td>`);
         h.push('</tr>');
 
         h.push('<tr>');
-        h.push('<td colspan="2"><label class="game-cursor"><input class="onlyaffordable game-cursor" ' + (Market.OnlyAffordable ? 'checked' : '') + ' type="checkbox">' + i18n('Boxes.Market.OnlyAffordable') + '</label></td>');
-        h.push('<td colspan="3"><label class="game-cursor"><input class="neededforresearch game-cursor" ' + (Market.NeededForResearch ? 'checked' : '') + ' type="checkbox" title="' + HTML.i18nTooltip(i18n('Boxes.Market.NeededForResearchTT')) + '">' + i18n('Boxes.Market.NeededForResearch') + '</label></td>');
+        h.push(`<td colspan="2">${check('OnlyAffordable', 'Boxes.Market.OnlyAffordable')}</td>`);
+        h.push(`<td colspan="3">${check('NeededForResearch', 'Boxes.Market.NeededForResearch', 'Boxes.Market.NeededForResearchTT')}</td>`);
         h.push('</tr>');
 
         h.push('</table>');
@@ -391,6 +301,40 @@ let Market = {
             container: '#Market'
         });
 
+    },
+
+
+	/**
+	 * Dropdown of all goods, grouped by era, for the offer or the need filter.
+	 *
+	 * @param {'Offer'|'Need'} func filter the dropdown sets
+	 * @returns {string} html
+	 */
+    GoodSelect: (func) => {
+        const options = [];
+        let ID = 0,
+            label = i18n('Boxes.Market.AllGoods');
+
+        const option = (text, cls = '') => {
+            if (ID === Market[func]) label = text;
+            options.push(`<span class="custom-option${cls}${ID === Market[func] ? ' selected' : ''}" data-value="${ID}">${text}</span>`);
+            ID++;
+        };
+
+        option(i18n('Boxes.Market.AllGoods'));
+        for (let era = 0; era < Technologies.Eras.NextEra - Technologies.Eras.BronzeAge; era++) {
+            if (GoodsList.length < 5 * (era + 1)) break; // era does not exist yet
+
+            option(i18n('Eras.' + (era + Technologies.Eras.BronzeAge)), ' era');
+            for (let i = 0; i < 5; i++) option(GoodsList[5 * era + i]['name']);
+        }
+
+        return `<div class="custom-select-wrapper">
+            <div class="custom-select">
+                <div class="custom-select__trigger"><span class="trigger">${label}</span><div class="arrow"></div></div>
+                <div class="custom-options" data-function="${func}">${options.join('')}</div>
+            </div>
+        </div>`;
     },
 
 
@@ -552,3 +496,5 @@ let Market = {
 		$(`#MarketSettingsBox`).remove();
     },
 };
+
+Market.LoadFilters();
