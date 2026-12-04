@@ -801,7 +801,8 @@ let CityBuildings = {
 						resources: {}
 					};
 					if (product.type === 'resources') {
-						resource.resources = product.playerResources.resources;
+						// copy: the special good is split off below and must not be deleted from the meta data
+						resource.resources = { ...product.playerResources.resources };
 						if (product.onlyWhenMotivated !== true) {
 							resource.doubleWhenMotivated = true;
 						}
@@ -998,12 +999,21 @@ let CityBuildings = {
 						resource.isRandom = true;
 					}
 					if (production.type === 'resources') {
-						resource.resources = production.playerResources.resources;
+						resource.resources = { ...production.playerResources.resources };
 
-						// check if first resource is a special good and change the type accordingly
-						const specialGood = FHResourcesList.find(x => x.id === Object.keys(production.playerResources?.resources)[0] && x.abilities.specialResource?.type === 'specialResource');
-						if (specialGood) {
+						// special goods get their own production, also when they come together with
+						// other resources (e.g. Didukh Dreams: forge points + a rolled special good)
+						const specialGoods = Object.keys(resource.resources).filter(id => FHResourcesList.find(x => x.id === id)?.abilities.specialResource?.type === 'specialResource');
+						if (specialGoods.length > 0 && specialGoods.length === Object.keys(resource.resources).length) {
 							resource.type = 'special_goods';
+						}
+						else if (specialGoods.length > 0) {
+							productions.push({
+								type: 'special_goods',
+								resources: Object.fromEntries(specialGoods.map(id => [id, resource.resources[id]])),
+								...(resource.isRandom ? { isRandom: true } : {})
+							});
+							specialGoods.forEach(id => delete resource.resources[id]);
 						}
 					}
 					else if (production.type === 'guildResources') {

@@ -13,6 +13,7 @@
 - GB Tracker: a level range with both fields filled (e.g. 80 to 100) no longer leaves the list empty
 - Statistics: a custom time range that ends today shows data again instead of an empty chart
 - Arrow markers (building search, GB Goods Planner, Guild Battlegrounds sectors) work again with the new game client – no more “not supported in this browser” in Chrome and Edge
+- Production overview: buildings that produce special goods together with other resources (e.g. Didukh Dreams, Pirate Treasure Cove) are listed under special goods again instead of “There are no buildings in this category”
 
 ---
 
