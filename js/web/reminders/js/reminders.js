@@ -56,13 +56,31 @@ let Reminders = {
 	/** @type {Object<string, Object>} settings per kind, kept in localStorage */
 	Settings: {},
 
-	/** @type {{discord: {url: string, mention: string}, ntfy: {url: string}, phone: {code: string}}} push targets, kept in localStorage */
-	Targets: { discord: { url: '', mention: '' }, ntfy: { url: '' }, phone: { code: '' } },
+	/**
+	 * push targets, kept in localStorage (per world); guild: code of the guild channel, its admin code
+	 * when this player created it, and the admin's setting for the end of the expedition
+	 * @type {{discord: {url: string, mention: string}, ntfy: {url: string}, phone: {code: string}, guild: {code: string, admin: string, gex: boolean, hours: number}}}
+	 */
+	Targets: { discord: { url: '', mention: '' }, ntfy: { url: '' }, phone: { code: '' }, guild: { code: '', admin: '', gex: false, hours: 3 } },
 
 	/** @type {?{devices: Object[], pending: number, error?: string}} last status of the paired phones */
 	Phone: null,
 
 	PhoneTimer: null,
+
+	/** @type {?{devices?: number, pending?: number, admin?: boolean, error?: string}} last status of the guild channel */
+	Guild: null,
+
+	GuildTimer: null,
+
+	/** @type {?{key: string, seen: number, at: number}} last report to the guild channel: content, game time of its data, sent at */
+	GuildLast: null,
+
+	/** guild code the server no longer accepts (new code, other guild): no reports until it changes */
+	GuildBlocked: '',
+
+	/** game time of the latest expedition data from the server this session (the stored state may be old) */
+	GexSeenAt: 0,
 
 	/** Alerts of this module: the reminder at the lead time and the optional additional one ("kind:again"), also their alert tags */
 	Slots: ['gex', 'gex:again', 'arena', 'arena:again'],
@@ -96,11 +114,13 @@ let Reminders = {
 			discord: { url: '', mention: '', ...targets.discord },
 			ntfy: { url: '', ...targets.ntfy },
 			phone: { code: '', ...targets.phone },
+			guild: { code: '', admin: '', gex: false, hours: 3, ...targets.guild },
 		};
 		Reminders.State = JSON.parse(localStorage.getItem('RemindersState') || '{}');
 
 		Reminders.SendTargets();
 		Reminders.Schedule();
+		Reminders.SyncGuild();
 	},
 
 
@@ -180,6 +200,10 @@ let Reminders = {
 				<p class="reminders-hint">${i18n('Boxes.Reminders.Push.Info')}</p>
 				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.PhoneTT'))}">${i18n('Boxes.Reminders.Push.Phone')}</label>
 				<span class="reminders-phone" id="reminders-phone"></span>
+				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.GuildTT'))}">${i18n('Boxes.Reminders.Push.Guild')}</label>
+				<span class="reminders-phone" id="reminders-guild"></span>
+				<span class="reminders-guild-admin" id="reminders-guild-admin"></span>
+				<small class="reminders-hint reminders-guild-hint">${i18n('Boxes.Reminders.Push.GuildNoHelper')}</small>
 				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.DiscordTT'))}">${i18n('Boxes.Reminders.Push.Discord')}</label>
 				<input type="text" class="reminders-target" data-target="discord.url" list="reminders-webhooks" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${t.discord.url}">
 				<datalist id="reminders-webhooks">${webhooks.map(hook => `<option value="${HTML.escapeHtml(hook.url)}">${HTML.escapeHtml(hook.name || '')}</option>`).join('')}</datalist>
@@ -227,9 +251,18 @@ let Reminders = {
 			.on('click', '#reminders-phone-pair', () => Reminders.PairPhone())
 			.on('click', '#reminders-phone-qr', () => Reminders.ShowQr(!Reminders.QrOpen('phone'), 'phone'))
 			.on('click', '#reminders-phone-remove', () => Reminders.RemovePhone())
+			.on('click', '#reminders-guild-create', () => Reminders.CreateGuild())
+			.on('click', '#reminders-guild-join', () => Reminders.JoinGuild())
+			.on('keydown', '#reminders-guild-input', (e) => e.key === 'Enter' && Reminders.JoinGuild())
+			.on('click', '#reminders-guild-copy', () => Reminders.CopyGuildLink(i18n('Boxes.Reminders.Push.GuildCopied')))
+			.on('click', '#reminders-guild-qr', () => Reminders.ShowQr(!Reminders.QrOpen('guild'), 'guild'))
+			.on('click', '#reminders-guild-rotate', () => Reminders.RotateGuild())
+			.on('click', '#reminders-guild-remove', () => Reminders.RemoveGuild())
+			.on('change', '#reminders-guild-gex, #reminders-guild-hours', () => Reminders.SetGuildGex())
 			.on('click', '#reminders-test', () => Reminders.Test());
 
 		Reminders.RenderPhone();
+		Reminders.RenderGuild();
 		Reminders.RenderState();
 	},
 
@@ -578,6 +611,8 @@ let Reminders = {
 	 * @returns {void}
 	 */
 	SyncGbg: () => {
+		Reminders.SyncGuild();
+
 		if (!Reminders.IsOn('gbg') || typeof Guild_fights === 'undefined' || !Guild_fights.MapData || !Guild_fights.AlertsLoaded) return;
 
 		const now = GameTime.get();
@@ -670,7 +705,7 @@ let Reminders = {
 			return false;
 		}
 
-		Reminders.Targets = { ...targets, phone: Reminders.Targets.phone };
+		Reminders.Targets = { ...targets, phone: Reminders.Targets.phone, guild: Reminders.Targets.guild };
 		localStorage.setItem('RemindersTargets', JSON.stringify(Reminders.Targets));
 		Reminders.SendTargets();
 
@@ -785,16 +820,17 @@ let Reminders = {
 	 * Shows or hides a QR code. ntfy: scanned on Android it opens the subscribe dialog
 	 * of the ntfy app (deep link ntfy://host/topic); the iPhone app has no such link, so
 	 * the topic is shown to type it in. Phone: the camera opens the phone page with the
-	 * pairing code; the status is polled while the code is open.
+	 * pairing code; the status is polled while the code is open. Guild: the link of the
+	 * guild channel, for the own phone.
 	 *
 	 * @param {boolean} open
-	 * @param {string} [kind] ntfy | phone
+	 * @param {string} [kind] ntfy | phone | guild
 	 * @returns {void}
 	 */
 	ShowQr: (open, kind = 'ntfy') => {
 		const $qr = $('#reminders-qr'),
 			ntfy = Reminders.Targets.ntfy.url,
-			code = Reminders.Targets.phone.code;
+			code = kind === 'guild' ? Reminders.Targets.guild.code : Reminders.Targets.phone.code;
 
 		clearInterval(Reminders.PhoneTimer);
 
@@ -803,7 +839,7 @@ let Reminders = {
 			open = false;
 		}
 
-		if (open && kind === 'phone' && !code) open = false;
+		if (open && kind !== 'ntfy' && !code) open = false;
 
 		$qr.toggleClass('open', open).data('kind', open ? kind : '');
 
@@ -812,16 +848,19 @@ let Reminders = {
 			return;
 		}
 
-		$qr.html(kind === 'ntfy'
-			? `${QrCode.svg(ntfy.replace(/^https:/, 'ntfy:'), 150)}
-				<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.QrInfo'), { topic: `<strong>${HTML.escapeHtml(Reminders.NtfyTopic(ntfy))}</strong>` })}</p>`
-			: `${QrCode.svg(Reminders.PhoneUrl(code), 150)}
-				<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.PhoneQrInfo'), { code: `<strong class="reminders-code">${Reminders.PrettyCode(code)}</strong>` })}</p>`);
+		$qr.html({
+			ntfy: () => `${QrCode.svg(ntfy.replace(/^https:/, 'ntfy:'), 150)}
+				<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.QrInfo'), { topic: `<strong>${HTML.escapeHtml(Reminders.NtfyTopic(ntfy))}</strong>` })}</p>`,
+			phone: () => `${QrCode.svg(Reminders.PhoneUrl(code), 150)}
+				<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.PhoneQrInfo'), { code: `<strong class="reminders-code">${Reminders.PrettyCode(code)}</strong>` })}</p>`,
+			guild: () => `${QrCode.svg(Reminders.GuildUrl(code), 150)}
+				<p class="reminders-hint">${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.GuildQrInfo'), { code: `<strong class="reminders-code">${Reminders.PrettyCode(code)}</strong>` })}</p>`,
+		}[kind]());
 
 		// the code sits below the push rows: bring it into view, or a second click on the button closes it unseen
 		$qr[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 
-		if (kind === 'ntfy') return;
+		if (kind !== 'phone') return;
 
 		// the phone page registers within a few minutes: follow it, then stop
 		let polls = 0;
@@ -954,6 +993,347 @@ let Reminders = {
 
 
 	/**
+	 * Address of the guild channel: for the guild chat, on a computer it shows the QR code for the phone
+	 *
+	 * @param {string} code
+	 * @returns {string}
+	 */
+	GuildUrl: (code) => `https://foe-helper.com/push/g/${code}`,
+
+
+	/**
+	 * Code from a pasted link or a typed code (upper case, no separators, Crockford aliases)
+	 *
+	 * @param {string} value
+	 * @returns {?string} 16 characters or null
+	 */
+	GuildCode: (value) => {
+		const link = String(value || '').match(/\/push\/g\/([0-9A-Za-z-]{16,19})/),
+			code = (link ? link[1] : String(value || '')).toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+
+		return /^[0-9A-HJKMNP-TV-Z]{16}$/.test(code) ? code : null;
+	},
+
+
+	/**
+	 * Lead of the guild messages in seconds: that of the sector alerts of the admin
+	 *
+	 * @returns {number}
+	 */
+	GuildLead: () => typeof Guild_fights !== 'undefined' ? Guild_fights.alertLeadTime : 60,
+
+
+	/**
+	 * Call of the guild channel API (through the background script)
+	 *
+	 * @param {string} call create | sync | status | rotate | delete
+	 * @param {Object} body
+	 * @returns {Promise<Object>} the answer; on a failure {error, gone}: gone when the server no longer takes this code
+	 */
+	GuildCall: async (call, body) => {
+		const answer = await MainParser.sendExtMessage({ type: 'push', playerId: ExtPlayerID, action: 'guild', call, body }, 15000);
+
+		if (!answer) return { error: i18n('Boxes.Reminders.Push.GuildOffline') };
+		if (!answer.error) return answer;
+
+		const known = {
+			'unknown guild channel': 'Boxes.Reminders.Push.GuildGone',
+			'guild channel of another guild': 'Boxes.Reminders.Push.GuildOther',
+		}[answer.error];
+
+		return { error: known ? i18n(known) : answer.error, gone: !!known };
+	},
+
+
+	/**
+	 * Toast of the push hub
+	 *
+	 * @param {string} text
+	 * @param {string} [type] success | error | info
+	 * @returns {void}
+	 */
+	GuildToast: (text, type = 'success') => HTML.ShowToastMsg({ show: 'force', head: i18n('Boxes.Reminders.Push.Guild'), text, type, hideAfter: 8000 }),
+
+
+	/**
+	 * Guild row of the push targets: join or create, or status, link, QR code, new code and removal;
+	 * the admin also sets the message for the end of the expedition
+	 *
+	 * @returns {void}
+	 */
+	RenderGuild: () => {
+		const target = Reminders.Targets.guild,
+			state = Reminders.Guild;
+
+		if (!target.code) {
+			$('#reminders-guild').html(`<input type="text" id="reminders-guild-input" spellcheck="false" placeholder="${i18n('Boxes.Reminders.Push.GuildInput')}">
+				<button class="btn btn-slim" id="reminders-guild-join">${i18n('Boxes.Reminders.Push.GuildJoin')}</button>
+				<button class="btn btn-slim" id="reminders-guild-create" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.GuildCreateTT'))}">${i18n('Boxes.Reminders.Push.GuildCreate')}</button>`);
+			$('#reminders-guild-admin').html('');
+			$('#reminders-guild-create').tooltip({ container: 'body', html: true });
+			return;
+		}
+
+		let text = '…';
+
+		if (state?.error) text = `<span class="text-danger">${HTML.escapeHtml(state.error)}</span>`;
+		else if (state) text = HTML.i18nReplacer(i18n('Boxes.Reminders.Push.GuildState'), { devices: state.devices, pending: state.pending });
+
+		$('#reminders-guild').html(`<span class="reminders-phone-state">${text}</span>
+			<button class="btn btn-slim" id="reminders-guild-copy" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.GuildCopyTT'))}">${i18n('Boxes.Reminders.Push.GuildCopy')}</button>
+			<button class="btn btn-slim" id="reminders-guild-qr">${i18n('Boxes.Reminders.Push.Qr')}</button>
+			${target.admin ? `<button class="btn btn-slim" id="reminders-guild-rotate" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.GuildRotateTT'))}">${i18n('Boxes.Reminders.Push.GuildRotate')}</button>` : ''}
+			<button class="btn btn-slim" id="reminders-guild-remove">${i18n('Boxes.Reminders.Push.Unpair')}</button>`);
+		$('#reminders-guild-copy, #reminders-guild-rotate').tooltip({ container: 'body', html: true });
+
+		$('#reminders-guild-admin').html(target.admin
+			? `<label class="reminders-guild-gex"><input type="checkbox" id="reminders-guild-gex"${target.gex ? ' checked' : ''}> ${HTML.i18nReplacer(i18n('Boxes.Reminders.Push.GuildGex'), {
+				// not .reminders-number: that class belongs to the settings of the reminder kinds
+				hours: `<input type="number" class="reminders-guild-hours" id="reminders-guild-hours" min="1" max="72" value="${target.hours}">`,
+			})}</label>`
+			: '');
+
+		if (state === null) Reminders.LoadGuild();
+	},
+
+
+	/**
+	 * Reads devices and planned messages of the guild channel
+	 *
+	 * @returns {Promise<void>}
+	 */
+	LoadGuild: async () => {
+		const target = Reminders.Targets.guild;
+		if (!target.code) return;
+
+		const answer = await Reminders.GuildCall('status', { channel: target.code, ...(target.admin ? { admin: target.admin } : {}) });
+
+		if (answer.error) Reminders.Guild = { error: answer.error };
+		else if (!answer.guild) Reminders.Guild = { error: i18n('Boxes.Reminders.Push.GuildGone') };
+		else Reminders.Guild = { devices: answer.devices.length, pending: answer.pending, admin: answer.admin === true };
+
+		if (Reminders.Targets.guild.code === target.code) Reminders.RenderGuild();
+	},
+
+
+	/**
+	 * Stores the guild target, starts its status anew and reports at once
+	 *
+	 * @returns {void}
+	 */
+	SaveGuild: () => {
+		localStorage.setItem('RemindersTargets', JSON.stringify(Reminders.Targets));
+		Reminders.Guild = null;
+		Reminders.GuildLast = null;
+
+		if (Reminders.QrOpen('guild')) Reminders.ShowQr(Reminders.Targets.guild.code !== '', 'guild');
+
+		Reminders.RenderGuild();
+		Reminders.SyncGuild(0);
+	},
+
+
+	/**
+	 * Creates a guild channel; this player becomes its admin and the link goes to the clipboard
+	 *
+	 * @returns {Promise<void>}
+	 */
+	CreateGuild: async () => {
+		if (!ExtGuildID) return Reminders.GuildToast(i18n('Boxes.Reminders.Push.GuildNoGuild'), 'error');
+
+		$('#reminders-guild-create').prop('disabled', true);
+		const answer = await Reminders.GuildCall('create', { guild: ExtGuildID, lang: GuiLng, lead: Reminders.GuildLead(), gexHours: 0 });
+		$('#reminders-guild-create').prop('disabled', false);
+
+		if (answer.error) return Reminders.GuildToast(answer.error, 'error');
+
+		Reminders.Targets.guild = { code: answer.code, admin: answer.admin, gex: false, hours: 3 };
+		Reminders.SaveGuild();
+		Reminders.CopyGuildLink(i18n('Boxes.Reminders.Push.GuildCreated'));
+	},
+
+
+	/**
+	 * Joins the guild channel of a pasted link or code: this helper reports along
+	 *
+	 * @returns {Promise<void>}
+	 */
+	JoinGuild: async () => {
+		const code = Reminders.GuildCode($('#reminders-guild-input').val());
+
+		if (!code) return Reminders.GuildToast(i18n('Boxes.Reminders.Push.GuildInvalid'), 'error');
+
+		const answer = await Reminders.GuildCall('status', { channel: code });
+
+		if (answer.error) return Reminders.GuildToast(answer.error, 'error');
+		if (!answer.guild) return Reminders.GuildToast(i18n('Boxes.Reminders.Push.GuildGone'), 'error');
+		if (answer.guild.world !== ExtWorld) return Reminders.GuildToast(i18n('Boxes.Reminders.Push.GuildOther'), 'error');
+
+		Reminders.Targets.guild = { code, admin: '', gex: false, hours: 3 };
+		Reminders.SaveGuild();
+		Reminders.GuildToast(i18n('Boxes.Reminders.Push.GuildJoined'));
+	},
+
+
+	/**
+	 * Copies the link of the guild channel for the guild chat
+	 *
+	 * @param {string} text message of the toast
+	 * @returns {void}
+	 */
+	CopyGuildLink: (text) => {
+		// the chat text says right away that members need no FoE Helper
+		helper.str.copyToClipboard(`${i18n('Boxes.Reminders.Push.GuildChat')} ${Reminders.GuildUrl(Reminders.Targets.guild.code)}`);
+		Reminders.GuildToast(text);
+	},
+
+
+	/**
+	 * New code: every phone and helper with the old link drops out (e.g. members who left)
+	 *
+	 * @returns {Promise<void>}
+	 */
+	RotateGuild: async () => {
+		const target = Reminders.Targets.guild;
+
+		if (!target.admin || !confirm(i18n('Boxes.Reminders.Push.GuildRotateConfirm'))) return;
+
+		const answer = await Reminders.GuildCall('rotate', { channel: target.code, admin: target.admin });
+
+		if (answer.error) return Reminders.GuildToast(answer.error, 'error');
+
+		Reminders.Targets.guild = { ...target, code: answer.code };
+		Reminders.SaveGuild();
+		Reminders.CopyGuildLink(i18n('Boxes.Reminders.Push.GuildRotated'));
+	},
+
+
+	/**
+	 * Leaves the guild channel in this world; its admin dissolves it for everybody
+	 *
+	 * @returns {Promise<void>}
+	 */
+	RemoveGuild: async () => {
+		const target = Reminders.Targets.guild;
+
+		if (target.admin) {
+			if (!confirm(i18n('Boxes.Reminders.Push.GuildDeleteConfirm'))) return;
+
+			const answer = await Reminders.GuildCall('delete', { channel: target.code, admin: target.admin });
+			if (answer.error && !answer.gone) return Reminders.GuildToast(answer.error, 'error');
+		}
+
+		Reminders.Targets.guild = { code: '', admin: '', gex: false, hours: target.hours };
+		Reminders.SaveGuild();
+	},
+
+
+	/**
+	 * Admin setting: message before the end of the expedition and its lead in hours
+	 *
+	 * @returns {void}
+	 */
+	SetGuildGex: () => {
+		const hours = Math.round(Number($('#reminders-guild-hours').val()));
+
+		Reminders.Targets.guild.gex = $('#reminders-guild-gex').is(':checked');
+		Reminders.Targets.guild.hours = Number.isFinite(hours) ? Math.min(Math.max(hours, 1), 72) : 3;
+		$('#reminders-guild-hours').val(Reminders.Targets.guild.hours);
+		localStorage.setItem('RemindersTargets', JSON.stringify(Reminders.Targets));
+
+		Reminders.SyncGuild(0);
+	},
+
+
+	/**
+	 * Requests a report to the guild channel once the current burst of game data is processed
+	 *
+	 * @param {number} [delay] ms
+	 * @returns {void}
+	 */
+	SyncGuild: (delay = 3000) => {
+		clearTimeout(Reminders.GuildTimer);
+		Reminders.GuildTimer = setTimeout(Reminders.ReportGuild, delay);
+	},
+
+
+	/**
+	 * Reports what this helper knows to the guild channel: all locked focus targets of the
+	 * battlegrounds and the end of the expedition, each with the game time of that knowledge
+	 * (the server keeps the newest per event, so every member may report). Sent when it
+	 * changed, unchanged once in ten minutes with newer data; the admin adds the settings
+	 *
+	 * @returns {Promise<void>}
+	 */
+	ReportGuild: async () => {
+		const target = Reminders.Targets.guild;
+		if (!target.code || !ExtGuildID || Reminders.GuildBlocked === target.code) return;
+
+		const now = GameTime.get(),
+			fights = typeof Guild_fights !== 'undefined' && Guild_fights.MapData && Guild_fights.FreshAt ? Guild_fights : null,
+			report = { channel: target.code, guild: ExtGuildID };
+
+		if (fights) {
+			report.gbg = {
+				seen: Math.floor(fights.FreshAt),
+				targets: fights.GetFocusTargets()
+					.filter(province => province.lockedUntil > now)
+					.slice(0, 80)
+					.map(province => ({
+						id: province.id || 0,
+						// the server takes plain names only
+						name: String(province.title || '').replace(/[^\p{L}\p{N} .:'’()-]/gu, '').slice(0, 32) || String(province.id || 0),
+						unlock: province.lockedUntil,
+					})),
+			};
+		}
+
+		if (Reminders.GexSeenAt && typeof GExAttempts !== 'undefined') {
+			const state = GExAttempts.state;
+			report.gex = { seen: Math.floor(Reminders.GexSeenAt), end: state.active && state.deactivationTime > now ? state.deactivationTime : 0 };
+		}
+
+		if (target.admin) {
+			report.admin = target.admin;
+			report.settings = { lang: GuiLng, lead: Reminders.GuildLead(), gexHours: target.gex ? target.hours : 0 };
+		}
+
+		if (!report.gbg && !report.gex && !report.admin) return;
+
+		const key = JSON.stringify({ ...report, gbg: report.gbg?.targets, gex: report.gex?.end }),
+			seen = Math.max(report.gbg?.seen || 0, report.gex?.seen || 0),
+			last = Reminders.GuildLast;
+
+		if (last && last.key === key && (seen <= last.seen || now - last.at < 600)) return;
+
+		const answer = await Reminders.GuildCall('sync', report);
+
+		if (answer.error) {
+			if (answer.gone) Reminders.GuildBlocked = target.code;
+			Reminders.Guild = { error: answer.error };
+		}
+		else {
+			Reminders.GuildLast = { key, seen, at: now };
+			Reminders.Guild = { devices: answer.devices, pending: answer.pending, admin: answer.admin };
+		}
+
+		if ($('#Reminders').length) Reminders.RenderGuild();
+	},
+
+
+	/**
+	 * Expedition data arrived from the server: plan the reminders, report the end to the guild channel
+	 *
+	 * @returns {void}
+	 */
+	GexSeen: () => {
+		Reminders.GexSeenAt = GameTime.get();
+		Reminders.Schedule();
+		Reminders.SyncGuild();
+	},
+
+
+	/**
 	 * A topic nobody guesses: whoever knows it can read and send messages
 	 *
 	 * @returns {string}
@@ -965,11 +1345,11 @@ let Reminders = {
 // the player is known, the alerts and push targets can be set up
 FoEproxy.addHandler('StartupService', 'getData', () => Reminders.init());
 
-// expedition opened, started, finished or switched
-FoEproxy.addHandler('GuildExpeditionService', 'getOverview', () => Reminders.Schedule());
+// expedition opened, started, finished or switched; getState carries the progress only, not the end
+FoEproxy.addHandler('GuildExpeditionService', 'getOverview', () => Reminders.GexSeen());
 FoEproxy.addHandler('GuildExpeditionService', 'getState', () => Reminders.Schedule());
-FoEproxy.addHandler('GuildExpeditionService', 'changeDifficulty', () => Reminders.Schedule());
-FoEproxy.addHandler('GuildExpeditionNotificationService', 'GuildExpeditionStateNotification', () => Reminders.Schedule());
+FoEproxy.addHandler('GuildExpeditionService', 'changeDifficulty', () => Reminders.GexSeen());
+FoEproxy.addHandler('GuildExpeditionNotificationService', 'GuildExpeditionStateNotification', () => Reminders.GexSeen());
 
 // arena attempts: the time of the last refill and the stock
 FoEproxy.addHandler('ResourceService', 'getPlayerAutoRefills', (data) => {

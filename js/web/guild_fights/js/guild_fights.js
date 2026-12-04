@@ -46,6 +46,8 @@ FoEproxy.addWsHandler('GuildBattlegroundSignalsService', 'updateSignal', data =>
 		own.signals.push({ provinceId: d.provinceId || 0, signal: d.signal });
 	}
 
+	Guild_fights.FreshAt = GameTime.get();
+
 	Guild_fights.UpdateFocus();
 
 	if ($('#LiveGildFighting').length > 0) {
@@ -117,7 +119,7 @@ FoEproxy.addHandler('GuildBattlegroundService', 'getBattleground', (data, postDa
 	}
 
 	Guild_fights.MapData = data.responseData;
-	Guild_fights.MapDataAt = GameTime.get();
+	Guild_fights.MapDataAt = Guild_fights.FreshAt = GameTime.get();
 
 	// the signals come with the map data; a focus panel the player closed returns with every visit
 	Guild_fights.FocusPanelDismissed = false;
@@ -218,6 +220,9 @@ let Guild_fights = {
 	ProvinceBuildings: JSON.parse(localStorage.getItem('GuildFights.ProvinceBuildings') || '{}'),
 	// game time the map data (getBattleground) arrived, provinces updated by websocket carry their own attritionAt
 	MapDataAt: 0,
+	// game time of the latest signals and sector locks (map data or their websocket updates): the guild channel
+	// of the push hub takes the report of the member with the newest knowledge
+	FreshAt: 0,
 	// offset to server time in minutes entered in the settings, null = use the detected one
 	serverOffsetManual: JSON.parse(localStorage.getItem('GuildFights.serverOffsetManual') || 'null'),
 	// offset to server time in minutes detected from the attrition timer
@@ -388,6 +393,8 @@ let Guild_fights = {
 						ProvinceMap.RefreshSector(provinceData);
 					}
 				}
+
+				Guild_fights.FreshAt = GameTime.get();
 
 				// a new owner moves targets and unlock times, a fight on a focus target only its progress
 				if (ownerTouched) {
