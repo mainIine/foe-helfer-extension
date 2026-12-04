@@ -11,6 +11,7 @@
 - English: date and time no longer show a 24-hour time with “am/pm” (e.g. “15:50:00 pm”)
 - Event Cockpit: tasks with productions of some minutes (e.g. “finish a 15-minute production 13 times”) now get a tip as well
 - GB Tracker: a level range with both fields filled (e.g. 80 to 100) no longer leaves the list empty
+- Statistics: a custom time range that ends today shows data again instead of an empty chart
 
 ---
 
