@@ -70,6 +70,7 @@ alertsDB.version(1).stores({
 	 * @property {boolean} handled
 	 * @property {boolean} hasNotification
 	 * @property {boolean} delete
+	 * @property {NtfyMark|null} [ntfy] message scheduled at ntfy for this alert
 	 */
 
 	/**
@@ -81,13 +82,31 @@ alertsDB.version(1).stores({
 	 */
 
 	/**
+	 * @typedef NtfyMark
+	 * @type {object}
+	 * @property {string} url ntfy server and topic the message was scheduled at
+	 * @property {string} seq sequence id, new for every version of the message, cancels it
+	 * @property {number} expires delivery time (ms)
+	 * @property {string} text title and body, to notice changes
+	 * @property {number} at time of the publish (ms)
+	 */
+
+	/**
 	 * Push messages to the phone: alerts that fire are also sent to Discord and/or ntfy.
+	 * ntfy messages are scheduled at ntfy itself as soon as the alert exists, so they
+	 * arrive even while the browser is closed; Discord gets them when the alert fires.
 	 * The reminders module of the game page sets the targets per world and player.
 	 */
 	const Push = (() => {
 		"use strict";
 		const storageKey = 'pushConfig';
 		const keys = ['gex', 'arena', 'guild_raids', 'cultural_outpost', 'gbg', 'other'];
+		// ntfy.sh keeps scheduled messages up to 3 days and delivers no earlier than 10 s ahead
+		const ntfyWindow = (3 * 24 * 60 - 10) * 60 * 1000;
+		const ntfyMinLead = 15 * 1000;
+		// a cancel right after the publish misses the message on ntfy.sh (batched cache writes)
+		const ntfySettle = 5000;
+		const sweepAlarm = 'foe-push-sweep';
 		const discordPattern = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+(?:\?[\w=&]*)?$/;
 		const ntfyPattern = /^https:\/\/[\w.-]+(?::\d+)?\/[\w-]{1,64}$/;
 
@@ -158,6 +177,38 @@ alertsDB.version(1).stores({
 		}
 
 		/**
+		 * @param {string} server origin of the world
+		 * @returns {string} short name of the world, e.g. "de12"
+		 */
+		const worldOf = (server) => trimPrefix(server, 'https://').split('.')[0];
+
+		/**
+		 * publishes a message to an ntfy topic
+		 * @param {string} ntfyUrl server and topic
+		 * @param {string} title
+		 * @param {string} body
+		 * @param {string} server origin of the world, opened by a tap on the message
+		 * @param {{delay?: string, sequence_id?: string}} [extra] scheduling fields
+		 * @returns {Promise<Response>}
+		 */
+		function ntfyPublish(ntfyUrl, title, body, server, extra = {}) {
+			const url = new URL(ntfyUrl);
+
+			// JSON to the root keeps umlauts and emoji out of the headers and needs no preflight
+			return fetch(url.origin + '/', {
+				method: 'POST',
+				body: JSON.stringify({
+					topic: url.pathname.slice(1),
+					title: `${title} (${worldOf(server)})`,
+					message: body || title,
+					tags: ['hourglass_flowing_sand'],
+					click: server + '/game/index',
+					...extra,
+				}),
+			});
+		}
+
+		/**
 		 * sends a message to all targets of a configuration
 		 * @param {PushConfig} config
 		 * @param {string} title
@@ -166,7 +217,7 @@ alertsDB.version(1).stores({
 		 * @returns {Promise<{discord?: string, ntfy?: string}>} "ok" or the error per target
 		 */
 		async function send(config, title, body, server) {
-			const world = trimPrefix(server, 'https://').split('.')[0],
+			const world = worldOf(server),
 				jobs = {};
 
 			if (config.discord) {
@@ -184,21 +235,7 @@ alertsDB.version(1).stores({
 				});
 			}
 
-			if (config.ntfy) {
-				const url = new URL(config.ntfy.url);
-
-				// JSON to the root keeps umlauts and emoji out of the headers and needs no preflight
-				jobs.ntfy = fetch(url.origin + '/', {
-					method: 'POST',
-					body: JSON.stringify({
-						topic: url.pathname.slice(1),
-						title: `${title} (${world})`,
-						message: body || title,
-						tags: ['hourglass_flowing_sand'],
-						click: server + '/game/index',
-					}),
-				});
-			}
+			if (config.ntfy) jobs.ntfy = ntfyPublish(config.ntfy.url, title, body, server);
 
 			const names = Object.keys(jobs),
 				results = await Promise.allSettled(Object.values(jobs));
@@ -218,15 +255,161 @@ alertsDB.version(1).stores({
 			const config = (await getAll())[configKey(alert.server, alert.playerId)];
 			if (!config || !config.keys.includes(keyOf(alert))) return;
 
-			const result = await send(config, alert.data.title, alert.data.body, alert.server);
+			// ntfy delivers a message scheduled for exactly this alert by itself
+			const targets = isScheduled(alert, config) ? { ...config, ntfy: null } : config;
+			if (!targets.discord && !targets.ntfy) return;
+
+			const result = await send(targets, alert.data.title, alert.data.body, alert.server);
 			if (Object.values(result).some(r => r !== 'ok')) console.warn('push failed', result);
 		}
 
+		/**
+		 * @param {FoEAlert} alert
+		 * @param {PushConfig|undefined} config
+		 * @returns {boolean} true if ntfy holds a message for the current state of the alert
+		 */
+		function isScheduled(alert, config) {
+			const mark = alert.ntfy;
+			return !!mark && mark.url === config?.ntfy?.url && mark.expires === alert.data.expires
+				&& mark.text === `${alert.data.title}\n${alert.data.body}`;
+		}
+
+		/**
+		 * @returns {Promise<string>} random id of this browser profile, keeps the sequence ids
+		 * of several browsers that share one topic apart
+		 */
+		async function installId() {
+			const stored = (await browser.storage.local.get('pushInstallId')).pushInstallId;
+			if (stored) return stored;
+
+			const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
+			await browser.storage.local.set({ pushInstallId: id });
+			return id;
+		}
+
+		// ntfy jobs run one after another, so a cancel never overtakes its publish
+		let queue = Promise.resolve();
+
+		/**
+		 * @param {() => Promise<void>} job
+		 * @returns {Promise<void>} settles when the job is done, never rejects
+		 */
+		function enqueue(job) {
+			queue = queue.then(job).catch(err => console.warn('ntfy scheduling failed', err));
+			return queue;
+		}
+
+		/**
+		 * stores the ntfy mark of an alert, if the alert still exists
+		 * @param {number} id
+		 * @param {NtfyMark|null} mark
+		 */
+		const saveMark = (id, mark) => alertsDB.alerts.update(id, { ntfy: mark });
+
+		/**
+		 * cancels the scheduled message of an alert if ntfy has not delivered it yet
+		 * @param {FoEAlert} alert
+		 */
+		async function cancel(alert) {
+			const mark = alert.ntfy;
+			if (!mark) return;
+
+			if (mark.expires > Date.now()) {
+				const wait = mark.at + ntfySettle - Date.now();
+				if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+
+				// GET needs no CORS preflight, unlike DELETE
+				const response = await fetch(`${mark.url}/${mark.seq}/delete`);
+				if (!response.ok) console.warn('ntfy cancel failed', response.status);
+			}
+
+			await saveMark(alert.id, null);
+		}
+
+		/**
+		 * Hands an alert to ntfy for delivery at its time, replaces a changed message
+		 * and cancels one that is no longer wanted. Alerts beyond the 3-day window of
+		 * ntfy.sh are picked up later by the sweep.
+		 * @param {number} id id of the alert, read when the job runs so it sees the marks of earlier jobs
+		 * @param {PushConfig} [config] configuration of the player, read if not given
+		 */
+		function schedule(id, config) {
+			return enqueue(async () => {
+				const alert = await alertsDB.alerts.get(id);
+				// a fired alert is done: its message is out or was sent when it fired
+				if (!alert || alert.triggered) return;
+
+				config ??= (await getAll())[configKey(alert.server, alert.playerId)];
+				if (isScheduled(alert, config)) return;
+
+				const lead = alert.data.expires - Date.now(),
+					wanted = !!config?.ntfy && config.keys.includes(keyOf(alert)) && !alert.delete,
+					inWindow = lead >= ntfyMinLead && lead <= ntfyWindow;
+
+				// a new message with the same sequence id does not reliably replace a scheduled one,
+				// so every change cancels the old message and schedules a new one
+				if (alert.ntfy) await cancel(alert);
+				if (!wanted || !inWindow) return;
+
+				const seq = `fh-${await installId()}-${id}-${Date.now().toString(36)}`,
+					response = await ntfyPublish(config.ntfy.url, alert.data.title, alert.data.body, alert.server, {
+						delay: String(Math.floor(alert.data.expires / 1000)),
+						sequence_id: seq,
+					});
+
+				// without a mark the alert pushes when it fires, e.g. after HTTP 429 (250 messages a day)
+				if (!response.ok) return console.warn('ntfy scheduling failed', response.status);
+
+				await saveMark(id, { url: config.ntfy.url, seq, expires: alert.data.expires, text: `${alert.data.title}\n${alert.data.body}`, at: Date.now() });
+			});
+		}
+
+		/**
+		 * cancels the scheduled message of an alert before it is deleted; waits for the
+		 * jobs before it, so a message published a moment ago is cancelled as well
+		 * @param {number} id
+		 */
+		function unschedule(id) {
+			return enqueue(async () => {
+				const alert = await alertsDB.alerts.get(id);
+				if (alert) await cancel(alert);
+			});
+		}
+
+		/**
+		 * brings the scheduled messages of all pending alerts in line with the configurations,
+		 * e.g. after a new topic or when alerts reach the 3-day window
+		 * @param {{server: string, playerId: number}} [filter] only the alerts of this player
+		 */
+		async function resync(filter) {
+			const all = await getAll(),
+				now = Date.now(),
+				alerts = filter ? await alertsDB.alerts.where(filter).toArray() : await alertsDB.alerts.toArray();
+
+			await Promise.all(alerts
+				.filter(alert => alert.data.expires > now && !alert.triggered)
+				.map(alert => schedule(alert.id, all[configKey(alert.server, alert.playerId)])));
+		}
+
+		// alerts further ahead than ntfy keeps them (e.g. the end of the expedition) follow later
+		browser.alarms.get(sweepAlarm).then(alarm => {
+			if (!alarm) browser.alarms.create(sweepAlarm, { periodInMinutes: 6 * 60 });
+		});
+		browser.alarms.onAlarm.addListener(alarm => {
+			if (alarm.name === sweepAlarm) return resync();
+		});
+		browser.runtime.onStartup.addListener(() => resync());
+
 		return {
 			getValidConfig,
-			setConfig,
+			setConfig: async (server, playerId, config) => {
+				await setConfig(server, playerId, config);
+				await resync({ server, playerId });
+			},
 			send,
 			alert: pushAlert,
+			schedule,
+			unschedule,
 		};
 	})();
 
@@ -344,6 +527,7 @@ alertsDB.version(1).stores({
 							when: data.expires
 						}
 					);
+					Push.schedule(id);
 					return id;
 				})
 			;
@@ -365,6 +549,7 @@ alertsDB.version(1).stores({
 					when: data.expires
 				}
 			);
+			Push.schedule(id);
 			return id;
 		}
 		/**
@@ -400,6 +585,8 @@ alertsDB.version(1).stores({
 			const tagId = prefix + id;
 			// delete alarm-trigger
 			const alarmClearP = browser.alarms.clear(tagId);
+			// the scheduled ntfy message needs the record to be found
+			await Push.unschedule(id);
 			// don't actually delete an alarm with notification since the user can still interact with the notification
 			const notifications = await getNotifications();
 			if (notifications[tagId]) {
