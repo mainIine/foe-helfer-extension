@@ -582,8 +582,9 @@ let Stats = {
 						const now = MainParser.getCurrentDate();
 
 						if (end.getDate() === now.getDate() && end.getMonth() === now.getMonth() && end.getYear() === now.getYear()) {
-							// end is today: use "now"
-							end = MainParser.getCurrentDateTime();
+							// end is today: use "now" as a Date - the stored keys are Dates and IndexedDB
+							// sorts numbers before Dates, so a number here returned an empty range
+							end = now;
 						}
 						else {
 							// otherwise take the end of the day
