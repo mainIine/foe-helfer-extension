@@ -1781,6 +1781,7 @@
     "Boxes.Reminders.ColState": "Status",
     "Boxes.Reminders.ColPush": "Push",
     "Boxes.Reminders.ColPushTT": "Also send to your phone (Discord or ntfy, see below). For the QI, the settlement and the GBG this applies to all bells there.",
+    "Boxes.Reminders.Again": "plus __minutes__ min before (0 = off)",
     "Boxes.Reminders.Gex.Title": "Guild Expedition",
     "Boxes.Reminders.Gex.Lead": "__hours__ h before the end if level __level__ is not done yet",
     "Boxes.Reminders.Gex.Body": "Ends __time__ (__end__) – progress: __solved__/__goal__ encounters",
