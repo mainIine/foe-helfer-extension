@@ -1,4 +1,4 @@
-# <img src="images/app48.png" alt="" width="32" height="32"> FoE Helper
+# <img src="images/app.svg" alt="" width="32" height="32"> FoE Helper
 A free browser AddOn for [Forge of Empires](<https://forgeofempires.com/>) made by players.
 
 [![Translation status](http://i18n.foe-helper.com/widgets/foe-helper/-/extension/svg-badge.svg)](http://i18n.foe-helper.com/engage/foe-helper/?utm_source=widget)
