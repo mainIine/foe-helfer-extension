@@ -93,6 +93,15 @@
 let IndexDB = {
     db: null,
 
+    /** @type {string} name prefix of the databases of the helper */
+    Prefix: 'FHelper_',
+
+    /** @type {string} name prefix the databases had before (moved over once, see MoveFrom) */
+    LegacyPrefix: 'FoeHelperDB_',
+
+    /** @type {number} rows written per transaction while a database is moved */
+    MoveChunkSize: 5000,
+
     _dbPromise: new Promise(resolveCb => window._dbPromiseResolver = resolveCb),
 
 
@@ -107,12 +116,94 @@ let IndexDB = {
     },
 
 
+    /**
+     * Name of a database of the helper. Every player has own databases, so two
+     * players sharing a browser on the same world keep their data apart.
+     *
+     * @param {number|string} playerId
+     * @param {string} [part=''] module part of the name, e.g. 'GexStat' (empty for the main database)
+     * @returns {string}
+     */
+    Name: (playerId, part = '') => IndexDB.Prefix + (part ? part + '_' : '') + playerId,
+
+
+    /**
+     * Current name of a database of the helper: names from before the renaming
+     * (e.g. of older backups) are mapped to the current prefix.
+     *
+     * @param {string} name
+     * @returns {string}
+     */
+    CurrentName: (name) => name.startsWith(IndexDB.LegacyPrefix) ? IndexDB.Prefix + name.slice(IndexDB.LegacyPrefix.length) : name,
+
+
+    /**
+     * Former name of a database of the helper.
+     *
+     * @param {string} name current name
+     * @returns {string}
+     */
+    LegacyName: (name) => name.startsWith(IndexDB.Prefix) ? IndexDB.LegacyPrefix + name.slice(IndexDB.Prefix.length) : name,
+
+
+    /**
+     * Moves the data of a database from its former name into `db` once, then deletes
+     * the old database. Hooks into the opening of `db`: Dexie holds back every other
+     * query until the copy is done. A copy that fails or is cut off is repeated on the
+     * next start (rows are put, already copied ones are just written again).
+     *
+     * @param {Dexie} db database under its current name with its schema, not opened yet
+     * @param {string} [legacyName] former name, derived from the current one by default
+     */
+    MoveFrom: (db, legacyName = IndexDB.LegacyName(db.name)) => {
+        const pendingKey = 'DBMovePending_' + db.name;
+
+        // only fires when the database is created
+        db.on('populate', () => localStorage.setItem(pendingKey, legacyName));
+
+        db.on('ready', async () => {
+            if (!localStorage.getItem(pendingKey)) return;
+
+            try {
+                if (await Dexie.exists(legacyName)) {
+                    const legacy = new Dexie(legacyName);
+                    await legacy.open();
+
+                    for (const table of legacy.tables) {
+                        const target = db.tables.find(t => t.name === table.name);
+
+                        // tables the current schema dropped or keys differently stay behind
+                        if (!target || JSON.stringify(target.schema.primKey.keyPath) !== JSON.stringify(table.schema.primKey.keyPath)) continue;
+
+                        const rows = await table.toArray();
+                        for (let i = 0; i < rows.length; i += IndexDB.MoveChunkSize) {
+                            await target.bulkPut(rows.slice(i, i + IndexDB.MoveChunkSize));
+                        }
+                    }
+
+                    legacy.close();
+
+                    // not awaited: a connection elsewhere to the old database would block the deletion
+                    Dexie.delete(legacyName).catch(() => {});
+                }
+
+                localStorage.removeItem(pendingKey);
+            }
+            catch (e) {
+                console.error(`FoE Helper: moving the database "${legacyName}" failed, retrying on the next start`, e);
+            }
+        });
+    },
+
+
     Init: async (playerId) => {
-        const primaryDBName = 'FoeHelperDB_' + playerId; //Create different IndexDBs if two players are sharing the same PC playing on the same world
-        const isNewDB = !await Dexie.exists(primaryDBName);
+        const primaryDBName = IndexDB.Name(playerId);
+        // a database only under its former name is moved over (see MoveFrom), it is not new
+        const isNewDB = !await Dexie.exists(primaryDBName) && !await Dexie.exists(IndexDB.LegacyName(primaryDBName));
 
         const db = IndexDB.db = new Dexie(primaryDBName);
         IndexDB._applyIndexSchema(db);
+        IndexDB.MoveFrom(db);
         db.open().catch((e) => {
             //console.error(e);
             setTimeout(() => {

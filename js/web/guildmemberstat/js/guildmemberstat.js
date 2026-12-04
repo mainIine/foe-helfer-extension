@@ -223,7 +223,7 @@ let GuildMemberStat = {
 	 * @returns {Promise<void>}
 	 */
 	checkForDB: async (playerID) => {
-		const DBName = `FoeHelperDB_GuildMemberStat_${playerID}`;
+		const DBName = IndexDB.Name(playerID, 'GuildMemberStat');
 
 		GuildMemberStat.db = new Dexie(DBName);
 
@@ -245,6 +245,7 @@ let GuildMemberStat = {
 			forum: 'player_id'
 		});
 
+		IndexDB.MoveFrom(GuildMemberStat.db);
 		GuildMemberStat.db.open();
 	},
 
