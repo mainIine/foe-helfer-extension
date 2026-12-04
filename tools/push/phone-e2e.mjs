@@ -54,16 +54,18 @@ const rows = () => sql(`SELECT item_key, due_at, title, body FROM push_schedule 
 const a = add(de12, 'Arena', 'A v1', 20 * 60000, 'arena'),
 	b = add(de12, 'GEX', 'B', 30 * 60000, 'gex'),
 	g = add(de11, 'GG', 'G', 40 * 60000, 'gbg'),
-	f = add(de12, 'Arena', 'F far', 40 * 86400000, 'arena');
+	f = add(de12, 'Arena', 'F far', 40 * 86400000, 'arena'),
+	r = add(de12, 'Arena', 'R again', 25 * 60000, 'arena:again');
 
 await Push.setConfig(de12, 1, { phone: { code }, keys: ['arena'] });
 await Push.setConfig(de11, 1, { phone: { code }, keys: ['gbg'] });
 await sleep(1500);
 
 let list = rows();
-check('both worlds mirrored, unwanted kind and > 30 days left out', list.length === 2 && list.some(r => r[0] === `${install}-${a}`) && list.some(r => r[0] === `${install}-${g}`), JSON.stringify(list));
+check('both worlds mirrored, unwanted kind and > 30 days left out', list.length === 3 && [a, g].every(id => list.some(row => row[0] === `${install}-${id}`)), JSON.stringify(list));
+check('additional reminder ("arena:again") follows its kind', list.some(row => row[0] === `${install}-${r}`), JSON.stringify(list));
 check('title carries the world', list.find(r => r[0] === `${install}-${a}`)?.[2] === 'Arena (de12)');
-check('state remembers what the server holds', Object.keys(store.pushPhone.synced).sort().join() === [a, g].sort().join(), JSON.stringify(store.pushPhone));
+check('state remembers what the server holds', Object.keys(store.pushPhone.synced).sort().join() === [a, g, r].map(String).sort().join(), JSON.stringify(store.pushPhone));
 
 // a change is mirrored after the debounce
 records.get(a).data.body = 'A v2';
