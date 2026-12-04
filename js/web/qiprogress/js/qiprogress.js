@@ -65,7 +65,7 @@ let QiProgress = {
 	 * @returns {Promise<void>}
 	 */
 	checkForDB: async (playerID) => {
-		const DBName = `FoeHelperDB_Qi_${playerID}`;
+		const DBName = IndexDB.Name(playerID, 'Qi');
 
 		QiProgress.db = new Dexie(DBName);
 
@@ -74,6 +74,7 @@ let QiProgress = {
 			history: '&qiround'
 		});
 
+		IndexDB.MoveFrom(QiProgress.db);
 		QiProgress.db.open();
 	},
 

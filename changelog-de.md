@@ -4,6 +4,7 @@
 **Update**
 
 - Neu: Erinnerungen – denkt an das, was man gern vergisst: die GEX kurz vor Ende, wenn dein Ziel noch nicht geschafft ist (mit Stand, z. B. „52/64“), die PvP-Arena, bevor die Versuche voll sind und Nachschub verfällt, die Ernte in Quanten-Invasion und Siedlung (setzt die Glocke „Alles fertig“ von selbst) und die Fokus-Ziele der Gildengefechte. Auf Wunsch kommt jede Erinnerung auch als Push aufs Handy – über Discord (mit Ping) oder die kostenlose App ntfy, auch wenn das Spiel geschlossen ist
+- Neu: QI-Lagebild – alle offenen Knoten der Quanten-Invasion auf einen Blick, live mit Fortschritt und beteiligten Spielern. Ziele der Gildenleitung stehen oben, dazu Bosse und Festungen mit ihrem Stand, Schritte ab deiner Position und die Wirkung von Garnisonen & Co. Mit einem Klick geht die Übersicht an Discord oder als Text in den Gildenchat
 - Investitionen: neuer Reiter „Abgeschlossene Stufen“ – listet die LG-Stufen der letzten Tage, in die du eingezahlt hast, mit deinem Platz, deiner Einzahlung, Belohnung und Gewinn. Wurdest du nach deiner letzten Einzahlung überboten, ist die Zeile rot markiert
 - Event-Cockpit: Zur Aufgabe „Die Bevölkerung begeistert machen“ zeigt das Cockpit, wie viel Zufriedenheit noch fehlt, und nennt alle Wege dorthin – Gebäude aus dem Inventar aufstellen, Gebäude vorübergehend einlagern oder Dekorationen aus dem Baumenü bauen
 
@@ -13,6 +14,8 @@
 - Event-Cockpit: Aufgaben mit Minuten-Produktionen (z. B. „13-mal eine 15-Minuten-Produktion fertigstellen“) bekommen jetzt ebenfalls einen Tipp
 - LG-Spürhund: Ein Stufenbereich mit beiden Feldern (z. B. 80 bis 100) lässt die Liste nicht mehr leer
 - Statistiken: Ein eigener Zeitraum, der bis heute reicht, zeigt wieder Daten statt eines leeren Diagramms
+- Markierungspfeile (Gebäudesuche, LG-Güterplaner, Sektoren der Gildengefechte) funktionieren mit dem neuen Spiel-Client wieder – kein „in diesem Browser nicht unterstützt“ mehr in Chrome und Edge
+- Produktionsübersicht: Gebäude, die Sondergüter zusammen mit anderen Rohstoffen produzieren (z. B. Didukh-Traum, Piratenschatzbucht), stehen wieder bei den Sondergütern statt „Du hast keine Gebäude in dieser Kategorie“
 
 ---
 

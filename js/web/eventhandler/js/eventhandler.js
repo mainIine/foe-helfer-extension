@@ -87,7 +87,7 @@ let EventHandler = {
 	* @returns {Promise<void>}
 	*/
 	checkForDB: async (playerID) => {
-		const DBName = `FoeHelperDB_Events_${playerID}`;
+		const DBName = IndexDB.Name(playerID, 'Events');
 
 		EventHandler.db = new Dexie(DBName);
 
@@ -98,6 +98,7 @@ let EventHandler = {
 			Events: 'eventid,date,eventtype,playerid,entityid,isneighbor,isguildmember,isfriend'
 		});
 
+		IndexDB.MoveFrom(EventHandler.db);
 		EventHandler.db.open();
 		window.dispatchEvent(new CustomEvent('foe-helper#eventDBloaded'))
 	},

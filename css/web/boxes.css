@@ -752,6 +752,10 @@ p {
 	background-image: url('../../js/web/reminders/images/reminders.png');
 }
 
+[id$=qiSituation-Btn] > span {
+	background-image: url('../../js/web/qisituation/images/qisituation.png');
+}
+
 [id$=productions-Btn] > span {
 	background-image: url('../images/menu/productions.png');
 }

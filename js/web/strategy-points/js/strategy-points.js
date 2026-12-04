@@ -63,7 +63,7 @@ let StrategyPoints = {
 	 * @returns {Promise<void>}
 	 */
 	checkForDB: async (playerID)=> {
-		const FP_DBName = `FoeHelperDB_FPCollector_${playerID}`;
+		const FP_DBName = IndexDB.Name(playerID, 'FPCollector');
 
 		StrategyPoints.db = new Dexie(FP_DBName);
 
@@ -74,10 +74,11 @@ let StrategyPoints = {
 			ForgePointsStats: '++id,counter,event,notes,amount,date'
 		});
 
+		IndexDB.MoveFrom(StrategyPoints.db);
 		StrategyPoints.db.open();
 
 		// prestige update (11/2026): reward sources arrive in snake_case, rename them back to the stored legacy names
-		const renameFlag = 'RewardSourceRename_' + FP_DBName;
+		const renameFlag = 'RewardSourceRename_' + IndexDB.LegacyName(FP_DBName);
 		if (localStorage.getItem(renameFlag)) return;
 		try {
 			await StrategyPoints.db.ForgePointsStats
