@@ -58,7 +58,8 @@
 	margin-right: 3px;
 }
 
-#Reminders .reminders-number {
+#Reminders .reminders-number,
+#Reminders .reminders-guild-hours {
 	width: 46px;
 	padding: 0 2px;
 	text-align: right;
@@ -158,6 +159,34 @@
 #Reminders .reminders-phone button {
 	flex: 0 0 auto;
 	white-space: nowrap;
+}
+
+#Reminders #reminders-guild input {
+	flex: 1 1 auto;
+}
+
+/* settings of the guild channel admin, below its row */
+#Reminders .reminders-guild-admin {
+	grid-column: 2;
+	font-size: 11px;
+}
+
+#Reminders .reminders-guild-admin:empty {
+	display: none;
+}
+
+#Reminders .reminders-push-targets .reminders-guild-admin label {
+	cursor: pointer;
+	border-bottom: 0;
+}
+
+#Reminders .reminders-push-targets .reminders-guild-admin input {
+	width: auto;
+	vertical-align: middle;
+}
+
+#Reminders .reminders-push-targets .reminders-guild-admin input.reminders-guild-hours {
+	width: 46px;
 }
 
 #Reminders .reminders-code {

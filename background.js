@@ -574,6 +574,25 @@ alertsDB.version(1).stores({
 				.map(alert => schedule(alert.id, all[configKey(alert.server, alert.playerId)])));
 		}
 
+		// guild channel of the push hub: calls of the game tab, which CORS keeps from the API
+		const guildRoutes = { create: 'guildCreate', sync: 'guildSync', status: 'status', rotate: 'guildRotate', delete: 'guildDelete' };
+
+		/**
+		 * Forwards a guild channel call to the push API; the world is that of the calling tab
+		 * @param {string} name create | sync | status | rotate | delete
+		 * @param {Object} body fields of the call, the guild code as "channel" (not for create)
+		 * @param {string} server origin of the world
+		 * @returns {Promise<Object>} answer with status OK
+		 */
+		function guild(name, body, server) {
+			const route = guildRoutes[name];
+
+			if (!route) throw new Error('unknown guild call');
+			if (route !== 'guildCreate' && !phonePattern.test(body?.channel)) throw new Error('invalid guild code');
+
+			return phoneCall(route, { ...body, world: worldOf(server) });
+		}
+
 		// alerts further ahead than ntfy keeps them (e.g. the end of the expedition) follow later
 		browser.alarms.get(sweepAlarm).then(alarm => {
 			if (!alarm) browser.alarms.create(sweepAlarm, { periodInMinutes: 6 * 60 });
@@ -601,6 +620,7 @@ alertsDB.version(1).stores({
 			},
 			phoneCode,
 			phoneStatus: code => phoneCall('status', { channel: code }),
+			guild,
 		};
 	})();
 
@@ -1242,6 +1262,15 @@ alertsDB.version(1).stores({
 							return APIsuccess(await Push.phoneStatus(config.phone.code));
 						} catch (e) {
 							return APIerror(String(e.message || e));
+						}
+					}
+
+					case 'guild': { // action
+						// the error goes back as data: the box shows it (e.g. a guild channel with a new code)
+						try {
+							return APIsuccess(await Push.guild(request.call, request.body && typeof request.body === 'object' ? request.body : {}, server));
+						} catch (e) {
+							return APIsuccess({ error: String(e.message || e) });
 						}
 					}
 				}
