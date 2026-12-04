@@ -1842,6 +1842,7 @@
     "Boxes.Reminders.Push.GuildCreate": "Anlegen",
     "Boxes.Reminders.Push.GuildCreateTT": "Legt einen Kanal für deine Gilde an und kopiert den Link für den Gildenchat. Nur du kannst ihn später erneuern oder auflösen.",
     "Boxes.Reminders.Push.GuildState": "__devices__ Geräte · __pending__ geplant",
+    "Boxes.Reminders.Push.GuildStateOne": "1 Gerät · __pending__ geplant",
     "Boxes.Reminders.Push.GuildCopy": "Link kopieren",
     "Boxes.Reminders.Push.GuildCopyTT": "Kopiert den Text mit dem Link für den Gildenchat. Abonnieren kann jeder in der Gilde, auch ohne FoE Helper – ein Handy reicht.",
     "Boxes.Reminders.Push.GuildChat": "GG-Fokus-Ziele aufs Handy, auch ohne FoE Helper:",

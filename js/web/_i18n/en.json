@@ -1839,6 +1839,7 @@
     "Boxes.Reminders.Push.GuildCreate": "Create",
     "Boxes.Reminders.Push.GuildCreateTT": "Creates a channel for your guild and copies the link for the guild chat. Only you can renew or dissolve it later.",
     "Boxes.Reminders.Push.GuildState": "__devices__ devices · __pending__ planned",
+    "Boxes.Reminders.Push.GuildStateOne": "1 device · __pending__ planned",
     "Boxes.Reminders.Push.GuildCopy": "Copy link",
     "Boxes.Reminders.Push.GuildCopyTT": "Copies the text with the link for the guild chat. Everyone in the guild can subscribe, even without the FoE Helper – a phone is enough.",
     "Boxes.Reminders.Push.GuildChat": "GBG focus targets on your phone, no FoE Helper needed:",
