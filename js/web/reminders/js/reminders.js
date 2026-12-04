@@ -1,0 +1,724 @@
+/*
+ * **************************************************************************************
+ * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * You may use, distribute and modify this code under the
+ * terms of the AGPL license.
+ *
+ * See file LICENSE.md or go to
+ * https://github.com/mainIine/foe-helfer-extension/blob/master/LICENSE.md
+ * for full license details.
+ *
+ * **************************************************************************************
+ */
+
+/**
+ * @typedef ReminderPlan
+ * @property {number} key the occasion (end of the expedition, moment the attempts are full): one reminder per occasion
+ * @property {number} at server time (s) the reminder is due
+ * @property {string} title
+ * @property {function(number): string} body text for the given server time of firing
+ */
+
+/**
+ * Reminders for what is easily forgotten: the guild expedition before it ends unfinished,
+ * PvP arena attempts before they are full, the "all ready" bell of the Quantum Incursion
+ * and the settlement, the bells of the focus targets on the battlegrounds. They are
+ * browser alerts like all others; the background script pushes the kinds the player
+ * wants to the phone via Discord or ntfy.
+ * @namespace
+ */
+let Reminders = {
+
+	/** Kinds in the order of the box; gex and arena are alerts of this module, the others bells of their modules */
+	Kinds: ['gex', 'arena', 'guild_raids', 'cultural_outpost', 'gbg', 'other'],
+
+	/** @type {Object<string, {on?: boolean, push: boolean, lead?: number, level?: number}>} lead in hours (gex) or minutes (arena), level: expedition level to finish */
+	Defaults: {
+		gex: { on: false, push: false, lead: 24, level: 4 },
+		arena: { on: false, push: false, lead: 30 },
+		guild_raids: { on: false, push: false },
+		cultural_outpost: { on: false, push: false },
+		gbg: { on: false, push: false },
+		other: { push: false },
+	},
+
+	/** @type {Object<string, Object>} settings per kind, kept in localStorage */
+	Settings: {},
+
+	/** @type {{discord: {url: string, mention: string}, ntfy: {url: string}}} push targets, kept in localStorage */
+	Targets: { discord: { url: '', mention: '' }, ntfy: { url: '' } },
+
+	/** @type {Object<string, {key: number, expires: number, id: number}>} last alert per own kind: occasion, local time (ms) and id, kept in localStorage */
+	State: {},
+
+	/** PvP arena attempts: stock, last refill and time of the stock (server s), moment the stock is full */
+	Arena: { count: null, last: null, stockAt: null, fullAt: null },
+
+	/** @type {Object[]} alerts as read by the last sync */
+	Stored: [],
+
+	SyncTimer: null,
+	TickTimer: null,
+	Busy: false,
+	Again: false,
+
+
+	/**
+	 * Reads settings, targets and state and hands the targets to the background script
+	 *
+	 * @returns {void}
+	 */
+	init: () => {
+		const saved = JSON.parse(localStorage.getItem('RemindersSettings') || '{}'),
+			targets = JSON.parse(localStorage.getItem('RemindersTargets') || '{}');
+
+		Reminders.Settings = Object.fromEntries(Reminders.Kinds.map(kind => [kind, { ...Reminders.Defaults[kind], ...saved[kind] }]));
+		Reminders.Targets = {
+			discord: { url: '', mention: '', ...targets.discord },
+			ntfy: { url: '', ...targets.ntfy },
+		};
+		Reminders.State = JSON.parse(localStorage.getItem('RemindersState') || '{}');
+
+		Reminders.SendTargets();
+		Reminders.Schedule();
+	},
+
+
+	/**
+	 * Is the reminder of a kind switched on?
+	 *
+	 * @param {string} kind
+	 * @returns {boolean}
+	 */
+	IsOn: (kind) => !!Reminders.Settings[kind]?.on,
+
+
+	/**
+	 * Opens the box or closes it when open
+	 *
+	 * @returns {void}
+	 */
+	Show: () => {
+		if ($('#Reminders').length > 0) {
+			HTML.CloseOpenBox('Reminders');
+			return;
+		}
+
+		HTML.Box({
+			id: 'Reminders',
+			title: i18n('Boxes.Reminders.Title'),
+			auto_close: true,
+			dragdrop: true,
+			minimize: true,
+			resize: true,
+		});
+		HTML.AddCssFile('reminders');
+
+		Reminders.Build();
+		Reminders.Schedule();
+	},
+
+
+	/**
+	 * Builds the content of the box: one row per kind, the push targets below
+	 *
+	 * @returns {void}
+	 */
+	Build: () => {
+		const s = Reminders.Settings,
+			t = Reminders.Targets,
+			number = (kind, field, min, max) => `<input type="number" class="reminders-number" data-kind="${kind}" data-field="${field}" min="${min}" max="${max}" value="${s[kind][field]}">`,
+			level = `<select class="reminders-number" data-kind="gex" data-field="level">${[1, 2, 3, 4, 5].map(l => `<option value="${l}"${l === s.gex.level ? ' selected' : ''}>${l}</option>`).join('')}</select>`,
+			when = {
+				gex: HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.Lead'), { hours: number('gex', 'lead', 1, 167), level }),
+				arena: HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.Lead'), { minutes: number('arena', 'lead', 0, 480) }),
+				guild_raids: i18n('Boxes.Reminders.Map.Lead'),
+				cultural_outpost: i18n('Boxes.Reminders.Map.Lead'),
+				gbg: i18n('Boxes.Reminders.Gbg.Lead'),
+				other: i18n('Boxes.Reminders.Other.Lead'),
+			},
+			webhooks = (typeof Discord !== 'undefined' ? Discord.WebHooksUrls : []).filter(hook => hook?.url),
+			rows = Reminders.Kinds.map(kind => `<tr class="${s[kind].on || kind === 'other' ? '' : 'off'}" data-kind="${kind}">
+				<td class="text-center">${kind === 'other' ? '' : `<input type="checkbox" class="reminders-on" data-kind="${kind}"${s[kind].on ? ' checked' : ''}>`}</td>
+				<td><strong>${i18n(`Boxes.Reminders.${Reminders.I18nKey(kind)}.Title`)}</strong><br><small>${when[kind]}</small></td>
+				<td class="reminders-state" id="reminders-state-${kind}"></td>
+				<td class="text-center"><input type="checkbox" class="reminders-push" data-kind="${kind}"${s[kind].push ? ' checked' : ''}></td>
+			</tr>`);
+
+		$('#RemindersBody').html(`<table class="foe-table reminders-table">
+				<thead><tr>
+					<th></th>
+					<th>${i18n('Boxes.Reminders.ColWhat')}</th>
+					<th>${i18n('Boxes.Reminders.ColState')}</th>
+					<th class="text-center" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.ColPushTT'))}">${i18n('Boxes.Reminders.ColPush')}</th>
+				</tr></thead>
+				<tbody>${rows.join('')}</tbody>
+			</table>
+			<div class="reminders-push-targets">
+				<h2>${i18n('Boxes.Reminders.Push.Title')}</h2>
+				<p class="reminders-hint">${i18n('Boxes.Reminders.Push.Info')}</p>
+				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.DiscordTT'))}">${i18n('Boxes.Reminders.Push.Discord')}</label>
+				<input type="text" class="reminders-target" data-target="discord.url" list="reminders-webhooks" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${t.discord.url}">
+				<datalist id="reminders-webhooks">${webhooks.map(hook => `<option value="${HTML.escapeHtml(hook.url)}">${HTML.escapeHtml(hook.name || '')}</option>`).join('')}</datalist>
+				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.MentionTT'))}">${i18n('Boxes.Reminders.Push.Mention')}</label>
+				<input type="text" class="reminders-target" data-target="discord.mention" spellcheck="false" inputmode="numeric" placeholder="123456789012345678" value="${t.discord.mention}">
+				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.NtfyTT'))}">${i18n('Boxes.Reminders.Push.Ntfy')}</label>
+				<span class="reminders-ntfy">
+					<input type="text" class="reminders-target" data-target="ntfy.url" spellcheck="false" placeholder="foe-…" value="${Reminders.NtfyTopic(t.ntfy.url)}">
+					<button class="btn btn-slim" id="reminders-ntfy-random">${i18n('Boxes.Reminders.Push.Random')}</button>
+				</span>
+				<span></span>
+				<span><button class="btn" id="reminders-test">${i18n('Boxes.Reminders.Push.Test')}</button></span>
+			</div>`);
+
+		$('#RemindersBody [data-original-title]').tooltip({ container: 'body', html: true });
+
+		$('#RemindersBody')
+			.on('change', '.reminders-on, .reminders-push', function () {
+				const kind = $(this).data('kind');
+				Reminders.Settings[kind][$(this).hasClass('reminders-on') ? 'on' : 'push'] = $(this).is(':checked');
+				$(this).closest('tr').toggleClass('off', !Reminders.IsOn(kind) && kind !== 'other');
+				Reminders.SaveSettings();
+			})
+			.on('change', '.reminders-number', function () {
+				const kind = $(this).data('kind'),
+					field = $(this).data('field'),
+					value = Math.round(Number($(this).val())),
+					min = Number($(this).attr('min') ?? 1),
+					max = Number($(this).attr('max') ?? 5);
+
+				Reminders.Settings[kind][field] = Number.isFinite(value) ? Math.min(Math.max(value, min), max) : Reminders.Defaults[kind][field];
+				$(this).val(Reminders.Settings[kind][field]);
+				Reminders.SaveSettings();
+			})
+			.on('change', '.reminders-target', () => Reminders.SaveTargets())
+			.on('click', '#reminders-ntfy-random', () => {
+				$('[data-target="ntfy.url"]').val(Reminders.RandomTopic());
+				Reminders.SaveTargets();
+			})
+			.on('click', '#reminders-test', () => Reminders.Test());
+
+		Reminders.RenderState();
+	},
+
+
+	/**
+	 * i18n group of a kind
+	 *
+	 * @param {string} kind
+	 * @returns {string}
+	 */
+	I18nKey: (kind) => ({ gex: 'Gex', arena: 'Arena', guild_raids: 'Qi', cultural_outpost: 'Outpost', gbg: 'Gbg', other: 'Other' })[kind],
+
+
+	/**
+	 * Fills the state column: progress and the time of the next reminder or bell.
+	 * Ticks every 30 s while the box is open and then also picks up bells that
+	 * other modules set in the meantime
+	 *
+	 * @returns {void}
+	 */
+	RenderState: () => {
+		clearTimeout(Reminders.TickTimer);
+		if ($('#Reminders').length === 0) return;
+
+		for (const kind of Reminders.Kinds) {
+			$(`#reminders-state-${kind}`).html(Reminders.GetState(kind));
+		}
+
+		Reminders.TickTimer = setTimeout(async () => {
+			Reminders.Stored = await Alerts.getAll().catch(() => null) || Reminders.Stored;
+			Reminders.RenderState();
+		}, 30000);
+	},
+
+
+	/**
+	 * State text of a kind
+	 *
+	 * @param {string} kind
+	 * @returns {string} markup
+	 */
+	GetState: (kind) => {
+		const time = (serverTime) => moment.unix(serverTime).calendar(),
+			bell = (expires) => `<span class="reminders-next">${moment(expires).calendar()}</span>`,
+			now = Date.now(),
+			next = (filter) => Reminders.Stored.filter(alert => alert.data.expires > now && filter(alert.data)).map(alert => alert.data.expires).sort((a, b) => a - b)[0];
+
+		switch (kind) {
+			case 'gex': {
+				const state = GExAttempts.state,
+					solved = Reminders.GexSolved(),
+					goal = Reminders.Settings.gex.level * 16;
+
+				if (!state.active) return state.activationTime ? HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.Inactive'), { time: time(state.activationTime) }) : '–';
+				if (!state.deactivationTime) return '–';
+
+				if (solved >= goal) return `<span class="text-success">${HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.Done'), { solved })}</span>`;
+
+				const at = next(data => data.category === 'reminders' && data.tag === 'gex');
+
+				return HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.State'), { solved, goal, time: time(state.deactivationTime) }) + (at ? '<br>' + bell(at) : '');
+			}
+
+			case 'arena': {
+				const arena = Reminders.Arena,
+					refill = Reminders.ArenaRefill();
+
+				if (!refill || arena.count === null) return '–';
+
+				const max = refill.maxAmount,
+					at = next(data => data.category === 'reminders' && data.tag === 'arena');
+
+				if (!arena.fullAt) return `<span class="text-warning">${HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.Full'), { max })}</span>`;
+
+				return HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.State'), { count: arena.count, max, time: time(arena.fullAt) }) + (at ? '<br>' + bell(at) : '');
+			}
+
+			case 'guild_raids':
+			case 'cultural_outpost': {
+				const at = next(data => data.category === kind);
+				return at ? bell(at) : `<small>${i18n('Boxes.Reminders.Map.Hint')}</small>`;
+			}
+
+			case 'gbg': {
+				const at = next(data => data.category === 'gbg');
+				return at ? bell(at) : `<small>${i18n('Boxes.Reminders.Gbg.Hint')}</small>`;
+			}
+
+			default: {
+				const at = next(data => !['reminders', 'gbg', 'guild_raids', 'cultural_outpost'].includes(data.category));
+				return at ? bell(at) : '–';
+			}
+		}
+	},
+
+
+	/**
+	 * Solved encounters of the running expedition: every encounter is followed by a chest,
+	 * the current entity is the next one to do
+	 *
+	 * @returns {number}
+	 */
+	GexSolved: () => Math.ceil((GExAttempts.state.GEprogress || 0) / 2),
+
+
+	/**
+	 * Refill rules of the arena attempts
+	 *
+	 * @returns {?{interval: number, refillAmount: number, maxAmount: number}}
+	 */
+	ArenaRefill: () => FHResourcesList?.find?.(resource => resource.id === 'pvp_arena_attempt')?.abilities?.autoRefill || null,
+
+
+	/**
+	 * Works out when the arena attempts are full from the stock and the last refill
+	 *
+	 * @returns {void}
+	 */
+	UpdateArena: () => {
+		const arena = Reminders.Arena,
+			refill = Reminders.ArenaRefill(),
+			count = ResourceStock?.pvp_arena_attempt;
+
+		if (!refill || count === undefined) return;
+
+		const max = refill.maxAmount;
+
+		// a full stock does not refill, the clock starts with the first attempt used
+		if (arena.count !== null && arena.count >= max && count < max) arena.last = GameTime.get();
+		arena.count = count;
+
+		if (count >= max || !arena.last) {
+			arena.fullAt = null;
+		}
+		else {
+			// the stock already holds the refills since the last known one
+			const since = Math.max(0, Math.floor(((arena.stockAt || GameTime.get()) - arena.last) / refill.interval));
+			arena.fullAt = arena.last + (since + Math.ceil((max - count) / (refill.refillAmount || 1))) * refill.interval;
+		}
+
+		Reminders.Schedule();
+	},
+
+
+	/**
+	 * Due reminders of the own kinds, null when there is nothing to remind of
+	 *
+	 * @type {Object<string, function(): ?ReminderPlan>}
+	 */
+	Plans: {
+		gex: () => {
+			const state = GExAttempts.state,
+				{ lead, level } = Reminders.Settings.gex,
+				solved = Reminders.GexSolved(),
+				goal = level * 16,
+				end = state.deactivationTime;
+
+			if (!state.active || !end || solved >= goal) return null;
+
+			return {
+				key: end,
+				at: end - lead * 3600,
+				title: i18n('Boxes.Reminders.Gex.Title'),
+				body: from => HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.Body'), { time: moment.unix(end).from(moment.unix(from)), end: moment.unix(end).calendar(moment.unix(from)), solved, goal }),
+			};
+		},
+
+		arena: () => {
+			const fullAt = Reminders.Arena.fullAt;
+			if (!fullAt) return null;
+
+			return {
+				key: fullAt,
+				at: fullAt - Reminders.Settings.arena.lead * 60,
+				title: i18n('Boxes.Reminders.Arena.Title'),
+				body: from => HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.Body'), { time: moment.unix(fullAt).from(moment.unix(from)), end: moment.unix(fullAt).calendar(moment.unix(from)) }),
+			};
+		},
+	},
+
+
+	/**
+	 * Requests a sync once the current batch of game responses is processed
+	 *
+	 * @returns {void}
+	 */
+	Schedule: () => {
+		clearTimeout(Reminders.SyncTimer);
+		Reminders.SyncTimer = setTimeout(Reminders.Sync, 500);
+	},
+
+
+	/**
+	 * Brings the alerts of the own kinds in line with their plans and the bells of
+	 * the focus targets with the battleground map
+	 *
+	 * @returns {Promise<void>}
+	 */
+	Sync: async () => {
+		if (!ExtPlayerID) return;
+		if (Reminders.Busy) {
+			Reminders.Again = true;
+			return;
+		}
+		Reminders.Busy = true;
+
+		try {
+			Reminders.SyncGbg();
+
+			const stored = await Alerts.getAll().catch(() => null);
+
+			// without an answer from the background everything stays as it is until the next round
+			if (Array.isArray(stored)) {
+				for (const kind of Object.keys(Reminders.Plans)) {
+					await Reminders.SyncKind(kind, stored.filter(alert => alert.data.category === 'reminders' && alert.data.tag === kind));
+				}
+
+				Reminders.Stored = await Alerts.getAll().catch(() => null) || stored;
+			}
+		}
+		finally {
+			Reminders.Busy = false;
+			Reminders.RenderState();
+
+			if (Reminders.Again) {
+				Reminders.Again = false;
+				Reminders.Schedule();
+			}
+		}
+	},
+
+
+	/**
+	 * Keeps one alert per own kind at the time of its plan. A reminder that is due
+	 * fires right away, each occasion only once; an alert the player deleted stays deleted
+	 *
+	 * @param {string} kind
+	 * @param {Object[]} alerts stored alerts of this kind
+	 * @returns {Promise<void>}
+	 */
+	SyncKind: async (kind, alerts) => {
+		const now = Date.now(),
+			plan = Reminders.IsOn(kind) ? Reminders.Plans[kind]() : null,
+			state = Reminders.State[kind],
+			pending = alerts.filter(alert => alert.data.expires > now),
+			same = plan && state?.key === plan.key,
+			removed = same && state.expires > now && !alerts.some(alert => alert.id === state.id);
+
+		if (!plan || (same && state.expires <= now) || removed) {
+			await Promise.all(pending.map(alert => Reminders.Send('delete', { id: alert.id })));
+
+			// removed by the player: this occasion is done; nothing to remind of: a reminder that had not fired yet is forgotten,
+			// so it comes again once there is something to remind of (switched on again, goal raised)
+			if (removed) Reminders.SaveState(kind, { ...state, expires: now });
+			else if (!plan && state?.expires > now) Reminders.SaveState(kind, null);
+			return;
+		}
+
+		const serverNow = GameTime.get(),
+			due = plan.at <= serverNow + 60,
+			fireAt = Math.max(plan.at, serverNow),
+			data = {
+				title: plan.title,
+				body: plan.body(fireAt),
+				// the plan is server time, the browser alarm fires against the local clock
+				expires: Math.round((fireAt - GameTime.Offset) * 1000),
+				repeat: -1,
+				persistent: true,
+				tag: kind,
+				category: 'reminders',
+				vibrate: false,
+				actions: null,
+			},
+			[alert, ...rest] = pending;
+
+		await Promise.all(rest.map(extra => Reminders.Send('delete', { id: extra.id })));
+
+		let id = alert?.id;
+		if (!alert) {
+			id = await Reminders.Send('create', { data });
+		}
+		else if (!due && ['title', 'body', 'expires'].some(field => alert.data[field] !== data[field])) {
+			await Reminders.Send('setData', { id, data });
+		}
+
+		if (!Number.isInteger(id)) return;
+		Reminders.SaveState(kind, { key: plan.key, expires: due ? now : data.expires, id });
+
+		if (due) {
+			// desktop notifications are often silent, the game tab plays the helper sound
+			const fired = await Reminders.Send('triggerNow', { id });
+			if (fired) helper.sounds.play('ping');
+		}
+	},
+
+
+	/**
+	 * Sets bells for the focus targets of the own guild that have none, unless the player
+	 * removed them; they use the lead time of the battlegrounds module
+	 *
+	 * @returns {void}
+	 */
+	SyncGbg: () => {
+		if (!Reminders.IsOn('gbg') || typeof Guild_fights === 'undefined' || !Guild_fights.MapData || !Guild_fights.AlertsLoaded) return;
+
+		const now = GameTime.get();
+
+		for (const province of Guild_fights.GetFocusTargets()) {
+			const id = province.id;
+
+			if (!province.lockedUntil || province.lockedUntil - Guild_fights.alertLeadTime <= now) continue;
+			if (Guild_fights.Alerts.some(alert => alert.provId == id) || Guild_fights.AutoAlertSkipped.has(id) || Guild_fights.AutoAlertPending.has(id)) continue;
+
+			Guild_fights.AutoAlertPending.add(id);
+			Guild_fights.SetAlert(id, true);
+		}
+	},
+
+
+	/**
+	 * Sends a request to the alerts API of the extension
+	 *
+	 * @param {string} action create, setData, delete or triggerNow
+	 * @param {Object} payload further fields of the request (id, data)
+	 * @returns {Promise<any>}
+	 */
+	Send: (action, payload) => MainParser.sendExtMessage({ type: 'alerts', playerId: ExtPlayerID, action, ...payload }),
+
+
+	/**
+	 * Stores the settings and brings alerts and push targets in line
+	 *
+	 * @returns {void}
+	 */
+	SaveSettings: () => {
+		localStorage.setItem('RemindersSettings', JSON.stringify(Reminders.Settings));
+
+		Reminders.SendTargets();
+		Reminders.Schedule();
+
+		// bells of the maps follow with the next update of their list
+		if (typeof MapAlerts !== 'undefined') MapAlerts.Refresh();
+	},
+
+
+	/**
+	 * Stores the state of an own kind
+	 *
+	 * @param {string} kind
+	 * @param {?{key: number, expires: number, id: number}} state null forgets the last alert
+	 * @returns {void}
+	 */
+	SaveState: (kind, state) => {
+		if (state) Reminders.State[kind] = state;
+		else delete Reminders.State[kind];
+
+		localStorage.setItem('RemindersState', JSON.stringify(Reminders.State));
+	},
+
+
+	/**
+	 * Reads the push targets from the box, checks them and stores them
+	 *
+	 * @returns {boolean} false when an input is invalid (nothing is stored then)
+	 */
+	SaveTargets: () => {
+		const value = (target) => String($(`[data-target="${target}"]`).val() || '').trim(),
+			targets = {
+				discord: { url: value('discord.url'), mention: value('discord.mention') },
+				ntfy: { url: Reminders.NtfyUrl(value('ntfy.url')) },
+			},
+			// same rules as the background script, which refuses anything else
+			invalid = {
+				'discord.url': targets.discord.url && !/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+(?:\?[\w=&]*)?$/.test(targets.discord.url),
+				'discord.mention': targets.discord.mention && !/^\d{15,22}$/.test(targets.discord.mention),
+				'ntfy.url': value('ntfy.url') && !targets.ntfy.url,
+			},
+			labels = { 'discord.url': i18n('Boxes.Reminders.Push.Discord'), 'discord.mention': i18n('Boxes.Reminders.Push.Mention'), 'ntfy.url': i18n('Boxes.Reminders.Push.Ntfy') },
+			wrong = Object.keys(invalid).filter(target => invalid[target]);
+
+		$('.reminders-target').each(function () {
+			$(this).toggleClass('invalid', !!invalid[$(this).data('target')]);
+		});
+
+		if (wrong.length > 0) {
+			HTML.ShowToastMsg({
+				show: 'force',
+				head: i18n('General.Error'),
+				text: HTML.i18nReplacer(i18n('Boxes.Reminders.Push.Invalid'), { fields: wrong.map(target => labels[target]).join(', ') }),
+				type: 'error',
+				hideAfter: 6000,
+			});
+			return false;
+		}
+
+		Reminders.Targets = targets;
+		localStorage.setItem('RemindersTargets', JSON.stringify(targets));
+		Reminders.SendTargets();
+
+		return true;
+	},
+
+
+	/**
+	 * Push configuration for the background script
+	 *
+	 * @returns {{discord: ?Object, ntfy: ?Object, keys: string[]}}
+	 */
+	PushConfig: () => ({
+		discord: Reminders.Targets.discord.url ? Reminders.Targets.discord : null,
+		ntfy: Reminders.Targets.ntfy.url ? Reminders.Targets.ntfy : null,
+		keys: Reminders.Kinds.filter(kind => Reminders.Settings[kind]?.push),
+	}),
+
+
+	/**
+	 * Hands the push targets of this world and player to the background script, which
+	 * sends the alerts that fire while the game tab is closed as well
+	 *
+	 * @returns {Promise<void>}
+	 */
+	SendTargets: async () => {
+		if (!ExtPlayerID) return;
+		await MainParser.sendExtMessage({ type: 'push', playerId: ExtPlayerID, action: 'setConfig', config: Reminders.PushConfig() });
+	},
+
+
+	/**
+	 * Sends a test message to the targets in the box, even unsaved ones
+	 *
+	 * @returns {Promise<void>}
+	 */
+	Test: async () => {
+		if (!Reminders.SaveTargets()) return;
+
+		const config = Reminders.PushConfig();
+
+		if (!config.discord && !config.ntfy) {
+			HTML.ShowToastMsg({ show: 'force', head: i18n('Boxes.Reminders.Push.Title'), text: i18n('Boxes.Reminders.Push.None'), type: 'info', hideAfter: 5000 });
+			return;
+		}
+
+		$('#reminders-test').prop('disabled', true);
+
+		const result = await MainParser.sendExtMessage({
+			type: 'push',
+			playerId: ExtPlayerID,
+			action: 'test',
+			config,
+			title: i18n('Boxes.Reminders.Push.TestTitle'),
+			body: i18n('Boxes.Reminders.Push.TestBody'),
+		}, 15000) || {};
+
+		$('#reminders-test').prop('disabled', false);
+
+		const names = { discord: 'Discord', ntfy: 'ntfy' },
+			ok = Object.keys(result).filter(target => result[target] === 'ok').map(target => names[target]),
+			failed = Object.keys(result).filter(target => result[target] !== 'ok').map(target => `${names[target]} (${result[target]})`);
+
+		HTML.ShowToastMsg({
+			show: 'force',
+			head: i18n('Boxes.Reminders.Push.Title'),
+			text: [
+				ok.length ? HTML.i18nReplacer(i18n('Boxes.Reminders.Push.TestOk'), { targets: ok.join(', ') }) : '',
+				failed.length || !ok.length ? HTML.i18nReplacer(i18n('Boxes.Reminders.Push.TestFail'), { targets: failed.join(', ') || '?' }) : '',
+			].filter(Boolean).join('<br>'),
+			type: failed.length || !ok.length ? 'error' : 'success',
+			hideAfter: 6000,
+		});
+	},
+
+
+	/**
+	 * Full ntfy URL from the input: a topic goes to ntfy.sh, a URL (own server) stays
+	 *
+	 * @param {string} input
+	 * @returns {string} '' when empty or invalid
+	 */
+	NtfyUrl: (input) => {
+		if (!input) return '';
+
+		const url = /^https:\/\//.test(input) ? input.replace(/\/+$/, '') : `https://ntfy.sh/${input}`;
+		return /^https:\/\/[\w.-]+(?::\d+)?\/[\w-]{1,64}$/.test(url) ? url : '';
+	},
+
+
+	/**
+	 * Input shown for an ntfy URL: the bare topic on ntfy.sh, the URL of an own server
+	 *
+	 * @param {string} url
+	 * @returns {string}
+	 */
+	NtfyTopic: (url) => url.startsWith('https://ntfy.sh/') ? url.slice(16) : url,
+
+
+	/**
+	 * A topic nobody guesses: whoever knows it can read and send messages
+	 *
+	 * @returns {string}
+	 */
+	RandomTopic: () => 'foe-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), byte => (byte % 36).toString(36)).join(''),
+};
+
+
+// the player is known, the alerts and push targets can be set up
+FoEproxy.addHandler('StartupService', 'getData', () => Reminders.init());
+
+// expedition opened, started, finished or switched
+FoEproxy.addHandler('GuildExpeditionService', 'getOverview', () => Reminders.Schedule());
+FoEproxy.addHandler('GuildExpeditionService', 'getState', () => Reminders.Schedule());
+FoEproxy.addHandler('GuildExpeditionService', 'changeDifficulty', () => Reminders.Schedule());
+FoEproxy.addHandler('GuildExpeditionNotificationService', 'GuildExpeditionStateNotification', () => Reminders.Schedule());
+
+// arena attempts: the time of the last refill and the stock
+FoEproxy.addHandler('ResourceService', 'getPlayerAutoRefills', (data) => {
+	const last = data.responseData?.resources?.pvp_arena_attempt;
+	if (last) Reminders.Arena.last = last;
+	Reminders.UpdateArena();
+});
+
+FoEproxy.addFoeHelperHandler('ResourcesUpdated', () => {
+	Reminders.Arena.stockAt = GameTime.get();
+	Reminders.UpdateArena();
+});

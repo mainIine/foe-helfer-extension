@@ -1,8 +1,9 @@
 ## Extension Changelog
 
-##### 4.10.0.0
+##### 5.0.0.0
 **Update**
 
+- New: Reminders – thinks of what is easily forgotten: the GE shortly before it ends if your goal is not reached yet (with your progress, e.g. “52/64”), the PvP arena before your attempts are full and refills go to waste, the harvest in the Quantum Incursion and the settlement (sets the “All ready” bell by itself) and the focus targets of the Guild Battlegrounds. If you like, every reminder also arrives as a push message on your phone – via Discord (with a ping) or the free app ntfy, even while the game is closed
 - New: QI Situation – every open node of the Quantum Incursion at a glance, live with progress and the players involved. The targets of your guild leaders come first, plus bosses and strongholds with their state, the steps from your position and the effects of garrisons & co. One click sends the overview to Discord or copies it as text for the guild chat
 - FP Investments: new tab "Finished levels" – lists the GB levels of the last days you contributed to, with your spot, your contribution, reward and profit. If you were outbid after your last contribution, the row is marked red
 - Event Cockpit: for the task “Make the population enthusiastic” the cockpit shows how much happiness is still missing and names every way to get there – place buildings from the inventory, store buildings for a while or build decorations from the build menu

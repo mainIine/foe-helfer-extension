@@ -72,6 +72,165 @@ alertsDB.version(1).stores({
 	 * @property {boolean} delete
 	 */
 
+	/**
+	 * @typedef PushConfig
+	 * @type {object}
+	 * @property {{url: string, mention: string}|null} discord webhook and the Discord user id to mention
+	 * @property {{url: string}|null} ntfy server and topic, e.g. https://ntfy.sh/my-secret-topic
+	 * @property {string[]} keys kinds of alerts to push, see Push.keyOf
+	 */
+
+	/**
+	 * Push messages to the phone: alerts that fire are also sent to Discord and/or ntfy.
+	 * The reminders module of the game page sets the targets per world and player.
+	 */
+	const Push = (() => {
+		"use strict";
+		const storageKey = 'pushConfig';
+		const keys = ['gex', 'arena', 'guild_raids', 'cultural_outpost', 'gbg', 'other'];
+		const discordPattern = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+(?:\?[\w=&]*)?$/;
+		const ntfyPattern = /^https:\/\/[\w.-]+(?::\d+)?\/[\w-]{1,64}$/;
+
+		/**
+		 * checks and limits a push configuration
+		 * @param {any} config
+		 * @returns {PushConfig|null} null if no target is set
+		 */
+		function getValidConfig(config) {
+			if (config == null) return null;
+			if (typeof config !== 'object') throw 'Push: "config" needs to be an object';
+
+			const discord = config.discord?.url ? config.discord : null,
+				ntfy = config.ntfy?.url ? config.ntfy : null,
+				mention = String(discord?.mention || '');
+
+			if (discord && !discordPattern.test(discord.url)) throw 'Push: invalid Discord webhook';
+			if (mention && !/^\d{15,22}$/.test(mention)) throw 'Push: invalid Discord user id';
+			if (ntfy && !ntfyPattern.test(ntfy.url)) throw 'Push: invalid ntfy topic';
+			if (!discord && !ntfy) return null;
+
+			return {
+				discord: discord ? { url: discord.url, mention } : null,
+				ntfy: ntfy ? { url: ntfy.url } : null,
+				keys: Array.isArray(config.keys) ? keys.filter(k => config.keys.includes(k)) : [],
+			};
+		}
+
+		/**
+		 * @param {string} server origin of the world
+		 * @param {number} playerId
+		 * @returns {string} storage key of the configuration of a player
+		 */
+		const configKey = (server, playerId) => `${server}|${playerId}`;
+
+		/**
+		 * @returns {Promise<Object<string, PushConfig>>} configurations by world and player
+		 */
+		async function getAll() {
+			return (await browser.storage.local.get(storageKey))[storageKey] || {};
+		}
+
+		/**
+		 * stores or removes the configuration of a player
+		 * @param {string} server
+		 * @param {number} playerId
+		 * @param {PushConfig|null} config
+		 */
+		async function setConfig(server, playerId, config) {
+			const all = await getAll();
+
+			if (config) all[configKey(server, playerId)] = config;
+			else delete all[configKey(server, playerId)];
+
+			await browser.storage.local.set({ [storageKey]: all });
+		}
+
+		/**
+		 * The kind of an alert: reminders carry it in their tag, the map and battleground
+		 * alerts in their category, everything else (own alerts, events) is "other"
+		 * @param {FoEAlert} alert
+		 * @returns {string}
+		 */
+		function keyOf(alert) {
+			const {category, tag} = alert.data;
+			if (category === 'reminders') return tag;
+			return keys.includes(category) ? category : 'other';
+		}
+
+		/**
+		 * sends a message to all targets of a configuration
+		 * @param {PushConfig} config
+		 * @param {string} title
+		 * @param {string} body
+		 * @param {string} server origin of the world, opened by a tap on the ntfy message
+		 * @returns {Promise<{discord?: string, ntfy?: string}>} "ok" or the error per target
+		 */
+		async function send(config, title, body, server) {
+			const world = trimPrefix(server, 'https://').split('.')[0],
+				jobs = {};
+
+			if (config.discord) {
+				const mention = config.discord.mention;
+
+				jobs.discord = fetch(config.discord.url, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						username: 'FoE Helper',
+						avatar_url: 'https://foe-helper.com/theme/img/favicon/apple-touch-icon.png',
+						content: `${mention ? `<@${mention}> ` : ''}**${title}** (${world})\n${body}`.slice(0, 2000),
+						allowed_mentions: { users: mention ? [mention] : [] },
+					}),
+				});
+			}
+
+			if (config.ntfy) {
+				const url = new URL(config.ntfy.url);
+
+				// JSON to the root keeps umlauts and emoji out of the headers and needs no preflight
+				jobs.ntfy = fetch(url.origin + '/', {
+					method: 'POST',
+					body: JSON.stringify({
+						topic: url.pathname.slice(1),
+						title: `${title} (${world})`,
+						message: body || title,
+						tags: ['hourglass_flowing_sand'],
+						click: server + '/game/index',
+					}),
+				});
+			}
+
+			const names = Object.keys(jobs),
+				results = await Promise.allSettled(Object.values(jobs));
+
+			return Object.fromEntries(names.map((name, i) => {
+				const r = results[i];
+				if (r.status === 'rejected') return [name, String(r.reason?.message || r.reason)];
+				return [name, r.value.ok ? 'ok' : `HTTP ${r.value.status}`];
+			}));
+		}
+
+		/**
+		 * pushes a fired alert if its player wants this kind on the phone
+		 * @param {FoEAlert} alert
+		 */
+		async function pushAlert(alert) {
+			const config = (await getAll())[configKey(alert.server, alert.playerId)];
+			if (!config || !config.keys.includes(keyOf(alert))) return;
+
+			const result = await send(config, alert.data.title, alert.data.body, alert.server);
+			if (Object.values(result).some(r => r !== 'ok')) console.warn('push failed', result);
+		}
+
+		return {
+			getValidConfig,
+			setConfig,
+			send,
+			alert: pushAlert,
+		};
+	})();
+
+
 	const Alerts = (() => {
 		"use strict";
 		const db = alertsDB;
@@ -297,7 +456,7 @@ alertsDB.version(1).stores({
 		 * shows the notification of an alert exactly once, no matter whether the
 		 * browser alarm or a precise page side timer got there first
 		 * @param {!number} alertId the id of the alert to fire
-		 * @returns {Promise<boolean>} true if this call fired the notification
+		 * @returns {Promise<FoEAlert|null>} the alert if this call fired the notification
 		 */
 		async function fireAlert(alertId) {
 			const alertData = await db.transaction('rw', db.alerts, async () => {
@@ -308,10 +467,10 @@ alertsDB.version(1).stores({
 				await db.alerts.put(alertData);
 				return alertData;
 			});
-			if (alertData == null) return false;
+			if (alertData == null) return null;
 
 			triggerAlert(alertData);
-			return true;
+			return alertData;
 		}
 
 		/**
@@ -320,10 +479,12 @@ alertsDB.version(1).stores({
 		 * @returns {Promise<boolean>} true if this call fired the notification
 		 */
 		async function fireAlertNow(alertId) {
-			const fired = await fireAlert(alertId);
+			const alert = await fireAlert(alertId);
 			// the alarm would only produce a duplicate now
 			await browser.alarms.clear(prefix + alertId);
-			return fired;
+			// the game tab waits for the answer to play its sound, the push runs on
+			if (alert) Push.alert(alert).catch(err => console.warn('push failed', err));
+			return alert != null;
 		}
 
 		// Alarm triggered => show Notification
@@ -333,7 +494,9 @@ alertsDB.version(1).stores({
 			const alertId = Number.parseInt(alarm.name.substring(prefix.length));
 			if (!Number.isInteger(alertId) || alertId > Number.MAX_SAFE_INTEGER || alertId < 0) return;
 
-			await fireAlert(alertId);
+			const alert = await fireAlert(alertId);
+			// awaited so the service worker stays awake until the message is out
+			if (alert) await Push.alert(alert).catch(err => console.warn('push failed', err));
 		});
 
 
@@ -663,7 +826,36 @@ alertsDB.version(1).stores({
 
 				} // end of limited alerts-API
 
+				return APIerror(`unknown alerts action: ${request.action}`);
 			} // end of alerts-API
+
+			case 'push': { // type
+				// targets per world and player, like the limited alerts-API
+				if (!Number.isInteger(request.playerId)) return APIerror('malformed request: expected "playerId": integer');
+
+				// @ts-ignore
+				const server = sender.origin;
+				let config = null;
+				try {
+					config = Push.getValidConfig(request.config);
+				} catch (e) {
+					return APIerror(e);
+				}
+
+				switch (request.action) {
+					case 'setConfig': { // action
+						await Push.setConfig(server, request.playerId, config);
+						return APIsuccess(true);
+					}
+
+					case 'test': { // action
+						if (!config) return APIerror('no push target set');
+						const result = await Push.send(config, request.title || 'FoE Helper', request.body || '', server);
+						return APIsuccess(result);
+					}
+				}
+				return APIerror('malformed request: unknown "action"');
+			}
 
 			case 'message': { // type
 				let t = request.time;

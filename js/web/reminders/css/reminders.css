@@ -1,0 +1,126 @@
+/*
+ * **************************************************************************************
+ * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * You may use, distribute and modify this code under the
+ * terms of the AGPL license.
+ *
+ * See file LICENSE.md or go to
+ * https://github.com/mainIine/foe-helfer-extension/blob/master/LICENSE.md
+ * for full license details.
+ *
+ * **************************************************************************************
+ */
+
+#Reminders {
+	top: 8%;
+	left: 30%;
+	width: 560px;
+	height: 640px;
+}
+
+#RemindersBody {
+	overflow: hidden auto;
+}
+
+/* reminders */
+#Reminders .reminders-table td {
+	vertical-align: middle;
+}
+
+#Reminders .reminders-table td:first-child,
+#Reminders .reminders-table td:last-child {
+	width: 1%;
+	padding: 4px 8px;
+}
+
+#Reminders .reminders-table tr.off td:nth-child(2) strong,
+#Reminders .reminders-table tr.off .reminders-state {
+	opacity: .5;
+}
+
+#Reminders .reminders-table small {
+	color: var(--text-medium);
+	line-height: 1.8;
+}
+
+#Reminders .reminders-state {
+	width: 34%;
+	font-size: 11px;
+}
+
+#Reminders .reminders-next {
+	color: var(--sunflower);
+	white-space: nowrap;
+}
+
+#Reminders .reminders-next::before {
+	content: '\1F514\FE0E';
+	margin-right: 3px;
+}
+
+#Reminders .reminders-number {
+	width: 46px;
+	padding: 0 2px;
+	text-align: right;
+	background-color: var(--text-darker);
+	color: var(--beige);
+	border: 1px solid var(--border-table-bottom);
+}
+
+#Reminders select.reminders-number {
+	width: auto;
+	text-align: left;
+}
+
+/* push targets */
+#Reminders .reminders-push-targets {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	align-items: center;
+	gap: 5px 10px;
+	padding: 8px 10px 10px;
+	border-top: 1px solid var(--border-table-bottom);
+}
+
+#Reminders .reminders-push-targets h2,
+#Reminders .reminders-push-targets .reminders-hint {
+	grid-column: 1 / -1;
+	margin: 0;
+}
+
+#Reminders .reminders-push-targets h2 {
+	font-size: 13px;
+	color: var(--sunflower);
+}
+
+#Reminders .reminders-hint {
+	font-size: 11px;
+	color: var(--text-medium);
+}
+
+#Reminders .reminders-push-targets label {
+	cursor: help;
+	border-bottom: 1px dotted var(--text-medium);
+	justify-self: start;
+}
+
+#Reminders .reminders-push-targets input {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+#Reminders .reminders-push-targets input.invalid {
+	border-color: var(--danger-red);
+	box-shadow: 0 0 3px var(--danger-red);
+}
+
+#Reminders .reminders-ntfy {
+	display: flex;
+	gap: 5px;
+}
+
+#Reminders .reminders-ntfy button {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
