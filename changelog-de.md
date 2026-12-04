@@ -12,6 +12,7 @@
 - Event-Cockpit: Aufgaben mit Minuten-Produktionen (z. B. „13-mal eine 15-Minuten-Produktion fertigstellen“) bekommen jetzt ebenfalls einen Tipp
 - LG-Spürhund: Ein Stufenbereich mit beiden Feldern (z. B. 80 bis 100) lässt die Liste nicht mehr leer
 - Statistiken: Ein eigener Zeitraum, der bis heute reicht, zeigt wieder Daten statt eines leeren Diagramms
+- Markierungspfeile (Gebäudesuche, LG-Güterplaner, Sektoren der Gildengefechte) funktionieren mit dem neuen Spiel-Client wieder – kein „in diesem Browser nicht unterstützt“ mehr in Chrome und Edge
 
 ---
 
