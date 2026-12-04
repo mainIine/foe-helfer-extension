@@ -377,11 +377,13 @@ alertsDB.version(1).stores({
 				if (!alert || alert.triggered) return;
 
 				config ??= (await getAll())[configKey(alert.server, alert.playerId)];
-				if (isScheduled(alert, config)) return;
 
 				const lead = alert.data.expires - Date.now(),
 					wanted = !!config?.ntfy?.url.startsWith(ntfyScheduler) && config.keys.includes(keyOf(alert)) && !alert.delete,
 					inWindow = lead >= ntfyMinLead && lead <= ntfyWindow;
+
+				// a held message stays only while its kind is still pushed (the push box may have been unticked)
+				if (wanted && isScheduled(alert, config)) return;
 
 				// a new message with the same sequence id does not reliably replace a scheduled one,
 				// so every change cancels the old message and schedules a new one
