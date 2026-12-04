@@ -121,7 +121,7 @@ alertsDB.version(1).stores({
 		const sweepAlarm = 'foe-push-sweep';
 		const discordPattern = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+(?:\?[\w=&]*)?$/;
 		const ntfyPattern = /^https:\/\/[\w.-]+(?::\d+)?\/[\w-]{1,64}$/;
-		// helper logo: Discord avatar and ntfy notification icon (the ntfy apps load PNG/JPEG only)
+		// helper logo: Discord avatar and the picture of ntfy messages (the ntfy apps load PNG/JPEG only)
 		const helperLogo = 'https://foe-helper.com/theme/img/favicon/apple-touch-icon.png';
 		// phone page and Web Push of foe-helper.com: the server keeps the schedule (31 days ahead at most)
 		const phoneApi = 'https://api.foe-rechner.de/Push/';
@@ -225,8 +225,10 @@ alertsDB.version(1).stores({
 					topic: url.pathname.slice(1),
 					title: `${title} (${worldOf(server)})`,
 					message: body || title,
-					tags: ['hourglass_flowing_sand'],
+					// Android shows the icon, the iPhone app only an image attachment (as thumbnail)
 					icon: helperLogo,
+					attach: helperLogo,
+					filename: 'foe-helper.png',
 					click: server + '/game/index',
 					...extra,
 				}),
