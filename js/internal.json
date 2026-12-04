@@ -36,6 +36,7 @@
 		"parts": ["copybox", "powerleveling", "settings"]
 	},
 	"alerts",
+	"reminders",
 	{
 		"name": "guild_fights",
 		"parts": ["province_map", "ranking"]

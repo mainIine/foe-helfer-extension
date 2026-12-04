@@ -30,6 +30,7 @@ let _menu = {
 
 	Items: [
 		//'calculator',
+		'reminders',
 		'gbGoods',
 		'yearReview',
 		'eventCockpit',
@@ -378,6 +379,7 @@ let _menu = {
 		{ id: 'citySearch', title: i18n('Menu.CitySearch.Title'), description: i18n('Menu.CitySearch.Desc') },
 		{ id: 'gbBonuses', title: i18n('Menu.GBBonuses.Title'), description: i18n('Menu.GBBonuses.Desc') },
 		{ id: 'gbGoods', title: i18n('Menu.GBGoods.Title'), description: i18n('Menu.GBGoods.Desc') },
+		{ id: 'reminders', title: i18n('Menu.Reminders.Title'), description: i18n('Menu.Reminders.Desc') },
 		{ id: 'stats', title: i18n('Menu.Stats.Title'), description: i18n('Menu.Stats.Desc') },
 		{ id: 'settings', title: i18n('Menu.Settings.Title'), description: i18n('Menu.Settings.Desc') },
 		{ id: 'notice', title: i18n('Menu.Notice.Title'), description: i18n('Menu.Notice.Desc') },
@@ -860,6 +862,22 @@ let _menu = {
 
 		return btn.append(btn_sp);
 	},
+
+	/**
+	 * Reminders (expedition, arena, harvests, focus targets) with push to the phone
+	 *
+	 * @returns {jQuery} Menu button
+	 */
+	reminders_Btn: () => {
+		let btn = _menu.MakeButton('reminders');
+
+		let btn_sp = $('<span />').on('click', function () {
+			Reminders.Show();
+		});
+
+		return btn.append(btn_sp);
+	},
+
 
 	/**
 	 * Shows the box for managing all alerts

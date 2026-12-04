@@ -1,8 +1,9 @@
 ## Extension Changelog
 
-##### 4.9.6.0
+##### 5.0.0.0
 **Update**
 
+- Neu: Erinnerungen – denkt an das, was man gern vergisst: die GEX kurz vor Ende, wenn dein Ziel noch nicht geschafft ist (mit Stand, z. B. „52/64“), die PvP-Arena, bevor die Versuche voll sind und Nachschub verfällt, die Ernte in Quanten-Invasion und Siedlung (setzt die Glocke „Alles fertig“ von selbst) und die Fokus-Ziele der Gildengefechte. Auf Wunsch kommt jede Erinnerung auch als Push aufs Handy – über Discord (mit Ping) oder die kostenlose App ntfy, auch wenn das Spiel geschlossen ist
 - Investitionen: neuer Reiter „Abgeschlossene Stufen“ – listet die LG-Stufen der letzten Tage, in die du eingezahlt hast, mit deinem Platz, deiner Einzahlung, Belohnung und Gewinn. Wurdest du nach deiner letzten Einzahlung überboten, ist die Zeile rot markiert
 - Event-Cockpit: Zur Aufgabe „Die Bevölkerung begeistert machen“ zeigt das Cockpit, wie viel Zufriedenheit noch fehlt, und nennt alle Wege dorthin – Gebäude aus dem Inventar aufstellen, Gebäude vorübergehend einlagern oder Dekorationen aus dem Baumenü bauen
 

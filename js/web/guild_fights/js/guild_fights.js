@@ -920,6 +920,9 @@ let Guild_fights = {
 	UpdateFocus: () => {
 		clearTimeout(Guild_fights.FocusTimer);
 
+		// new or moved focus targets get their bells when the reminders ask for it
+		Reminders.SyncGbg();
+
 		Guild_fights.UpdateMenuCounter();
 		Guild_fights.UpdateFocusPanel();
 
@@ -3053,6 +3056,8 @@ let Guild_fights = {
 	 * time and alerts the player removed by hand are left alone.
 	 */
 	AutoSetAlerts: () => {
+		Reminders.SyncGbg();
+
 		if (!Guild_fights.autoAlert || !Guild_fights.AlertsLoaded || !Guild_fights.MapData) return;
 
 		for (const provId of Guild_fights.ListedProvinces) {

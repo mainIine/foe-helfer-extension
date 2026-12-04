@@ -748,6 +748,10 @@ p {
 	background-image: url('../../js/web/gbgoods/images/gbgoods.png');
 }
 
+[id$=reminders-Btn] > span {
+	background-image: url('../../js/web/reminders/images/reminders.png');
+}
+
 [id$=productions-Btn] > span {
 	background-image: url('../images/menu/productions.png');
 }
