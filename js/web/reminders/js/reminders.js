@@ -260,8 +260,9 @@ let Reminders = {
 	 * @returns {string} markup
 	 */
 	GetState: (kind) => {
-		const time = (serverTime) => moment.unix(serverTime).calendar(),
-			bell = (expires) => `<span class="reminders-next">${moment(expires).calendar()}</span>`,
+		const time = (serverTime) => moment.unix(Reminders.Minute(serverTime)).calendar(),
+			// alarms run against the local clock, a few seconds off the server time (8:00 would show as 7:59)
+			bell = (expires) => `<span class="reminders-next">${moment.unix(Reminders.Minute(expires / 1000)).calendar()}</span>`,
 			now = Date.now(),
 			next = (filter) => Reminders.Stored.filter(alert => alert.data.expires > now && filter(alert.data)).map(alert => alert.data.expires).sort((a, b) => a - b)[0];
 
@@ -312,6 +313,16 @@ let Reminders = {
 			}
 		}
 	},
+
+
+	/**
+	 * Time rounded to the nearest minute, so that all times shown agree (the arena is full at odd
+	 * seconds, alarms run a few seconds off the server time) and a reminder 30 minutes ahead reads so
+	 *
+	 * @param {number} seconds
+	 * @returns {number}
+	 */
+	Minute: (seconds) => Math.round(seconds / 60) * 60,
 
 
 	/**
@@ -389,7 +400,7 @@ let Reminders = {
 			return {
 				end,
 				title: i18n('Boxes.Reminders.Gex.Title'),
-				body: from => HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.Body'), { time: moment.unix(end).from(moment.unix(from)), end: moment.unix(end).calendar(moment.unix(from)), solved, goal }),
+				body: from => HTML.i18nReplacer(i18n('Boxes.Reminders.Gex.Body'), { time: moment.unix(end).from(moment.unix(from)), end: moment.unix(Reminders.Minute(end)).calendar(moment.unix(from)), solved, goal }),
 			};
 		},
 
@@ -400,7 +411,7 @@ let Reminders = {
 			return {
 				end,
 				title: i18n('Boxes.Reminders.Arena.Title'),
-				body: from => HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.Body'), { time: moment.unix(end).from(moment.unix(from)), end: moment.unix(end).calendar(moment.unix(from)) }),
+				body: from => HTML.i18nReplacer(i18n('Boxes.Reminders.Arena.Body'), { time: moment.unix(end).from(moment.unix(from)), end: moment.unix(Reminders.Minute(end)).calendar(moment.unix(from)) }),
 			};
 		},
 	},
