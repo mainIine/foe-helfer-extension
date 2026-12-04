@@ -188,6 +188,7 @@ let HTML = {
 		// docs-pages:start
 		'Alerts': 'module/alerts',
 		'AlertsManage': 'module/alerts',
+		'AllyLevelUp': 'module/allies',
 		'AllyList': 'module/allies',
 		'BackgroundInfo': 'module/infobox',
 		'BoostList': 'module/productions',
@@ -229,6 +230,7 @@ let HTML = {
 		'ReconstructionList': 'module/reconstruction',
 		'ReconstructionMap': 'module/reconstruction',
 		'RecurringQuestsBox': 'module/recurring-quests',
+		'Reminders': 'module/reminders',
 		'SettingsBox': 'settings',
 		'UnitOverview': 'module/armies',
 		'WebRequest': 'module/web-requests',
@@ -272,6 +274,7 @@ let HTML = {
 		'notices-modal': 'module/notes',
 		'notices-modal-players': 'module/notes',
 		'outpostConsumables': 'module/settlements',
+		'qiSituation': 'module/qi-situation',
 		'shopAssist': 'module/shop-assistant',
 		'stats': 'module/statistics',
 		'technologies': 'module/technologies',

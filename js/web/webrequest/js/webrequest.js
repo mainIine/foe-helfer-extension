@@ -151,7 +151,7 @@ let WebRequest = {
 				<textarea id="webrequest-body" class="webrequest-post-only" rows="9" spellcheck="false">${data && data.body !== undefined ? data.body : WebRequest.DefaultBodies[format]}</textarea>
 
 				<div class="w-full webrequest-hint">
-					${i18n('Boxes.WebRequest.Placeholders')}: #name, #battletype, #time, #attrition, #guild, #vp, #neighbors, #player, #world<br/>
+					${i18n('Boxes.WebRequest.Placeholders')}: #name, #battletype, #time, #attrition, #guild, #vp, #neighbors, #progress, #player, #world<br/>
 					${i18n('Boxes.WebRequest.FireAndForget')}
 				</div>
 
@@ -290,6 +290,7 @@ let WebRequest = {
 		'#guild': 'Test Guild',
 		'#vp': '96 (+4)',
 		'#neighbors': 'Guild A, Guild B',
+		'#progress': 'Guild A 120/200, Guild B 40/200',
 		'#player': ExtPlayerName ?? 'Player',
 		'#world': ExtWorld ?? 'world'
 	}),

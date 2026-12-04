@@ -222,11 +222,13 @@ Object.assign(Parts, {
 	 * Builds the copy string for the currently shown GB from the current copy settings.
 	 * Only the reward places of the shown level-up count: Parts.CopyPlaces keeps the
 	 * ticks of places 6 and 7 from a gold level, a copper level has no such places.
+	 * Reserved places are never offered, whatever the copy mode.
 	 *
 	 * @returns {string} The formatted copy string
 	 */
 	GetCopyString: () => {
-		return Parts.GetCopyStringEx(Parts.CopyPlaces.slice(0, Parts.PlaceCount), Parts.Maezens, Parts.Level, Parts.RemainingOwnPart, Parts.CopyModeAll, Parts.CopyModeAuto, Parts.CopyModeAutoUnsafe, Parts.DangerPlaces, Parts.LeveltLG);
+		const Places = Parts.CopyPlaces.slice(0, Parts.PlaceCount).map((Copy, i) => Copy && !Parts.ReservedPlaces.includes(i));
+		return Parts.GetCopyStringEx(Places, Parts.Maezens, Parts.Level, Parts.RemainingOwnPart, Parts.CopyModeAll, Parts.CopyModeAuto, Parts.CopyModeAutoUnsafe, Parts.DangerPlaces, Parts.LeveltLG);
 	},
 
 

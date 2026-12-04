@@ -147,6 +147,9 @@ let Parts = {
 	ArcPercentsForeign: false, // ArcPercents belong to a foreign GB and follow the cost calculator's rate
 	ArcPercentsForeignRate: null, // saved cost calculator rate the foreign ArcPercents were loaded from
 	Exts: [0, 0, 0, 0, 0],
+	Reservations: [], // places promised in the chat but not paid yet (own GB, current level): {fp, known: player ids that had paid then}
+	ReservedPlaces: [], // indices of the places the reservations take, left out of the copy string
+	ReservationTolerance: 0.05, // a new contribution this close to a reserved amount counts as its payment
 
 	//Settings Copybox
 	CopyOwnPlayerName: null,
@@ -273,7 +276,16 @@ let Parts = {
 				});
 			}
 
-			// eine neuer globaler Arche-Satz wird gewählt
+			// reserve a free place / release a reservation
+			$('#OwnPartBox').on('click', '.reserve-place', function () {
+				Parts.ReservePlace(parseInt($(this).data('fp')));
+			});
+
+			$('#OwnPartBox').on('click', '.release-place', function () {
+				Parts.ReleaseReservation(parseInt($(this).data('reservation')));
+			});
+
+			// a new global arc rate is chosen
 			$('#OwnPartBox').on('click', '.btn-set-arc', function () {
 				let ArkBonus = parseFloat($(this).data('value'));
 				if (ArkBonus !== ArkBonus) ArkBonus = 0; //NaN => 0
@@ -644,6 +656,9 @@ let Parts = {
 			Parts.CopyIncludeLevelString = false;
 		}
 
+		// reservations only exist for the running level-up of an own GB
+		Parts.Reservations = (PlayerID === ExtPlayerID && !Parts.IsNextLevel && !Parts.CurrentGB.IsPreviousLevel ? Parts.LoadReservations() : []);
+
 		Parts.FirstCycle = false;
 		Parts.LastPlayerID = PlayerID;
 		Parts.LastEntityID = EntityID;
@@ -774,6 +789,10 @@ let Parts = {
 			if (Parts.Exts[i] > 0) {
 				Parts.Maezens[Parts.Maezens.length] = Parts.Exts[i];
 			}
+		}
+
+		for (const Reservation of Parts.Reservations) {
+			Parts.Maezens[Parts.Maezens.length] = Reservation.fp;
 		}
 
 		Parts.Maezens.sort(function (a, b) { return b - a });
@@ -974,6 +993,17 @@ let Parts = {
 			return ret;
 		}
 
+		// rows that show a reservation (same amount, each reservation once)
+		const ReservedRows = {},
+			OpenReservations = Parts.Reservations.map((r, k) => k);
+		for (let i = 0; i < Parts.PlaceCount; i++) {
+			if (Parts.PlaceAvailables[i]) continue;
+
+			const k = OpenReservations.findIndex(r => Parts.Reservations[r].fp === Parts.Maezens[i]);
+			if (k >= 0) ReservedRows[i] = OpenReservations.splice(k, 1)[0];
+		}
+		Parts.ReservedPlaces = Object.keys(ReservedRows).map(Number);
+
 		for (let i = 0; i < Parts.PlaceCount; i++) {
 			EigenCounter += Eigens[i];
 
@@ -1001,8 +1031,16 @@ let Parts = {
 
 			// other players contributions
 
-			h.push('<tr>');
-			h.push('<td><b>' + (i+1) + '</b></td>');
+			h.push('<tr' + (ReservedRows[i] !== undefined ? ' class="reserved"' : '') + '>');
+			if (ReservedRows[i] !== undefined) {
+				h.push(`<td><b>${i + 1}</b> <span class="release-place clickable" data-reservation="${ReservedRows[i]}" title="${HTML.i18nTooltip(i18n('Boxes.OwnpartCalculator.ReleaseTT'))}"></span></td>`);
+			}
+			else if (PlayerID === ExtPlayerID && !Parts.IsNextLevel && !Parts.CurrentGB.IsPreviousLevel && Parts.PlaceAvailables[i] && Parts.Maezens[i] > 0 && !Parts.LeveltLG[i]) {
+				h.push(`<td><b>${i + 1}</b> <span class="reserve-place clickable" data-fp="${Parts.Maezens[i]}" title="${HTML.i18nTooltip(i18n('Boxes.OwnpartCalculator.ReserveTT'))}"></span></td>`);
+			}
+			else {
+				h.push('<td><b>' + (i+1) + '</b></td>');
+			}
 
 			if (Parts.PlaceAvailables[i]) {
 				let copyvalue = Parts.Maezens[i];
@@ -1039,6 +1077,8 @@ let Parts = {
 						MaezenDiffString = ' <small class="error">(' + HTML.Format(MaezenDiff) + ')</small>';
 					}
 				}
+
+				if (ReservedRows[i] !== undefined) MaezenDiffString = `<small class="reserved-label">${i18n('Boxes.OwnpartCalculator.Reserved')}</small>`;
 
 				h.push('<td class="text-center paidFP"><b>' + MaezenString + MaezenDiffString + '</b></td>');
 			}
@@ -1167,6 +1207,96 @@ let Parts = {
 			$('.OwnPartBoxBackgroundBody').fadeToggle();
 			$('#OwnPartBox').toggleClass('gbSettingsOpen');
 		});
+	},
+
+
+	/**
+	 * Storage key of the reservations of the shown GB (per building, one level-up at a time).
+	 *
+	 * @returns {string}
+	 */
+	ReservationKey: () => 'OwnPartReservations_' + Parts.CurrentGB.Entity['id'],
+
+
+	/**
+	 * Reservations of the running level-up of the shown own GB. Reservations of an older
+	 * level are dropped, and a reservation is released by itself once a player that had not
+	 * paid yet contributes about the reserved amount.
+	 *
+	 * @returns {{fp: number, known: number[]}[]}
+	 */
+	LoadReservations: () => {
+		let Saved = null;
+		try {
+			Saved = JSON.parse(localStorage.getItem(Parts.ReservationKey()));
+		}
+		catch (e) { /* broken entry: no reservations */ }
+
+		if (!Saved || Saved.level !== Parts.Level || !Array.isArray(Saved.places)) {
+			if (Saved) localStorage.removeItem(Parts.ReservationKey());
+			return [];
+		}
+
+		const Owner = Parts.CurrentGB.Entity['player_id'],
+			Payments = (Parts.CurrentGB.Rankings || []).filter(r => r.player?.player_id && r.player.player_id !== Owner && r.forge_points > 0),
+			Used = new Set(),
+			Places = Saved.places.filter(Reservation => {
+				const Limit = Math.max(1, Math.ceil(Reservation.fp * Parts.ReservationTolerance)),
+					Payment = Payments
+						.filter(r => !Used.has(r.player.player_id) && !Reservation.known.includes(r.player.player_id) && Math.abs(r.forge_points - Reservation.fp) <= Limit)
+						.sort((a, b) => Math.abs(a.forge_points - Reservation.fp) - Math.abs(b.forge_points - Reservation.fp))[0];
+
+				if (!Payment) return true;
+
+				Used.add(Payment.player.player_id);
+				return false;
+			});
+
+		if (Places.length !== Saved.places.length) Parts.SaveReservations(Places);
+
+		return Places;
+	},
+
+
+	/**
+	 * Saves the reservations of the shown GB, an empty list removes the entry.
+	 *
+	 * @param {{fp: number, known: number[]}[]} Places
+	 */
+	SaveReservations: (Places) => {
+		if (!Places.length) {
+			localStorage.removeItem(Parts.ReservationKey());
+			return;
+		}
+
+		localStorage.setItem(Parts.ReservationKey(), JSON.stringify({ level: Parts.Level, places: Places }));
+	},
+
+
+	/**
+	 * Marks a free place as promised: it counts as paid with the FP it needs and drops out of
+	 * the copy text until the payment arrives.
+	 *
+	 * @param {number} fp FP the place needs
+	 */
+	ReservePlace: (fp) => {
+		if (!(fp > 0)) return;
+
+		const Known = (Parts.CurrentGB.Rankings || []).map(r => r.player?.player_id).filter(Boolean);
+
+		Parts.SaveReservations([...Parts.Reservations, { fp, known: Known }]);
+		Parts.CalcBody(Parts.Level);
+	},
+
+
+	/**
+	 * Removes a reservation, the place is free again.
+	 *
+	 * @param {number} index position in Parts.Reservations
+	 */
+	ReleaseReservation: (index) => {
+		Parts.SaveReservations(Parts.Reservations.filter((r, k) => k !== index));
+		Parts.CalcBody(Parts.Level);
 	},
 
 
