@@ -101,6 +101,8 @@ alertsDB.version(1).stores({
 		"use strict";
 		const storageKey = 'pushConfig';
 		const keys = ['gex', 'arena', 'guild_raids', 'cultural_outpost', 'gbg', 'other'];
+		// only ntfy.sh is known to cancel scheduled messages (server 2.16+); own servers get the message when it fires
+		const ntfyScheduler = 'https://ntfy.sh/';
 		// ntfy.sh keeps scheduled messages up to 3 days and delivers no earlier than 10 s ahead
 		const ntfyWindow = (3 * 24 * 60 - 10) * 60 * 1000;
 		const ntfyMinLead = 15 * 1000;
@@ -343,7 +345,7 @@ alertsDB.version(1).stores({
 				if (isScheduled(alert, config)) return;
 
 				const lead = alert.data.expires - Date.now(),
-					wanted = !!config?.ntfy && config.keys.includes(keyOf(alert)) && !alert.delete,
+					wanted = !!config?.ntfy?.url.startsWith(ntfyScheduler) && config.keys.includes(keyOf(alert)) && !alert.delete,
 					inWindow = lead >= ntfyMinLead && lead <= ntfyWindow;
 
 				// a new message with the same sequence id does not reliably replace a scheduled one,
