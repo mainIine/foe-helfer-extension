@@ -6,7 +6,12 @@
 	{
 		"id": "2026-12-reminders",
 		"version": "5.0.0.0",
-		"date": "2026-12-04"
+		"date": "2026-12-04",
+		"link": {
+			"de": "https://docs.foe-helper.com/de/module/reminders/",
+			"en": "https://docs.foe-helper.com/en/module/reminders/",
+			"fr": "https://docs.foe-helper.com/fr/module/reminders/"
+		}
 	},
 	{
 		"id": "2026-11-gb-goods-planner",
