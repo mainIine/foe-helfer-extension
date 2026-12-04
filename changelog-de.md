@@ -1,8 +1,9 @@
 ## Extension Changelog
 
-##### 4.9.6.0
+##### 4.10.0.0
 **Update**
 
+- Neu: QI-Lagebild – alle offenen Knoten der Quanten-Invasion auf einen Blick, live mit Fortschritt und beteiligten Spielern. Ziele der Gildenleitung stehen oben, dazu Bosse und Festungen mit ihrem Stand, Schritte ab deiner Position und die Wirkung von Garnisonen & Co. Mit einem Klick geht die Übersicht an Discord oder als Text in den Gildenchat
 - Investitionen: neuer Reiter „Abgeschlossene Stufen“ – listet die LG-Stufen der letzten Tage, in die du eingezahlt hast, mit deinem Platz, deiner Einzahlung, Belohnung und Gewinn. Wurdest du nach deiner letzten Einzahlung überboten, ist die Zeile rot markiert
 - Event-Cockpit: Zur Aufgabe „Die Bevölkerung begeistert machen“ zeigt das Cockpit, wie viel Zufriedenheit noch fehlt, und nennt alle Wege dorthin – Gebäude aus dem Inventar aufstellen, Gebäude vorübergehend einlagern oder Dekorationen aus dem Baumenü bauen
 
