@@ -272,6 +272,8 @@ let Guild_fights = {
 	FocusPanelDismissed: false,
 	// rows and status cells of the focus panel as rendered last, only changes touch the DOM
 	FocusPanelRows: '',
+	/** Sector and time of the last click into the focus panel, to tell a double click */
+	FocusLastClick: null,
 	FocusPanelStatus: {},
 	// the one countdown ticker of the focus panel, runs only while a countdown is due
 	FocusTicker: null,
@@ -1043,11 +1045,21 @@ let Guild_fights = {
 			e.stopPropagation();
 			Guild_fights.DeleteAlert($(this).data('id'));
 		}).on('click', 'tr.game-cursor', function () {
-			BuildingMarker.toggleProvince($(this).data('id'));
-		}).on('dblclick', 'tr.game-cursor', function (e) {
-			// two clicks toggled the arrow on and off again, the sector opens in the game
-			if ($(e.target).closest('button, .btn').length === 0)
-				BuildingMarker.openProvince($(this).data('id'));
+			const id = $(this).data('id'),
+				now = Date.now(),
+				last = Guild_fights.FocusLastClick;
+
+			BuildingMarker.toggleProvince(id);
+
+			// the arrow re-renders the rows, so the browser fires no dblclick: a second
+			// click on the same sector right after the first opens it in the game
+			if (last?.id === id && now - last.at < 400) {
+				Guild_fights.FocusLastClick = null;
+				BuildingMarker.openProvince(id);
+			}
+			else {
+				Guild_fights.FocusLastClick = { id, at: now };
+			}
 		}).on('remove', () => {
 			// closed by the player while on the map: no return before the next visit
 			Guild_fights.FocusPanelDismissed = ActiveMap === 'gg';
