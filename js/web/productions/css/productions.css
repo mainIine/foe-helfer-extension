@@ -555,7 +555,7 @@
 	width: 120px;
 	font-size: 1rem;
 }
-#RatingsResults {
+#ProductionsRatingBody .rating-tab {
 	position: sticky;
 	top: 3px;
 	float: right;
@@ -564,6 +564,152 @@
 	line-height: 20px;
 	margin-bottom: -24px;
 	z-index: 201;
+}
+
+/* ------------------------------ great building levels ------------------------------ */
+
+/* traffic light scale of the efficiency heatmap: red = below, yellow = at, green = above the city average.
+   The reds are darker than the greens, so the steps also differ in brightness */
+#ProductionsRatingBody, .gbl-tt {
+	--rating-step-below-3: #c9302c;
+	--rating-step-below-2: #e5562f;
+	--rating-step-below-1: #f58634;
+	--rating-step-even: var(--sunflower);
+	--rating-step-above-1: #c9cf52;
+	--rating-step-above-2: var(--success);
+	--rating-step-above-3: #4fae4f;
+}
+#ProductionsRatingBody [data-step] { --rating-step-fill: var(--rating-step-even); }
+#ProductionsRatingBody [data-step="-3"] { --rating-step-fill: var(--rating-step-below-3); }
+#ProductionsRatingBody [data-step="-2"] { --rating-step-fill: var(--rating-step-below-2); }
+#ProductionsRatingBody [data-step="-1"] { --rating-step-fill: var(--rating-step-below-1); }
+#ProductionsRatingBody [data-step="1"] { --rating-step-fill: var(--rating-step-above-1); }
+#ProductionsRatingBody [data-step="2"] { --rating-step-fill: var(--rating-step-above-2); }
+#ProductionsRatingBody [data-step="3"] { --rating-step-fill: var(--rating-step-above-3); }
+
+#ProductionsRatingBody .gb-levels .gbl-legend {
+	min-height: 26px;
+	font-weight: normal;
+	cursor: default;
+}
+#ProductionsRatingBody .gb-levels .gbl-scale {
+	display: inline-flex;
+	gap: 4px;
+}
+#ProductionsRatingBody .gb-levels .gbl-scale span {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background-color: var(--rating-step-fill);
+}
+#ProductionsRatingBody .gb-levels .gbl-average {
+	margin-left: 1em;
+	color: var(--sunflower);
+}
+#ProductionsRatingBody .gb-levels table td {
+	font-size: 95%;
+}
+#ProductionsRatingBody .gb-levels td:first-child {
+	width: 70px;
+}
+/* plain numbers in one column, the colour of the scale only as a dot in front of them */
+#ProductionsRatingBody .gb-levels .gbl-score {
+	position: relative;
+	display: inline-block;
+	min-width: 38px;
+	padding-left: 15px;
+	color: var(--beige);
+	font-weight: normal;
+	text-align: right;
+}
+#ProductionsRatingBody .gb-levels .gbl-score::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 0;
+	width: 9px;
+	height: 9px;
+	margin-top: -5px;
+	border-radius: 50%;
+	background-color: var(--rating-step-fill);
+}
+#ProductionsRatingBody .gb-levels .gbl-score sup {
+	position: absolute;
+	top: -2px;
+	left: 100%;
+	margin-left: 1px;
+}
+/* the current level stands out, levels behind the building and scores of zero step back */
+#ProductionsRatingBody .gb-levels .gbl-now .gbl-score {
+	font-weight: bold;
+}
+#ProductionsRatingBody .gb-levels .gbl-reached .gbl-score {
+	opacity: 0.45;
+}
+#ProductionsRatingBody .gb-levels .gbl-zero .gbl-score {
+	opacity: 0.35;
+}
+#ProductionsRatingBody .gb-levels .gbl-zero .gbl-score::before {
+	display: none;
+}
+#ProductionsRatingBody .gb-levels .gbl-none {
+	opacity: 0.5;
+}
+#ProductionsRatingBody .gb-levels .gbl-unrated {
+	white-space: nowrap;
+}
+#ProductionsRatingBody .gb-levels .gbl-unrated span {
+	display: inline-block;
+	margin-right: 3px;
+}
+#ProductionsRatingBody .gb-levels .gbl-unrated img {
+	height: 20px;
+	max-width: none;
+	opacity: 0.85;
+	filter: none;
+	vertical-align: middle;
+}
+#ProductionsRatingBody .gb-levels .gbl-unrated .off img {
+	opacity: 0.4;
+}
+#ProductionsRatingBody .gb-levels .gbl-unrated em {
+	font-size: 90%;
+}
+#ProductionsRatingBody .gb-levels tfoot td:first-child {
+	width: auto;
+	padding: 0.8em 1em;
+	color: var(--text-btn-disabled);
+	font-size: 85%;
+	font-weight: normal;
+	white-space: normal;
+	text-align: center;
+}
+#ProductionsRatingBody .gb-levels .gbl-empty {
+	padding: 3em 1em;
+	text-align: center;
+}
+.gbl-tt h2 {
+	margin: 0 0 4px;
+}
+.gbl-tt table {
+	width: 100%;
+}
+.gbl-tt th, .gbl-tt td {
+	padding: 1px 6px;
+}
+.gbl-tt .gbl-sum td {
+	font-weight: bold;
+	border-top: 1px solid var(--text-darker);
+}
+.gbl-tt .gain {
+	color: var(--limegreen);
+}
+.gbl-tt .loss {
+	color: var(--danger-red);
+}
+.gbl-tt p {
+	max-width: 320px;
+	margin: 6px 0 0;
 }
 #ProductionsRatingBody span.filter.showitems, #ProductionsRatingBody span.filter.showallies {
 	background-position: -415px 0;
