@@ -1952,7 +1952,7 @@ Object.assign(Productions, {
 				score = Math.round((step ? step.rating : row.building.rating).totalScore * 100),
 				reached = (step !== undefined && level <= row.level);
 
-			return `<td class="text-center${level === 'now' ? ' gbl-now' : ''}${reached ? ' gbl-reached' : ''}" data-number="${score}">` +
+			return `<td class="text-center${level === 'now' ? ' gbl-now' : ''}${reached ? ' gbl-reached' : ''}${score === 0 ? ' gbl-zero' : ''}" data-number="${score}">` +
 				`<span class="gbl-score fh-tooltip" data-step="${Productions.RatingStep(score, average)}" data-callback_tt="Productions.RatingGBLevelTT" data-gb="${row.building.id}" data-level="${level}">` +
 				`${score}${step?.missing.length > 0 ? '<sup>+</sup>' : ''}</span></td>`;
 		};

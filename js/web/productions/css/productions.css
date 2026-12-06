@@ -579,13 +579,8 @@
 	--rating-step-above-2: var(--success);
 	--rating-step-above-3: #4fae4f;
 }
-#ProductionsRatingBody [data-step] {
-	--rating-step-fill: var(--rating-step-even);
-	--rating-step-ink: var(--text-darkest);
-	background-color: var(--rating-step-fill);
-	color: var(--rating-step-ink);
-}
-#ProductionsRatingBody [data-step="-3"] { --rating-step-fill: var(--rating-step-below-3); --rating-step-ink: var(--white); }
+#ProductionsRatingBody [data-step] { --rating-step-fill: var(--rating-step-even); }
+#ProductionsRatingBody [data-step="-3"] { --rating-step-fill: var(--rating-step-below-3); }
 #ProductionsRatingBody [data-step="-2"] { --rating-step-fill: var(--rating-step-below-2); }
 #ProductionsRatingBody [data-step="-1"] { --rating-step-fill: var(--rating-step-below-1); }
 #ProductionsRatingBody [data-step="1"] { --rating-step-fill: var(--rating-step-above-1); }
@@ -599,12 +594,13 @@
 }
 #ProductionsRatingBody .gb-levels .gbl-scale {
 	display: inline-flex;
-	gap: 2px;
+	gap: 4px;
 }
 #ProductionsRatingBody .gb-levels .gbl-scale span {
-	width: 22px;
-	height: 10px;
-	border-radius: 2px;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background-color: var(--rating-step-fill);
 }
 #ProductionsRatingBody .gb-levels .gbl-average {
 	margin-left: 1em;
@@ -616,23 +612,45 @@
 #ProductionsRatingBody .gb-levels td:first-child {
 	width: 70px;
 }
+/* plain numbers in one column, the colour of the scale only as a dot in front of them */
 #ProductionsRatingBody .gb-levels .gbl-score {
+	position: relative;
 	display: inline-block;
-	min-width: 44px;
-	padding: 1px 6px;
-	border-radius: 9px;
-	font-weight: bold;
-	line-height: 18px;
+	min-width: 38px;
+	padding-left: 15px;
+	color: var(--beige);
+	font-weight: normal;
+	text-align: right;
+}
+#ProductionsRatingBody .gb-levels .gbl-score::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 0;
+	width: 9px;
+	height: 9px;
+	margin-top: -5px;
+	border-radius: 50%;
+	background-color: var(--rating-step-fill);
 }
 #ProductionsRatingBody .gb-levels .gbl-score sup {
+	position: absolute;
+	top: -2px;
+	left: 100%;
 	margin-left: 1px;
 }
-/* the current level stands out, levels behind the building step back */
+/* the current level stands out, levels behind the building and scores of zero step back */
 #ProductionsRatingBody .gb-levels .gbl-now .gbl-score {
-	box-shadow: 0 0 0 2px var(--beige);
+	font-weight: bold;
 }
 #ProductionsRatingBody .gb-levels .gbl-reached .gbl-score {
-	opacity: 0.4;
+	opacity: 0.45;
+}
+#ProductionsRatingBody .gb-levels .gbl-zero .gbl-score {
+	opacity: 0.35;
+}
+#ProductionsRatingBody .gb-levels .gbl-zero .gbl-score::before {
+	display: none;
 }
 #ProductionsRatingBody .gb-levels .gbl-none {
 	opacity: 0.5;
@@ -645,14 +663,14 @@
 	margin-right: 3px;
 }
 #ProductionsRatingBody .gb-levels .gbl-unrated img {
-	height: 22px;
+	height: 20px;
 	max-width: none;
-	opacity: 1;
+	opacity: 0.85;
 	filter: none;
 	vertical-align: middle;
 }
 #ProductionsRatingBody .gb-levels .gbl-unrated .off img {
-	opacity: 0.45;
+	opacity: 0.4;
 }
 #ProductionsRatingBody .gb-levels .gbl-unrated em {
 	font-size: 90%;
@@ -660,7 +678,8 @@
 #ProductionsRatingBody .gb-levels tfoot td:first-child {
 	width: auto;
 	padding: 0.8em 1em;
-	font-size: 100%;
+	color: var(--text-btn-disabled);
+	font-size: 85%;
 	font-weight: normal;
 	white-space: normal;
 	text-align: center;
