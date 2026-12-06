@@ -4,6 +4,7 @@
 **Update**
 
 - Produktionsübersicht: Die Sondergüter-Ansicht (★) zeigt das Zeitalter des Sonderguts statt das des Gebäudes – bei Gebäuden mit Sondergütern mehrerer Zeitalter als Spanne
+- Gildengefechte: Ein Doppelklick auf einen Sektor im Countdown-Reiter oder im Fenster „Fokus-Ziele“ öffnet ihn im Spiel, bereit zum Kämpfen oder Verhandeln (Chrome und Edge)
 
 **Bugfixes**
 
