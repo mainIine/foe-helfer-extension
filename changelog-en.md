@@ -4,6 +4,7 @@
 **Bugfixes**
 
 - Blue Galaxy: goods and guild goods now show the same amounts as the game – your goods boost is included
+- City Builder: two-lane roads in the plan always line up – the game does not let you build 2x2 pieces offset by one tile
 
 ##### 5.0.0.0
 **Update**
