@@ -12,6 +12,7 @@
 - Push Hub: “Copy link” of the guild channel copies just the link, without “https://” and without a text in front – so the game chat no longer flags it as spam
 - Guild Battlegrounds: the copied sector list can carry the race mark (🏁) of the guild channel – new checkbox in the settings under “Copying”
 - Guild Battlegrounds: races (🏁) stay in line between all helpers in the guild channel – when another battleground officer sets or removes a race, you see it within half a minute, as long as the Guild Battlegrounds box or the focus targets panel is open
+- Guild Battlegrounds: the race button (🏁) only shows on focus targets another guild borders on as well – without an opponent there is no race
 - Efficiency rating: new tab “GB levels” – shows for each of your Great Buildings how it would score on the levels 101, 200/201, 301, 401 and 500, rated with your own settings. The colours from red to green compare with the average of your city, a tooltip breaks every level down, and bonuses the rating does not cover are listed next to it
 
 **Bugfixes**

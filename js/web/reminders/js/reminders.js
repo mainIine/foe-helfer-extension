@@ -1153,13 +1153,16 @@ let Reminders = {
 
 	/**
 	 * Whether this helper can mark the sector as a race: it is in a guild channel, the player is
-	 * battleground officer and the sector is a locked focus target of the own guild
+	 * battleground officer, the sector is a locked focus target of the own guild and another
+	 * guild can reach it - with nobody to race against there is no race. A mark that is set
+	 * can always be taken away
 	 *
 	 * @param {Object} [province] Province of the battleground map data
 	 * @returns {boolean}
 	 */
 	CanMarkRace: (province) => !!(Reminders.Targets.guild.code && ExtGuildID && Reminders.IsGbgOfficer() && province && province.lockedUntil > GameTime.get()
-		&& typeof Guild_fights !== 'undefined' && Guild_fights.GetFocusTargets().some(target => (target.id || 0) === (province.id || 0))),
+		&& typeof Guild_fights !== 'undefined' && Guild_fights.GetFocusTargets().some(target => (target.id || 0) === (province.id || 0))
+		&& (Reminders.IsRace(province) || Guild_fights.HasRival(province))),
 
 
 	/**
