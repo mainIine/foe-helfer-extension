@@ -1540,6 +1540,9 @@ let Guild_fights = {
 		}
 
 		Guild_fights.BuildFightContent();
+
+		// races other members marked meanwhile: the list and the copy function read them from the guild channel
+		Reminders.WatchRaces();
 	},
 
 

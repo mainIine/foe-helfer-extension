@@ -82,6 +82,16 @@ let Reminders = {
 	/** Races of the guild channel (🏁): province id → unlock time the mark was set for */
 	GuildRaces: {},
 
+	/** local time (ms) the races were last asked for or came with an answer of the server */
+	RacesAt: 0,
+
+	/** seconds after which races on the screen are read anew from the guild channel (the watch looks every 5 s: half a minute at most) */
+	RacesEvery: 25,
+
+	RacesTimer: null,
+
+	RacesBusy: false,
+
 	/** game time of the latest expedition data from the server this session (the stored state may be old) */
 	GexSeenAt: 0,
 
@@ -124,6 +134,11 @@ let Reminders = {
 		Reminders.SendTargets();
 		Reminders.Schedule();
 		Reminders.SyncGuild();
+
+		// the watch itself decides whether there is anything to ask for
+		clearInterval(Reminders.RacesTimer);
+		Reminders.RacesTimer = setInterval(Reminders.WatchRaces, 5000);
+		$(document).off('visibilitychange.reminders').on('visibilitychange.reminders', Reminders.WatchRaces);
 	},
 
 
@@ -1067,11 +1082,63 @@ let Reminders = {
 	SetGuildRaces: (races) => {
 		if (!Array.isArray(races)) return;
 
+		Reminders.RacesAt = Date.now();
+
 		const next = Object.fromEntries(races.map(race => [race.id, race.unlock]));
 		if (JSON.stringify(next) === JSON.stringify(Reminders.GuildRaces)) return;
 
 		Reminders.GuildRaces = next;
 		if (typeof Guild_fights !== 'undefined') Guild_fights.RefreshRaces();
+	},
+
+
+	/**
+	 * Whether races can be on the screen right now: the battlegrounds box or the focus panel
+	 * is open, the tab is visible (a popped out box counts as well) and the own guild has a
+	 * locked focus target - only those can be races
+	 *
+	 * @returns {boolean}
+	 */
+	RacesShown: () => {
+		if (typeof Guild_fights === 'undefined' || !Guild_fights.MapData || !$('#LiveGildFighting, #GildFocusTargets').length) return false;
+		if (document.visibilityState !== 'visible' && !Popup.IsOpen('LiveGildFighting')) return false;
+
+		const now = GameTime.get();
+
+		return Guild_fights.GetFocusTargets().some(province => province.lockedUntil > now);
+	},
+
+
+	/**
+	 * Keeps the races in line with the guild channel while they are on the screen. The marks
+	 * of other members only come with an answer of the server, and this helper reports only
+	 * when its own data changed - so it asks for the status of the channel once the races got
+	 * older than Reminders.RacesEvery. Runs on a timer, when the tab comes back and when the
+	 * battlegrounds box opens; with nothing to show it asks nothing
+	 *
+	 * @returns {Promise<void>}
+	 */
+	WatchRaces: async () => {
+		const code = Reminders.Targets.guild.code;
+
+		if (Reminders.RacesBusy || !code || !ExtGuildID || Reminders.GuildBlocked === code
+			|| Date.now() - Reminders.RacesAt < Reminders.RacesEvery * 1000 || !Reminders.RacesShown()) return;
+
+		Reminders.RacesBusy = true;
+
+		// the background script may be out of reach (extension reloaded): a failure like any other
+		const answer = await Reminders.GuildCall('status', { channel: code }).catch(() => ({ error: true }));
+
+		Reminders.RacesBusy = false;
+		// a failed attempt waits for its turn as well
+		Reminders.RacesAt = Date.now();
+
+		// the code changed meanwhile: this answer belongs to the old channel
+		if (answer.error || Reminders.Targets.guild.code !== code) return;
+
+		// a code without a guild channel behind it (deleted, replaced by a new one)
+		if (!answer.guild) Reminders.GuildBlocked = code;
+		else Reminders.SetGuildRaces(answer.races);
 	},
 
 
