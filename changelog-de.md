@@ -14,6 +14,7 @@
 - Gildengefechte: Rennen (🏁) gleichen sich zwischen allen Helfern im Gildenkanal ab – setzt oder entfernt ein anderer Gefechtsoffizier ein Rennen, siehst du das nach spätestens einer halben Minute, solange die Gildengefechte-Box oder das Fenster „Fokus-Ziele“ offen ist
 - Gildengefechte: Der Rennen-Knopf (🏁) erscheint nur an Fokus-Zielen, an die noch eine weitere Gilde grenzt – ohne Gegner gibt es kein Rennen
 - Effizienzbewertung: Neuer Reiter „LG-Stufen“ – zeigt für jedes deiner Legendären Bauwerke, wie es auf den Stufen 101, 200/201, 301, 401 und 500 abschneiden würde, bewertet mit deinen eigenen Einstellungen. Die Farben von Rot bis Grün vergleichen mit dem Durchschnitt deiner Stadt, ein Tooltip schlüsselt jede Stufe auf, und Boni, die die Bewertung nicht erfasst, stehen daneben. Die gewohnte Liste aller Gebäude erreichst du über den Knopf „Alle Gebäude“ (bisher „Ergebnis“)
+- Effizienzbewertung: Die Reiter über den Einstellungen heißen „Profil 1“, „Profil 2“ … statt nur „1“, „2“ – jedes Profil ist ein eigener Satz Erwartungswerte, per Klick wechselst du zwischen ihnen, ein weiteres legst du mit „Duplizieren“ an. Passend dazu heißen die Knöpfe darunter „Profile exportieren“ und „Profile importieren“
 
 **Bugfixes**
 

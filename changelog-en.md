@@ -14,6 +14,7 @@
 - Guild Battlegrounds: races (🏁) stay in line between all helpers in the guild channel – when another battleground officer sets or removes a race, you see it within half a minute, as long as the Guild Battlegrounds box or the focus targets panel is open
 - Guild Battlegrounds: the race button (🏁) only shows on focus targets another guild borders on as well – without an opponent there is no race
 - Efficiency rating: new tab “GB levels” – shows for each of your Great Buildings how it would score on the levels 101, 200/201, 301, 401 and 500, rated with your own settings. The colours from red to green compare with the average of your city, a tooltip breaks every level down, and bonuses the rating does not cover are listed next to it. The familiar list of all buildings is behind the button “All buildings” (so far “Result”)
+- Efficiency rating: The tabs above the settings are called “Preset 1”, “Preset 2” … instead of just “1”, “2” – each preset is its own set of expected values, a click switches between them and “Duplicate” adds another one
 
 **Bugfixes**
 
