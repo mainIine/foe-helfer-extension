@@ -1,6 +1,10 @@
 ## Extension Changelog
 
-##### 5.0.0.1
+##### 5.0.1.0
+**Update**
+
+- Production Overview: the special goods view (★) shows the era of the special good instead of the building's era – as a range for buildings with special goods of several eras
+
 **Bugfixes**
 
 - Blue Galaxy: goods and guild goods now show the same amounts as the game – your goods boost is included

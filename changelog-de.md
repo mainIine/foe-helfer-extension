@@ -1,6 +1,10 @@
 ## Extension Changelog
 
-##### 5.0.0.1
+##### 5.0.1.0
+**Update**
+
+- Produktionsübersicht: Die Sondergüter-Ansicht (★) zeigt das Zeitalter des Sonderguts statt das des Gebäudes – bei Gebäuden mit Sondergütern mehrerer Zeitalter als Spanne
+
 **Bugfixes**
 
 - Blaue Galaxie: Güter und Gildengüter zeigen jetzt dieselben Mengen wie das Spiel – dein Güter-Bonus wird mitgerechnet
