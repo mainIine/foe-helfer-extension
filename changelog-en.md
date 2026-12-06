@@ -5,6 +5,7 @@
 
 - Production Overview: the special goods view (★) shows the era of the special good instead of the building's era – as a range for buildings with special goods of several eras
 - Guild Battlegrounds: a double click on a sector in the countdown tab or the focus targets panel opens it in the game, ready to fight or negotiate (Chrome and Edge)
+- Guild Battlegrounds: on request the focus targets panel also lists the sectors your guild blocked – with a hand icon and a blue edge, so an attack on them stands out at once (setting in the Guild Battlegrounds box)
 
 **Bugfixes**
 

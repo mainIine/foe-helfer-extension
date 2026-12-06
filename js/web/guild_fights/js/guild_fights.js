@@ -268,6 +268,7 @@ let Guild_fights = {
 	focusPanelCount: JSON.parse(localStorage.getItem("LiveFightSettings"))?.focusPanelCount ?? 5,
 	// countdown to the next focus target on the menu button
 	showFocusCountdown: JSON.parse(localStorage.getItem("LiveFightSettings"))?.showFocusCountdown ?? 1,
+	focusPanelBlocked: JSON.parse(localStorage.getItem("LiveFightSettings"))?.focusPanelBlocked ?? 0,
 	// closed by the player, it stays away until the map is entered again
 	FocusPanelDismissed: false,
 	// rows and status cells of the focus panel as rendered last, only changes touch the DOM
@@ -872,6 +873,30 @@ let Guild_fights = {
 
 
 	/**
+	 * Rows of the focus panel: the focus targets and, if switched on, the sectors the
+	 * own guild blocked (any owner - an attack on them is what the player watches for),
+	 * each list limited to the panel size and sorted like the focus targets
+	 *
+	 * @returns {Object[]} Provinces of the battleground map data
+	 */
+	GetFocusPanelTargets: () => {
+		const focus = Guild_fights.GetFocusTargets().slice(0, Guild_fights.focusPanelCount);
+
+		if (Guild_fights.focusPanelBlocked !== 1) return focus;
+
+		const data = Guild_fights.MapData,
+			own = data?.battlegroundParticipants?.find(p => p.clan.id === ExtGuildID),
+			blocked = (own?.signals || [])
+				.filter(s => s.signal === 'ignore')
+				.map(s => data.map.provinces[s.provinceId || 0])
+				.filter(Boolean)
+				.sort((a, b) => Math.max(Guild_fights.GetUnlockIn(a), 0) - Math.max(Guild_fights.GetUnlockIn(b), 0));
+
+		return [...focus, ...blocked.slice(0, Guild_fights.focusPanelCount)];
+	},
+
+
+	/**
 	 * Seconds until the next locked focus target unlocks
 	 *
 	 * @returns {?number} undefined when no focus target is locked
@@ -936,7 +961,11 @@ let Guild_fights = {
 		Guild_fights.UpdateMenuCounter();
 		Guild_fights.UpdateFocusPanel();
 
-		const seconds = Guild_fights.showFocusPanel === 1 || Guild_fights.showFocusCountdown === 1 ? Guild_fights.GetNextFocusUnlock() : undefined;
+		const unlocks = [
+				...(Guild_fights.showFocusPanel === 1 ? Guild_fights.GetFocusPanelTargets() : []),
+				...(Guild_fights.showFocusCountdown === 1 ? Guild_fights.GetFocusTargets() : []),
+			].map(Guild_fights.GetUnlockIn).filter(s => s > 0),
+			seconds = unlocks.length ? Math.min(...unlocks) : undefined;
 
 		if (seconds !== undefined) {
 			Guild_fights.FocusTimer = setTimeout(Guild_fights.UpdateFocus, (seconds % 60 + 1) * 1000);
@@ -957,13 +986,15 @@ let Guild_fights = {
 			owner = Guild_fights.MapData.battlegroundParticipants.find(p => p.participantId === province.ownerId),
 			canMark = typeof BuildingMarker !== 'undefined' && BuildingMarker.supported,
 			hasAlert = Guild_fights.Alerts.some(a => a.provId === id),
+			blocked = Guild_fights.GetProvinceSignal(id)?.signal === 'ignore',
 			classes = [
+				blocked ? 'blocked' : '',
 				unlockIn <= 0 ? 'open' : (unlockIn < 180 ? 'soon' : ''),
 				canMark ? 'game-cursor' : '',
 				canMark && BuildingMarker.isProvinceMarked(id) ? 'marked' : '',
 			].join(' '),
 			// the tooltip renders its attribute as HTML, so the guild name is escaped for both steps
-			tooltip = HTML.escapeHtml(`${province.name}<br>${i18n('Boxes.GuildFights.Owner')}: ${HTML.escapeHtml(owner?.clan.name || i18n('Boxes.GuildFights.NoOwner'))}${canMark ? `<br><em>${i18n('Boxes.GuildFights.MarkOnMap')}</em><br><em>${i18n('Boxes.GuildFights.MapOpen')}</em>` : ''}`);
+			tooltip = HTML.escapeHtml(`${province.name}${blocked ? `<br>${i18n('Boxes.GuildFights.IgnoreTarget')}` : ''}<br>${i18n('Boxes.GuildFights.Owner')}: ${HTML.escapeHtml(owner?.clan.name || i18n('Boxes.GuildFights.NoOwner'))}${canMark ? `<br><em>${i18n('Boxes.GuildFights.MarkOnMap')}</em><br><em>${i18n('Boxes.GuildFights.MapOpen')}</em>` : ''}`);
 
 		/**
 		 * Colour square of a guild, the same one the list rows carry
@@ -1002,6 +1033,7 @@ let Guild_fights = {
 				<td class="prov-name" data-original-title="${tooltip}">
 					${colorDot(province.ownerId)}
 					<span class="battletype ${province.isAttackBattleType ? 'BTattack' : 'BTdefence'}"></span>
+					${blocked ? `<img class="focus-target" src="${srcLinks.get('/guild_battlegrounds/map/shared/guild_battlegrounds_ignore.png', true)}" alt="">` : ''}
 					<b>${province.title}</b>
 				</td>
 				${Guild_fights.GetAttritionCell(province)}
@@ -1090,7 +1122,7 @@ let Guild_fights = {
 	 */
 	UpdateFocusPanel: () => {
 		const shown = ActiveMap === 'gg' && Guild_fights.showFocusPanel === 1 && !Guild_fights.FocusPanelDismissed,
-			rows = shown ? Guild_fights.GetFocusTargets().slice(0, Guild_fights.focusPanelCount).map(Guild_fights.GetFocusRow) : [];
+			rows = shown ? Guild_fights.GetFocusPanelTargets().map(Guild_fights.GetFocusRow) : [];
 
 		if (rows.length === 0) {
 			// taking it away here is no closing by the player
@@ -3240,6 +3272,7 @@ let Guild_fights = {
 		let showFocusPanel = LiveFightSettings?.showFocusPanel ?? 1;
 		let focusPanelCount = LiveFightSettings?.focusPanelCount ?? 5;
 		let showFocusCountdown = LiveFightSettings?.showFocusCountdown ?? 1;
+		let focusPanelBlocked = LiveFightSettings?.focusPanelBlocked ?? 0;
 
 		// the settings outgrew a single list, so they are grouped into tabs
 		c.push(`<div class="tabs gbg-settings-tabs">`);
@@ -3261,6 +3294,7 @@ let Guild_fights = {
 		c.push(`<p><label for="showmarkerbutton"><input id="showmarkerbutton" name="showmarkerbutton" value="0" type="checkbox" ${(showMarkerButton === 1) ? ' checked="checked"' : ''} /> ${i18n('Boxes.GuildFights.ShowMarkerButton')}</label></p>`);
 		c.push(`<hr><p><label for="showfocuspanel"><input id="showfocuspanel" name="showfocuspanel" value="0" type="checkbox" ${(showFocusPanel === 1) ? ' checked="checked"' : ''} /> ${i18n('Boxes.GuildFights.ShowFocusPanel')}</label></p>`);
 		c.push(`<p><label for="focuspanelcount" class="copy-setting">${i18n('Boxes.GuildFights.FocusPanelCount')} <input id="focuspanelcount" name="focuspanelcount" value="${focusPanelCount}" type="number" min="1" max="8" step="1" size="3"/></label></p>`);
+		c.push(`<p><label for="focuspanelblocked" class="copy-setting"><input id="focuspanelblocked" name="focuspanelblocked" value="0" type="checkbox" ${(focusPanelBlocked === 1) ? ' checked="checked"' : ''} /> ${i18n('Boxes.GuildFights.FocusPanelBlocked')}</label></p>`);
 		c.push(`<p><label for="showfocuscountdown"><input id="showfocuscountdown" name="showfocuscountdown" value="0" type="checkbox" ${(showFocusCountdown === 1) ? ' checked="checked"' : ''} /> ${i18n('Boxes.GuildFights.ShowFocusCountdown')}</label></p>`);
 		c.push(`</div>`);
 
@@ -3441,6 +3475,7 @@ let Guild_fights = {
 		value.focusPanelCount = Math.min(Math.max(focusPanelCount, 1), 8);
 		value.showFocusPanel = $("#showfocuspanel").is(':checked') ? 1 : 0;
 		value.showFocusCountdown = $("#showfocuscountdown").is(':checked') ? 1 : 0;
+		value.focusPanelBlocked = $("#focuspanelblocked").is(':checked') ? 1 : 0;
 
 		Guild_fights.showGuildColumn = value.showGuildColumn;
 		Guild_fights.showAdjacentSectors = value.showAdjacentSectors;
@@ -3462,6 +3497,7 @@ let Guild_fights = {
 		Guild_fights.showFocusPanel = value.showFocusPanel;
 		Guild_fights.focusPanelCount = value.focusPanelCount;
 		Guild_fights.showFocusCountdown = value.showFocusCountdown;
+		Guild_fights.focusPanelBlocked = value.focusPanelBlocked;
 		// saving brings a focus panel back that the player closed
 		Guild_fights.FocusPanelDismissed = false;
 		// an empty field or the detected value means "detect automatically"
