@@ -8,6 +8,7 @@
 - Guild Battlegrounds: on request the focus targets panel also lists the sectors your guild blocked – with a hand icon and a blue edge, so an attack on them stands out at once (setting in the Guild Battlegrounds box)
 - Push Hub: phone, Discord, ntfy and the guild channel each sit in a box of their own with a short line on what they are for; the QR code opens right in the matching box
 - Push Hub: races in the guild channel – battleground officers mark a focus target in the Guild Battlegrounds with 🏁 as a race, and phones set to “races only” get just these instead of every focus target
+- Guild Battlegrounds: the sector alert names the time of the unlock, e.g. “Province E3A unlocks – 14:57:09” – in the push to your phone as well. The messages of the guild channel name it too, in the local time of each phone
 - Push Hub: “Copy link” of the guild channel copies just the link, without “https://” and without a text in front – so the game chat no longer flags it as spam
 
 **Bugfixes**

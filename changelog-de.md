@@ -8,6 +8,7 @@
 - Gildengefechte: Das Fenster „Fokus-Ziele“ zeigt auf Wunsch auch die Sektoren, die deine Gilde gesperrt hat – mit Handsymbol und blauem Rand, so fällt sofort auf, wenn dort jemand angreift (Einstellung in der Gildengefechte-Box)
 - Push-Zentrale: Handy, Discord, ntfy und der Gildenkanal stehen jeweils in einem eigenen Kasten mit einer kurzen Zeile, wofür sie gut sind; der QR-Code öffnet sich direkt im passenden Kasten
 - Push-Zentrale: Rennen im Gildenkanal – Gefechtsoffiziere markieren im Gildengefecht ein Fokus-Ziel mit 🏁 als Rennen, und wer auf dem Handy „nur Rennen“ wählt, bekommt nur diese statt aller Fokus-Ziele
+- Gildengefechte: Der Sektor-Alarm nennt die Uhrzeit der Entsperrung, z. B. „Provinz E3A wird entsperrt – 14:57:09“ – auch im Push aufs Handy. Die Meldungen des Gildenkanals nennen sie ebenfalls, in der Ortszeit des jeweiligen Handys
 - Push-Zentrale: „Link kopieren“ im Gildenkanal kopiert nur noch den Link selbst, ohne „https://“ und ohne Text davor – so stuft ihn der Spiel-Chat nicht mehr als Spam ein
 
 **Bugfixes**
