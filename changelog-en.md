@@ -1,5 +1,10 @@
 ## Extension Changelog
 
+##### 5.0.0.1
+**Bugfixes**
+
+- Blue Galaxy: goods and guild goods now show the same amounts as the game – your goods boost is included
+
 ##### 5.0.0.0
 **Update**
 
