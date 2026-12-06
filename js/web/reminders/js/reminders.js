@@ -261,7 +261,8 @@ let Reminders = {
 			.on('click', '#reminders-phone-remove', () => Reminders.RemovePhone())
 			.on('click', '#reminders-guild-create', () => Reminders.CreateGuild())
 			.on('click', '#reminders-guild-join', () => Reminders.JoinGuild())
-			.on('keydown', '#reminders-guild-input', (e) => e.key === 'Enter' && Reminders.JoinGuild())
+			// block body: a returned false makes jQuery cancel the key, the field would take neither typing nor Ctrl+V
+			.on('keydown', '#reminders-guild-input', (e) => { if (e.key === 'Enter') Reminders.JoinGuild(); })
 			.on('click', '#reminders-guild-copy', () => Reminders.CopyGuildLink(i18n('Boxes.Reminders.Push.GuildCopied')))
 			.on('click', '#reminders-guild-qr', () => Reminders.ShowQr(!Reminders.QrOpen('guild'), 'guild'))
 			.on('click', '#reminders-guild-rotate', () => Reminders.RotateGuild())
