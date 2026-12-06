@@ -640,6 +640,18 @@
 	color: var(--success);
 }
 
+/* blocked by the own guild: watched, not attacked */
+#GildFocusTargetsBody tr.blocked td:first-child {
+	box-shadow: inset 3px 0 0 var(--light-blue);
+}
+
+#GildFocusTargetsBody .focus-target {
+	width: 14px;
+	height: 14px;
+	margin-right: 2px;
+	vertical-align: text-bottom;
+}
+
 /* carries an arrow on the battlegrounds map */
 #GildFocusTargetsBody tr.marked td {
 	background-color: var(--table-bg-bright);

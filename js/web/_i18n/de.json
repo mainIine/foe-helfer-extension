@@ -1029,6 +1029,7 @@
     "Boxes.GuildFights.FocusPanelTitle": "Fokus-Ziele",
     "Boxes.GuildFights.ShowFocusPanel": "Nächste Fokus-Ziele auf der Gefechtskarte einblenden",
     "Boxes.GuildFights.FocusPanelCount": "Anzahl der Fokus-Ziele",
+    "Boxes.GuildFights.FocusPanelBlocked": "Auch Sektoren mit dem Sperr-Signal deiner Gilde anzeigen",
     "Boxes.GuildFights.ShowFocusCountdown": "Countdown zum nächsten Fokus-Ziel am Menü-Button anzeigen",
     "Boxes.GuildMemberStat.AutoStartOnUpdate": "öffne Übersicht nach Aktualisierung",
     "Boxes.GuildMemberStat.Available": "vorhanden",

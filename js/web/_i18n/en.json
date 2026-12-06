@@ -1031,6 +1031,7 @@
     "Boxes.GuildFights.FocusPanelTitle": "Focus targets",
     "Boxes.GuildFights.ShowFocusPanel": "Show the next focus targets on the battleground map",
     "Boxes.GuildFights.FocusPanelCount": "Number of focus targets",
+    "Boxes.GuildFights.FocusPanelBlocked": "Also show the sectors your guild blocked",
     "Boxes.GuildFights.ShowFocusCountdown": "Show the countdown to the next focus target on the menu button",
     "Boxes.GuildMemberStat.AutoStartOnUpdate": "open overview after update",
     "Boxes.GuildMemberStat.Available": "available",
