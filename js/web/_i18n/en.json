@@ -1673,6 +1673,7 @@
     "Boxes.ProductionsRating.PresetReset": "Reset",
     "Boxes.ProductionsRating.PresetSave": "Save",
     "Boxes.ProductionsRating.PresetSaveAs": "Save as",
+    "Boxes.ProductionsRating.PresetTab": "Preset __number__",
     "Boxes.ProductionsRating.ProdPerTile": "Expected daily production/tile",
     "Boxes.ProductionsRating.Reset": "Reset to default",
     "Boxes.ProductionsRating.Results": "All buildings",

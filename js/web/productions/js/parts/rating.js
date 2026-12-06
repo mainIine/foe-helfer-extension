@@ -504,20 +504,18 @@ Object.assign(Productions, {
 
 
 		/**
-		 * Generates HTML list items for the preset selection menu.
+		 * Generates HTML list items for the preset selection menu, one tab per preset labelled with its running number
+		 * ("Preset 1", "Preset 2", …).
 		 *
 		 * @returns {string} HTML string of list items representing available presets.
 		 */
 		getPresetOptions: () => {
-			const presets = Productions.Rating.Presets?.presets || {};
-			const activeId = Productions.Rating.Presets?.activePresetId;
-			let listItems = '';
-			let i = 1;
-			for (let [id, preset] of Object.entries(presets)) {
-				listItems += `<li data-id="${id}" ${id === activeId ? 'class="active"' : ''}>${i}</li>`;
-				i++;
-			}
-			return listItems;
+			const activeId = Productions.Rating.Presets?.activePresetId,
+				label = i18n('Boxes.ProductionsRating.PresetTab');
+
+			return Object.keys(Productions.Rating.Presets?.presets || {})
+				.map((id, index) => `<li data-id="${id}"${id === activeId ? ' class="active"' : ''}>${HTML.i18nReplacer(label, { number: index + 1 })}</li>`)
+				.join('');
 		},
 
 

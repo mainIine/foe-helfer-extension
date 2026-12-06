@@ -565,6 +565,10 @@
 	margin-bottom: -24px;
 	z-index: 201;
 }
+/* settings view: the button keeps its room in the first line, so the preset tabs wrap before it instead of sliding under it */
+#ProductionsRatingSettings > .rating-tab {
+	margin-bottom: 0;
+}
 
 /* ------------------------------ great building levels ------------------------------ */
 
