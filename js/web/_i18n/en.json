@@ -955,6 +955,7 @@
     "Boxes.GuildFights.BoostedVP": "with boost: __vp__",
     "Boxes.GuildFights.Copy": "Copy",
     "Boxes.GuildFights.CopyElements": "Elements to copy",
+    "Boxes.GuildFights.CopyRace": "Race of the guild channel",
     "Boxes.GuildFights.CopyTileColors": "Attack colors",
     "Boxes.GuildFights.CopyVP": "Victory points",
     "Boxes.GuildFights.CopyToClipBoard.Desc": "Attack times for the selected province have been copied.",

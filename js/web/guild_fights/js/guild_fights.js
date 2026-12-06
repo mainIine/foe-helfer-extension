@@ -2682,8 +2682,8 @@ let Guild_fights = {
 
 	/**
 	 * Copies the selected sector timers to the clipboard, or selects all rows
-	 * when the button is in "select all" mode. Attack color, focus target,
-	 * attrition and victory points are appended according to the copy settings
+	 * when the button is in "select all" mode. Attack color, focus target, race
+	 * mark, attrition and victory points are appended according to the copy settings
 	 *
 	 * @param {Event} e Click event of the copy button
 	 */
@@ -2705,6 +2705,7 @@ let Guild_fights = {
 		let copyTileColors = LiveFightSettings?.copyTileColors ?? LiveFightSettings?.showTileColors ?? 1,
 			copyAttrition = LiveFightSettings?.copyAttrition ?? 0,
 			copyFocusTarget = LiveFightSettings?.copyFocusTarget ?? 0,
+			copyRace = LiveFightSettings?.copyRace ?? 0,
 			copyVP = LiveFightSettings?.copyVP ?? 0;
 
 		let copy = '';
@@ -2716,6 +2717,10 @@ let Guild_fights = {
 			}
 			if (copyFocusTarget === 1 && Guild_fights.GetProvinceSignal(mapElem.id)?.signal === 'focus') {
 				parts.push('🎯');
+			}
+			// races only exist in a guild channel of the push hub
+			if (copyRace === 1 && typeof Reminders !== 'undefined' && Reminders.IsRace(mapElem)) {
+				parts.push('🏁');
 			}
 			parts.push(mapElem.title);
 			if (copyAttrition === 1) {
@@ -3319,6 +3324,7 @@ let Guild_fights = {
 		let copyTileColors = LiveFightSettings?.copyTileColors ?? LiveFightSettings?.showTileColors ?? 1;
 		let copyAttrition = LiveFightSettings?.copyAttrition ?? 0;
 		let copyFocusTarget = LiveFightSettings?.copyFocusTarget ?? 0;
+		let copyRace = LiveFightSettings?.copyRace ?? 0;
 		let copyVP = LiveFightSettings?.copyVP ?? 0;
 		let showMarkerButton = LiveFightSettings?.showMarkerButton ?? 1;
 		let showServerTime = LiveFightSettings?.showServerTime ?? 0;
@@ -3366,6 +3372,7 @@ let Guild_fights = {
 		c.push(`<p class="copy-setting"><label for="copytilecolors"><input id="copytilecolors" name="copytilecolors" value="0" type="checkbox" ${(copyTileColors === 1) ? ' checked="checked"' : ''} /> ${i18n('Boxes.GuildFights.CopyTileColors')}</label></p>`);
 		c.push(`<p class="copy-setting"><label for="copyattrition"><input id="copyattrition" name="copyattrition" value="0" type="checkbox" ${(copyAttrition === 1) ? ' checked="checked"' : ''} /> ${i18n('Boxes.GuildFights.Attrition')}</label></p>`);
 		c.push(`<p class="copy-setting"><label for="copyfocustarget"><input id="copyfocustarget" name="copyfocustarget" value="0" type="checkbox" ${(copyFocusTarget === 1) ? ' checked="checked"' : ''} /> ${i18n('Boxes.GuildFights.FocusTarget')} (🎯)</label></p>`);
+		c.push(`<p class="copy-setting"><label for="copyrace"><input id="copyrace" name="copyrace" value="0" type="checkbox" ${(copyRace === 1) ? ' checked="checked"' : ''} /> ${i18n('Boxes.GuildFights.CopyRace')} (🏁)</label></p>`);
 		c.push(`<p class="copy-setting"><label for="copyvp"><input id="copyvp" name="copyvp" value="0" type="checkbox" ${(copyVP === 1) ? ' checked="checked"' : ''} /> ${i18n('Boxes.GuildFights.CopyVP')}</label></p>`);
 		c.push(`</div>`);
 
@@ -3486,6 +3493,8 @@ let Guild_fights = {
 		if ($("#copyfocustarget").is(':checked')) {
 			value.copyFocusTarget = 1;
 		}
+
+		value.copyRace = $("#copyrace").is(':checked') ? 1 : 0;
 
 		if ($("#copyvp").is(':checked')) {
 			value.copyVP = 1;
