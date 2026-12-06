@@ -894,6 +894,20 @@ let Guild_fights = {
 
 
 	/**
+	 * Time of day a sector unlocks, as the lists show it: with the 2 s lead and in server
+	 * time if the setting asks for it
+	 *
+	 * @param {Object} province Province of the battleground map data
+	 * @returns {string} HH:mm:ss
+	 */
+	GetUnlockClock: (province) => {
+		const showServerTime = JSON.parse(localStorage.getItem('LiveFightSettings'))?.showServerTime;
+
+		return moment.unix(province.lockedUntil - 2).add(showServerTime ? -60 * (Guild_fights.serverOffset ?? 0) : 0, 'seconds').format('HH:mm:ss');
+	},
+
+
+	/**
 	 * Focus targets of the own guild: sectors carrying its "focus" signal that
 	 * it does not own, open ones first, then by unlock time
 	 *
@@ -3219,7 +3233,8 @@ let Guild_fights = {
 
 		const data = {
 			title: prov.title,
-			body: HTML.i18nReplacer(i18n('Boxes.GuildFights.SaveAlert'), { provinceName: prov.title }),
+			// the time of the unlock follows the sentence, so every language gets it without a new text
+			body: `${HTML.i18nReplacer(i18n('Boxes.GuildFights.SaveAlert'), { provinceName: prov.title })} – ${Guild_fights.GetUnlockClock(prov)}`,
 			// lockedUntil is server time, but the browser alarm fires against the local
 			// clock, so the offset has to be removed (see MainParser limited buildings alert)
 			expires: (prov.lockedUntil - Guild_fights.alertLeadTime - GameTime.Offset) * 1000,
