@@ -1109,13 +1109,28 @@ CityBuilder.WorkerCode = `class CityOptimizerBrowser {
                     if (!chosen || res.served > chosen.served || (res.served === chosen.served && res.total < chosen.total)) { chosen = res; chosenBd = bd; }
                 }
 
-                const needed = new Set();
-                for (const bestKey of chosen.heads) {
-                    let cur = bestKey;
-                    while (cur !== undefined) {
-                        const parts = cur.split(',');
-                        for (const key of this.blockTiles(+parts[0], +parts[1])) needed.add(key);
-                        cur = chosenBd.parent.get(cur);
+                // tiles of all chains of a resolved tree
+                const chainTiles = (res, bd) => {
+                    const tiles = new Set();
+                    for (const head of res.heads) {
+                        for (let cur = head; cur !== undefined; cur = bd.parent.get(cur)) {
+                            const parts = cur.split(',');
+                            for (const key of this.blockTiles(+parts[0], +parts[1])) tiles.add(key);
+                        }
+                    }
+                    return tiles;
+                };
+                let needed = chainTiles(chosen, chosenBd);
+
+                // buildings no lattice reaches: the free unit-step search may still
+                // find corridors - taken only if they decompose into whole pieces
+                // that touch each other with full sides
+                if (chosen.served < l2Buildings.length) {
+                    const bd = this.twoLaneBlockDist(new Set(), true);
+                    const res = resolveChains(bd);
+                    if (res.served > chosen.served) {
+                        const free = chainTiles(res, bd);
+                        if (!this.twoLaneTilingBroken(free)) needed = free;
                     }
                 }
 
@@ -1184,6 +1199,31 @@ CityBuilder.WorkerCode = `class CityOptimizerBrowser {
                     }
                 }
                 return strays;
+            }
+
+            // can the game build these two-lane tiles? They must decompose into
+            // whole 2x2 pieces (greedy top-left, like the export), and two pieces
+            // may only touch with full sides - the game refuses a piece whose
+            // side another piece covers only half
+            twoLaneTilingBroken(tiles) {
+                const owner = new Map();
+                const pieces = [];
+                const coords = [...tiles].map(k => k.split(',').map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+                for (const [x, y] of coords) {
+                    if (owner.has(x + ',' + y)) continue;
+                    const rest = [(x + 1) + ',' + y, x + ',' + (y + 1), (x + 1) + ',' + (y + 1)];
+                    if (!rest.every(k => tiles.has(k) && !owner.has(k))) return true;
+                    owner.set(x + ',' + y, pieces.length);
+                    rest.forEach(k => owner.set(k, pieces.length));
+                    pieces.push([x, y]);
+                }
+                for (const [x, y] of pieces) {
+                    for (const side of [[[x, y - 1], [x + 1, y - 1]], [[x, y + 2], [x + 1, y + 2]], [[x - 1, y], [x - 1, y + 1]], [[x + 2, y], [x + 2, y + 1]]]) {
+                        const a = owner.get(side[0].join(',')), b = owner.get(side[1].join(','));
+                        if ((a !== undefined || b !== undefined) && a !== b) return true;
+                    }
+                }
+                return false;
             }
 
             // lattice parity [x % 2, y % 2] most two-lane pieces on the map

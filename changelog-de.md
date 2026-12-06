@@ -4,6 +4,7 @@
 **Bugfixes**
 
 - Blaue Galaxie: Güter und Gildengüter zeigen jetzt dieselben Mengen wie das Spiel – dein Güter-Bonus wird mitgerechnet
+- City Builder: Zweispurige Straßen liegen im Plan immer bündig aneinander – um ein Feld versetzte 2x2-Stücke lässt das Spiel nicht bauen
 
 ##### 5.0.0.0
 **Update**
