@@ -961,7 +961,7 @@ let Guild_fights = {
 				canMark && BuildingMarker.isProvinceMarked(id) ? 'marked' : '',
 			].join(' '),
 			// the tooltip renders its attribute as HTML, so the guild name is escaped for both steps
-			tooltip = HTML.escapeHtml(`${province.name}<br>${i18n('Boxes.GuildFights.Owner')}: ${HTML.escapeHtml(owner?.clan.name || i18n('Boxes.GuildFights.NoOwner'))}${canMark ? `<br><em>${i18n('Boxes.GuildFights.MarkOnMap')}</em>` : ''}`);
+			tooltip = HTML.escapeHtml(`${province.name}<br>${i18n('Boxes.GuildFights.Owner')}: ${HTML.escapeHtml(owner?.clan.name || i18n('Boxes.GuildFights.NoOwner'))}${canMark ? `<br><em>${i18n('Boxes.GuildFights.MarkOnMap')}</em><br><em>${i18n('Boxes.GuildFights.MapOpen')}</em>` : ''}`);
 
 		/**
 		 * Colour square of a guild, the same one the list rows carry
@@ -1044,6 +1044,10 @@ let Guild_fights = {
 			Guild_fights.DeleteAlert($(this).data('id'));
 		}).on('click', 'tr.game-cursor', function () {
 			BuildingMarker.toggleProvince($(this).data('id'));
+		}).on('dblclick', 'tr.game-cursor', function (e) {
+			// two clicks toggled the arrow on and off again, the sector opens in the game
+			if ($(e.target).closest('button, .btn').length === 0)
+				BuildingMarker.openProvince($(this).data('id'));
 		}).on('remove', () => {
 			// closed by the player while on the map: no return before the next visit
 			Guild_fights.FocusPanelDismissed = ActiveMap === 'gg';
@@ -2039,6 +2043,11 @@ let Guild_fights = {
 			$('#nextup').on('click', 'tr', function () {
 				Guild_fights.ToggleRowSelection($(this));
 			});
+			// a double click opens the sector in the game, like on the province map
+			$('#nextup').on('dblclick', 'tr[data-id]', function (e) {
+				if (ProvinceMap.CanOpenSector() && $(e.target).closest('button, .btn').length === 0)
+					BuildingMarker.openProvince($(this).data('id'));
+			});
 			// outline the hovered sector on the province map
 			$('#nextup, #gbgowned').on('mouseenter', 'tr[data-id]', function () {
 				ProvinceMap.HighlightSector($(this).data('id'));
@@ -2351,7 +2360,7 @@ let Guild_fights = {
 				}
 
 				nextup.push(`<tr id="timer-${prov[x].id}" class="timer ${connectionSecured ? 'secure' : ''}" data-tab="nextup" data-id=${prov[x].id} data-locked-until=${prov[x].lockedUntil}>
-					<td class="prov-name" data-original-title="${i18n('Boxes.GuildFights.Owner')}: ${prov[x].owner}">
+					<td class="prov-name" data-original-title="${HTML.escapeHtml(`${i18n('Boxes.GuildFights.Owner')}: ${HTML.escapeHtml(prov[x].owner || '')}${ProvinceMap.CanOpenSector() ? `<br><em>${i18n('Boxes.GuildFights.MapOpen')}</em>` : ''}`)}">
 					<span class="province-color" ${color['main'] ? 'style="background-color:' + color['main'] + '"' : ''}"></span>
 					<span class="battletype ${battleType}"></span>
 					${Guild_fights.GetFocusIcon(prov[x].id)}
