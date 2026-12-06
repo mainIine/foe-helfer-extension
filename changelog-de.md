@@ -1,5 +1,10 @@
 ## Extension Changelog
 
+##### 5.0.0.1
+**Bugfixes**
+
+- Blaue Galaxie: Güter und Gildengüter zeigen jetzt dieselben Mengen wie das Spiel – dein Güter-Bonus wird mitgerechnet
+
 ##### 5.0.0.0
 **Update**
 
