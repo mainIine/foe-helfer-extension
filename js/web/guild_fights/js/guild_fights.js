@@ -808,9 +808,32 @@ let Guild_fights = {
 
 
 	/**
+	 * Whether another guild can fight for the sector as well: a guild that owns an adjacent
+	 * sector and is neither the own guild nor the owner of the sector itself (nobody attacks
+	 * his own sector). Without such a guild there is nobody to race against. On a map
+	 * without neighbour data the answer is yes
+	 *
+	 * @param {Object} province Province of the battleground map data
+	 * @returns {boolean}
+	 */
+	HasRival: (province) => {
+		const data = Guild_fights.MapData,
+			connections = ProvinceMap.ProvinceData()?.[province.id || 0]?.connections;
+
+		if (!connections) return true;
+
+		return connections.some(link => {
+			const owner = data.map.provinces[link]?.ownerId;
+
+			return owner !== undefined && owner !== data.currentParticipantId && owner !== province.ownerId;
+		});
+	},
+
+
+	/**
 	 * Race toggle of a focus target (🏁) for the guild channel of the push hub: phones that
-	 * chose "races only" get just the races. Empty unless this helper is in a guild channel
-	 * and the player is battleground officer
+	 * chose "races only" get just the races. Empty unless this helper is in a guild channel,
+	 * the player is battleground officer and another guild can reach the sector
 	 *
 	 * @param {number} provId
 	 * @returns {string}
