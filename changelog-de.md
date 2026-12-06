@@ -21,6 +21,7 @@
 - City Builder: Zweispurige Straßen liegen im Plan immer bündig aneinander – um ein Feld versetzte 2x2-Stücke lässt das Spiel nicht bauen
 - Push-Zentrale: Ins Feld für den Gildenlink lässt sich wieder tippen und mit Strg+V einfügen – bisher ging nur Rechtsklick → Einfügen
 - Effizienzbewertung und Produktionsübersicht: Die Gildengüter des Observatoriums ab Stufe 101 zählen vollständig – bisher wurde nur ein Teil davon gezählt
+- Gildengefechte: Elf Sektoren heißen jetzt überall wie auf der Karte – X1X und A2A bis F2A auf der Wasserfall-Karte, A1M, B1O, C1N und D1B auf der Vulkan-Karte. Bisher fehlte ihnen in Listen, kopiertem Text, Alarmen und Pushes der dritte Buchstabe (z. B. „F2“ statt „F2A“)
 
 ##### 5.0.0.0
 **Update**
