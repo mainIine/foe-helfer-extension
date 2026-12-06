@@ -79,6 +79,9 @@ let Reminders = {
 	/** guild code the server no longer accepts (new code, other guild): no reports until it changes */
 	GuildBlocked: '',
 
+	/** Races of the guild channel (🏁): province id → unlock time the mark was set for */
+	GuildRaces: {},
+
 	/** game time of the latest expedition data from the server this session (the stored state may be old) */
 	GexSeenAt: 0,
 
@@ -1053,6 +1056,72 @@ let Reminders = {
 
 
 	/**
+	 * Takes the races of the guild channel from an answer of the server and shows them in the
+	 * battlegrounds module
+	 *
+	 * @param {{id: number, unlock: number}[]} [races]
+	 * @returns {void}
+	 */
+	SetGuildRaces: (races) => {
+		if (!Array.isArray(races)) return;
+
+		const next = Object.fromEntries(races.map(race => [race.id, race.unlock]));
+		if (JSON.stringify(next) === JSON.stringify(Reminders.GuildRaces)) return;
+
+		Reminders.GuildRaces = next;
+		if (typeof Guild_fights !== 'undefined') Guild_fights.RefreshRaces();
+	},
+
+
+	/**
+	 * Whether this helper can mark the sector as a race: it is in a guild channel and the
+	 * sector is a locked focus target of the own guild
+	 *
+	 * @param {Object} [province] Province of the battleground map data
+	 * @returns {boolean}
+	 */
+	CanMarkRace: (province) => !!(Reminders.Targets.guild.code && ExtGuildID && province && province.lockedUntil > GameTime.get()
+		&& typeof Guild_fights !== 'undefined' && Guild_fights.GetFocusTargets().some(target => (target.id || 0) === (province.id || 0))),
+
+
+	/**
+	 * Whether the sector is marked as a race for its current unlock
+	 *
+	 * @param {Object} [province] Province of the battleground map data
+	 * @returns {boolean}
+	 */
+	IsRace: (province) => !!province && Reminders.GuildRaces[province.id || 0] === province.lockedUntil,
+
+
+	/**
+	 * Marks a focus target as a race in the guild channel or takes the mark away. Phones that
+	 * chose "races only" get just these; every member with a helper may mark, the last click wins
+	 *
+	 * @param {number} provinceId
+	 * @returns {Promise<void>}
+	 */
+	ToggleRace: async (provinceId) => {
+		const province = Guild_fights.MapData?.map?.provinces?.[provinceId];
+		if (!Reminders.CanMarkRace(province)) return;
+
+		const answer = await Reminders.GuildCall('race', {
+			channel: Reminders.Targets.guild.code,
+			guild: ExtGuildID,
+			province: province.id || 0,
+			unlock: province.lockedUntil,
+			race: !Reminders.IsRace(province),
+		});
+
+		if (answer.error) {
+			Reminders.GuildToast(answer.error, 'error');
+			return;
+		}
+
+		Reminders.SetGuildRaces(answer.races);
+	},
+
+
+	/**
 	 * Toast of the push hub
 	 *
 	 * @param {string} text
@@ -1117,7 +1186,10 @@ let Reminders = {
 
 		if (answer.error) Reminders.Guild = { error: answer.error };
 		else if (!answer.guild) Reminders.Guild = { error: i18n('Boxes.Reminders.Push.GuildGone') };
-		else Reminders.Guild = { devices: answer.devices.length, pending: answer.pending, admin: answer.admin === true };
+		else {
+			Reminders.Guild = { devices: answer.devices.length, pending: answer.pending, admin: answer.admin === true };
+			Reminders.SetGuildRaces(answer.races);
+		}
 
 		if (Reminders.Targets.guild.code === target.code) Reminders.RenderGuild();
 	},
@@ -1322,6 +1394,7 @@ let Reminders = {
 		else {
 			Reminders.GuildLast = { key, seen, at: now };
 			Reminders.Guild = { devices: answer.devices, pending: answer.pending, admin: answer.admin };
+			Reminders.SetGuildRaces(answer.races);
 		}
 
 		if ($('#Reminders').length) Reminders.RenderGuild();

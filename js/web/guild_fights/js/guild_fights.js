@@ -808,6 +808,43 @@ let Guild_fights = {
 
 
 	/**
+	 * Race toggle of a focus target (🏁) for the guild channel of the push hub: phones that
+	 * chose "races only" get just the races. Empty unless this helper is in a guild channel
+	 *
+	 * @param {number} provId
+	 * @returns {string}
+	 */
+	GetRaceButton: (provId) => {
+		const province = Guild_fights.MapData?.map?.provinces?.[provId];
+
+		if (typeof Reminders === 'undefined' || !Reminders.CanMarkRace(province)) {
+			return '';
+		}
+
+		const active = Reminders.IsRace(province);
+
+		return `<button class="btn btn-slim race-btn${active ? ' active' : ''}" data-id="${provId}" data-original-title="${HTML.i18nTooltip(i18n(active ? 'Boxes.GuildFights.RaceUnmark' : 'Boxes.GuildFights.RaceMark'))}">🏁</button>`;
+	},
+
+
+	/**
+	 * Brings the race buttons of the list and the focus panel in line with the races of the guild channel
+	 *
+	 * @returns {void}
+	 */
+	RefreshRaces: () => {
+		$('#nextup .race-btn').each(function () {
+			const id = $(this).data('id');
+			$(this).replaceWith(Guild_fights.GetRaceButton(id));
+			$(`#nextup .race-btn[data-id="${id}"]`).tooltip({ container: 'body', html: true });
+		});
+
+		Guild_fights.FocusPanelRows = '';
+		Guild_fights.UpdateFocusPanel();
+	},
+
+
+	/**
 	 * Returns the own guild's signal on the given province
 	 *
 	 * @param provinceId
@@ -987,8 +1024,10 @@ let Guild_fights = {
 			canMark = typeof BuildingMarker !== 'undefined' && BuildingMarker.supported,
 			hasAlert = Guild_fights.Alerts.some(a => a.provId === id),
 			blocked = Guild_fights.GetProvinceSignal(id)?.signal === 'ignore',
+			race = typeof Reminders !== 'undefined' && Reminders.IsRace(province),
 			classes = [
 				blocked ? 'blocked' : '',
+				race ? 'race' : '',
 				unlockIn <= 0 ? 'open' : (unlockIn < 180 ? 'soon' : ''),
 				canMark ? 'game-cursor' : '',
 				canMark && BuildingMarker.isProvinceMarked(id) ? 'marked' : '',
@@ -1034,11 +1073,11 @@ let Guild_fights = {
 					${colorDot(province.ownerId)}
 					<span class="battletype ${province.isAttackBattleType ? 'BTattack' : 'BTdefence'}"></span>
 					${blocked ? `<img class="focus-target" src="${srcLinks.get('/guild_battlegrounds/map/shared/guild_battlegrounds_ignore.png', true)}" alt="">` : ''}
-					<b>${province.title}</b>
+					<b>${race ? '🏁 ' : ''}${province.title}</b>
 				</td>
 				${Guild_fights.GetAttritionCell(province)}
 				<td class="text-right focus-status" id="focus-status-${id}"></td>
-				<td class="text-right">${hasAlert || unlockIn > Guild_fights.alertLeadTime ? Guild_fights.GetAlertButton(id) : ''}</td>
+				<td class="text-right">${Guild_fights.GetRaceButton(id)}${hasAlert || unlockIn > Guild_fights.alertLeadTime ? Guild_fights.GetAlertButton(id) : ''}</td>
 			</tr>`,
 		};
 	},
@@ -1070,7 +1109,10 @@ let Guild_fights = {
 		$('#GildFocusTargetsBody').html('<table class="foe-table"><tbody></tbody></table>');
 		Guild_fights.FocusPanelRows = '';
 
-		$panel.on('click', '.setalertbutton', function (e) {
+		$panel.on('click', '.race-btn', function (e) {
+			e.stopPropagation();
+			Reminders.ToggleRace($(this).data('id'));
+		}).on('click', '.setalertbutton', function (e) {
 			e.stopPropagation();
 			Guild_fights.SetAlert($(this).data('id'));
 		}).on('click', '.deletealertbutton', function (e) {
@@ -2072,6 +2114,10 @@ let Guild_fights = {
 				Guild_fights.SetAlert($(this).data('id'));
 				e.stopPropagation();
 			});
+			$('#nextup').on('click', '.race-btn', function (e) {
+				e.stopPropagation();
+				Reminders.ToggleRace($(this).data('id'));
+			});
 			$('#nextup').on('click', '.building-marker-btn', async function (e) {
 				e.stopPropagation();
 				const btn = $(this);
@@ -2428,7 +2474,7 @@ let Guild_fights = {
 				nextup.push(`<td class="text-right">${prov[x].owner !== own.clan.name ? Guild_fights.GetSendButtons(prov[x].id) : ''}</td>`);
 
 				nextup.push(`<td class="text-right" style="white-space:nowrap">
-					${Guild_fights.GetMarkerButton(prov[x].id)}<span id="alert-${prov[x]['id']}">${Guild_fights.GetAlertButton(prov[x].id)}</span>
+					${Guild_fights.GetRaceButton(prov[x].id)}${Guild_fights.GetMarkerButton(prov[x].id)}<span id="alert-${prov[x]['id']}">${Guild_fights.GetAlertButton(prov[x].id)}</span>
 					</td>`);
 				nextup.push('</tr>');
 			}
