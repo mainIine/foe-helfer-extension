@@ -836,7 +836,8 @@ let Guild_fights = {
 	RefreshRaces: () => {
 		$('#nextup .race-btn').each(function () {
 			const id = $(this).data('id');
-			$(this).replaceWith(Guild_fights.GetRaceButton(id));
+			// hide first: the tooltip of a replaced button would stay on the screen for good
+			$(this).tooltip('hide').replaceWith(Guild_fights.GetRaceButton(id));
 			$(`#nextup .race-btn[data-id="${id}"]`).tooltip({ container: 'body', html: true });
 		});
 
