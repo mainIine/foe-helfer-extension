@@ -10,6 +10,7 @@
 - Push-Zentrale: Rennen im Gildenkanal – Gefechtsoffiziere markieren im Gildengefecht ein Fokus-Ziel mit 🏁 als Rennen, und wer auf dem Handy „nur Rennen“ wählt, bekommt nur diese statt aller Fokus-Ziele
 - Gildengefechte: Der Sektor-Alarm nennt die Uhrzeit der Entsperrung, z. B. „Provinz E3A wird entsperrt – 14:57:09“ – auch im Push aufs Handy. Die Meldungen des Gildenkanals nennen sie ebenfalls, in der Ortszeit des jeweiligen Handys
 - Push-Zentrale: „Link kopieren“ im Gildenkanal kopiert nur noch den Link selbst, ohne „https://“ und ohne Text davor – so stuft ihn der Spiel-Chat nicht mehr als Spam ein
+- Gildengefechte: Beim Kopieren von Sektoren lässt sich das Rennen-Zeichen (🏁) des Gildenkanals mitkopieren – neuer Haken in den Einstellungen unter „Kopieren“
 
 **Bugfixes**
 
