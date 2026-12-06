@@ -577,11 +577,11 @@ alertsDB.version(1).stores({
 		}
 
 		// guild channel of the push hub: calls of the game tab, which CORS keeps from the API
-		const guildRoutes = { create: 'guildCreate', sync: 'guildSync', status: 'status', rotate: 'guildRotate', delete: 'guildDelete' };
+		const guildRoutes = { create: 'guildCreate', sync: 'guildSync', status: 'status', rotate: 'guildRotate', delete: 'guildDelete', race: 'guildRace' };
 
 		/**
 		 * Forwards a guild channel call to the push API; the world is that of the calling tab
-		 * @param {string} name create | sync | status | rotate | delete
+		 * @param {string} name create | sync | status | rotate | delete | race
 		 * @param {Object} body fields of the call, the guild code as "channel" (not for create)
 		 * @param {string} server origin of the world
 		 * @returns {Promise<Object>} answer with status OK
