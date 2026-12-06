@@ -1096,12 +1096,14 @@ let Reminders = {
 
 
 	/**
-	 * Whether the sector is marked as a race for its current unlock
+	 * Whether the sector is marked as a race for its current unlock. An open sector
+	 * has no unlock time and is never a race - without the check it would match
+	 * every sector that carries no mark (undefined on both sides)
 	 *
 	 * @param {Object} [province] Province of the battleground map data
 	 * @returns {boolean}
 	 */
-	IsRace: (province) => !!province && Reminders.GuildRaces[province.id || 0] === province.lockedUntil,
+	IsRace: (province) => !!province?.lockedUntil && Reminders.GuildRaces[province.id || 0] === province.lockedUntil,
 
 
 	/**
