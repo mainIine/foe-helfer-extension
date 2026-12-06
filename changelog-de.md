@@ -11,6 +11,7 @@
 - Gildengefechte: Der Sektor-Alarm nennt die Uhrzeit der Entsperrung, z. B. „Provinz E3A wird entsperrt – 14:57:09“ – auch im Push aufs Handy. Die Meldungen des Gildenkanals nennen sie ebenfalls, in der Ortszeit des jeweiligen Handys
 - Push-Zentrale: „Link kopieren“ im Gildenkanal kopiert nur noch den Link selbst, ohne „https://“ und ohne Text davor – so stuft ihn der Spiel-Chat nicht mehr als Spam ein
 - Gildengefechte: Beim Kopieren von Sektoren lässt sich das Rennen-Zeichen (🏁) des Gildenkanals mitkopieren – neuer Haken in den Einstellungen unter „Kopieren“
+- Gildengefechte: Rennen (🏁) gleichen sich zwischen allen Helfern im Gildenkanal ab – setzt oder entfernt ein anderer Gefechtsoffizier ein Rennen, siehst du das nach spätestens einer halben Minute, solange die Gildengefechte-Box oder das Fenster „Fokus-Ziele“ offen ist
 - Effizienzbewertung: Neuer Reiter „LG-Stufen“ – zeigt für jedes deiner Legendären Bauwerke, wie es auf den Stufen 101, 200/201, 301, 401 und 500 abschneiden würde, bewertet mit deinen eigenen Einstellungen. Die Farben von Rot bis Grün vergleichen mit dem Durchschnitt deiner Stadt, ein Tooltip schlüsselt jede Stufe auf, und Boni, die die Bewertung nicht erfasst, stehen daneben
 
 **Bugfixes**
