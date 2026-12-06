@@ -179,6 +179,11 @@ let Reminders = {
 				other: i18n('Boxes.Reminders.Other.Lead'),
 			},
 			webhooks = (typeof Discord !== 'undefined' ? Discord.WebHooksUrls : []).filter(hook => hook?.url),
+			// one framed section per push target; its title carries the help tooltip
+			group = (name, title, tooltip, sub, body) => `<section class="reminders-push-group" data-group="${name}">
+				<h3><label data-original-title="${HTML.i18nTooltip(i18n(tooltip))}">${title}</label><small>${sub}</small></h3>
+				${body}
+			</section>`,
 			rows = Reminders.Kinds.map(kind => `<tr class="${s[kind].on || kind === 'other' ? '' : 'off'}" data-kind="${kind}">
 				<td class="text-center">${kind === 'other' ? '' : `<input type="checkbox" class="reminders-on" data-kind="${kind}"${s[kind].on ? ' checked' : ''}>`}</td>
 				<td><strong>${i18n(`Boxes.Reminders.${Reminders.I18nKey(kind)}.Title`)}</strong><br><small>${when[kind]}</small></td>
@@ -197,27 +202,27 @@ let Reminders = {
 			</table>
 			<div class="reminders-push-targets">
 				<h2>${i18n('Boxes.Reminders.Push.Title')}</h2>
-				<p class="reminders-hint">${i18n('Boxes.Reminders.Push.Info')}</p>
-				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.PhoneTT'))}">${i18n('Boxes.Reminders.Push.Phone')}</label>
-				<span class="reminders-phone" id="reminders-phone"></span>
-				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.GuildTT'))}">${i18n('Boxes.Reminders.Push.Guild')}</label>
-				<span class="reminders-phone" id="reminders-guild"></span>
-				<span class="reminders-guild-admin" id="reminders-guild-admin"></span>
-				<small class="reminders-hint reminders-guild-hint">${i18n('Boxes.Reminders.Push.GuildNoHelper')}</small>
-				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.DiscordTT'))}">${i18n('Boxes.Reminders.Push.Discord')}</label>
-				<input type="text" class="reminders-target" data-target="discord.url" list="reminders-webhooks" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${t.discord.url}">
-				<datalist id="reminders-webhooks">${webhooks.map(hook => `<option value="${HTML.escapeHtml(hook.url)}">${HTML.escapeHtml(hook.name || '')}</option>`).join('')}</datalist>
-				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.MentionTT'))}">${i18n('Boxes.Reminders.Push.Mention')}</label>
-				<input type="text" class="reminders-target" data-target="discord.mention" spellcheck="false" inputmode="numeric" placeholder="123456789012345678" value="${t.discord.mention}">
-				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.NtfyTT'))}">${i18n('Boxes.Reminders.Push.Ntfy')}</label>
-				<span class="reminders-ntfy">
-					<input type="text" class="reminders-target" data-target="ntfy.url" spellcheck="false" placeholder="foe-…" value="${Reminders.NtfyTopic(t.ntfy.url)}">
-					<button class="btn btn-slim" id="reminders-ntfy-random">${i18n('Boxes.Reminders.Push.Random')}</button>
-					<button class="btn btn-slim" id="reminders-ntfy-qr" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.QrTT'))}">${i18n('Boxes.Reminders.Push.Qr')}</button>
-				</span>
+				${group('phone', i18n('Boxes.Reminders.Push.Phone'), 'Boxes.Reminders.Push.PhoneTT', i18n('Boxes.Reminders.Push.PhoneSub'), '<div class="reminders-phone" id="reminders-phone"></div>')}
+				${group('discord', 'Discord', 'Boxes.Reminders.Push.DiscordTT', i18n('Boxes.Reminders.Push.DiscordSub'), `<div class="reminders-push-fields">
+					<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.DiscordTT'))}">${i18n('Boxes.Reminders.Push.Discord')}</label>
+					<input type="text" class="reminders-target" data-target="discord.url" list="reminders-webhooks" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${t.discord.url}">
+					<datalist id="reminders-webhooks">${webhooks.map(hook => `<option value="${HTML.escapeHtml(hook.url)}">${HTML.escapeHtml(hook.name || '')}</option>`).join('')}</datalist>
+					<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.MentionTT'))}">${i18n('Boxes.Reminders.Push.Mention')}</label>
+					<input type="text" class="reminders-target" data-target="discord.mention" spellcheck="false" inputmode="numeric" placeholder="123456789012345678" value="${t.discord.mention}">
+				</div>`)}
+				${group('ntfy', 'ntfy', 'Boxes.Reminders.Push.NtfyTT', i18n('Boxes.Reminders.Push.NtfySub'), `<div class="reminders-push-fields">
+					<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.NtfyTT'))}">${i18n('Boxes.Reminders.Push.Ntfy')}</label>
+					<span class="reminders-ntfy">
+						<input type="text" class="reminders-target" data-target="ntfy.url" spellcheck="false" placeholder="foe-…" value="${Reminders.NtfyTopic(t.ntfy.url)}">
+						<button class="btn btn-slim" id="reminders-ntfy-random">${i18n('Boxes.Reminders.Push.Random')}</button>
+						<button class="btn btn-slim" id="reminders-ntfy-qr" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.QrTT'))}">${i18n('Boxes.Reminders.Push.Qr')}</button>
+					</span>
+				</div>`)}
+				<div class="reminders-push-actions"><button class="btn" id="reminders-test">${i18n('Boxes.Reminders.Push.Test')}</button></div>
+				${group('guild', i18n('Boxes.Reminders.Push.Guild'), 'Boxes.Reminders.Push.GuildTT', i18n('Boxes.Reminders.Push.GuildSub'), `<div class="reminders-phone" id="reminders-guild"></div>
+					<div class="reminders-guild-admin" id="reminders-guild-admin"></div>
+					<small class="reminders-hint reminders-guild-hint">${i18n('Boxes.Reminders.Push.GuildNoHelper')}</small>`)}
 				<div class="reminders-qr" id="reminders-qr"></div>
-				<span></span>
-				<span><button class="btn" id="reminders-test">${i18n('Boxes.Reminders.Push.Test')}</button></span>
 			</div>`);
 
 		$('#RemindersBody [data-original-title]').tooltip({ container: 'body', html: true });
@@ -841,6 +846,8 @@ let Reminders = {
 
 		if (open && kind !== 'ntfy' && !code) open = false;
 
+		// the code opens inside the section that asked for it
+		if (open) $qr.appendTo(`#RemindersBody .reminders-push-group[data-group="${kind}"]`);
 		$qr.toggleClass('open', open).data('kind', open ? kind : '');
 
 		if (!open) {
