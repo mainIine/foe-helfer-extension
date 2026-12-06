@@ -224,6 +224,7 @@ let Reminders = {
 				<div class="reminders-push-actions"><button class="btn" id="reminders-test">${i18n('Boxes.Reminders.Push.Test')}</button></div>
 				${group('guild', i18n('Boxes.Reminders.Push.Guild'), 'Boxes.Reminders.Push.GuildTT', i18n('Boxes.Reminders.Push.GuildSub'), `<div class="reminders-phone" id="reminders-guild"></div>
 					<div class="reminders-guild-admin" id="reminders-guild-admin"></div>
+					<small class="reminders-hint" id="reminders-guild-races">${i18n('Boxes.Reminders.Push.GuildRaces')}</small>
 					<small class="reminders-hint reminders-guild-hint">${i18n('Boxes.Reminders.Push.GuildNoHelper')}</small>`)}
 				<div class="reminders-qr" id="reminders-qr"></div>
 			</div>`);
@@ -261,7 +262,8 @@ let Reminders = {
 			.on('click', '#reminders-phone-remove', () => Reminders.RemovePhone())
 			.on('click', '#reminders-guild-create', () => Reminders.CreateGuild())
 			.on('click', '#reminders-guild-join', () => Reminders.JoinGuild())
-			.on('keydown', '#reminders-guild-input', (e) => e.key === 'Enter' && Reminders.JoinGuild())
+			// block body: a returned false makes jQuery cancel the key, the field would take neither typing nor Ctrl+V
+			.on('keydown', '#reminders-guild-input', (e) => { if (e.key === 'Enter') Reminders.JoinGuild(); })
 			.on('click', '#reminders-guild-copy', () => Reminders.CopyGuildLink(i18n('Boxes.Reminders.Push.GuildCopied')))
 			.on('click', '#reminders-guild-qr', () => Reminders.ShowQr(!Reminders.QrOpen('guild'), 'guild'))
 			.on('click', '#reminders-guild-rotate', () => Reminders.RotateGuild())
@@ -1141,6 +1143,9 @@ let Reminders = {
 		const target = Reminders.Targets.guild,
 			state = Reminders.Guild;
 
+		// where "races only" is chosen: only of interest once there is a channel
+		$('#reminders-guild-races').toggle(!!target.code);
+
 		if (!target.code) {
 			$('#reminders-guild').html(`<input type="text" id="reminders-guild-input" spellcheck="false" placeholder="${i18n('Boxes.Reminders.Push.GuildInput')}">
 				<button class="btn btn-slim" id="reminders-guild-join">${i18n('Boxes.Reminders.Push.GuildJoin')}</button>
@@ -1261,8 +1266,8 @@ let Reminders = {
 	 * @returns {void}
 	 */
 	CopyGuildLink: (text) => {
-		// the chat text says right away that members need no FoE Helper
-		helper.str.copyToClipboard(`${i18n('Boxes.Reminders.Push.GuildChat')} ${Reminders.GuildUrl(Reminders.Targets.guild.code)}`);
+		// bare link without protocol and without lead text: the game chat flags everything with a protocol as spam
+		helper.str.copyToClipboard(Reminders.GuildUrl(Reminders.Targets.guild.code).replace('https://', ''));
 		Reminders.GuildToast(text);
 	},
 

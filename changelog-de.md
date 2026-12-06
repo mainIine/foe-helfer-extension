@@ -8,11 +8,13 @@
 - Gildengefechte: Das Fenster „Fokus-Ziele“ zeigt auf Wunsch auch die Sektoren, die deine Gilde gesperrt hat – mit Handsymbol und blauem Rand, so fällt sofort auf, wenn dort jemand angreift (Einstellung in der Gildengefechte-Box)
 - Push-Zentrale: Handy, Discord, ntfy und der Gildenkanal stehen jeweils in einem eigenen Kasten mit einer kurzen Zeile, wofür sie gut sind; der QR-Code öffnet sich direkt im passenden Kasten
 - Push-Zentrale: Rennen im Gildenkanal – markiert im Gildengefecht ein Fokus-Ziel mit 🏁 als Rennen, und wer auf dem Handy „nur Rennen“ wählt, bekommt nur diese statt aller Fokus-Ziele
+- Push-Zentrale: „Link kopieren“ im Gildenkanal kopiert nur noch den Link selbst, ohne „https://“ und ohne Text davor – so stuft ihn der Spiel-Chat nicht mehr als Spam ein
 
 **Bugfixes**
 
 - Blaue Galaxie: Güter und Gildengüter zeigen jetzt dieselben Mengen wie das Spiel – dein Güter-Bonus wird mitgerechnet
 - City Builder: Zweispurige Straßen liegen im Plan immer bündig aneinander – um ein Feld versetzte 2x2-Stücke lässt das Spiel nicht bauen
+- Push-Zentrale: Ins Feld für den Gildenlink lässt sich wieder tippen und mit Strg+V einfügen – bisher ging nur Rechtsklick → Einfügen
 
 ##### 5.0.0.0
 **Update**

@@ -8,11 +8,13 @@
 - Guild Battlegrounds: on request the focus targets panel also lists the sectors your guild blocked – with a hand icon and a blue edge, so an attack on them stands out at once (setting in the Guild Battlegrounds box)
 - Push Hub: phone, Discord, ntfy and the guild channel each sit in a box of their own with a short line on what they are for; the QR code opens right in the matching box
 - Push Hub: races in the guild channel – mark a focus target in the Guild Battlegrounds with 🏁 as a race, and phones set to “races only” get just these instead of every focus target
+- Push Hub: “Copy link” of the guild channel copies just the link, without “https://” and without a text in front – so the game chat no longer flags it as spam
 
 **Bugfixes**
 
 - Blue Galaxy: goods and guild goods now show the same amounts as the game – your goods boost is included
 - City Builder: two-lane roads in the plan always line up – the game does not let you build 2x2 pieces offset by one tile
+- Push Hub: the field for the guild link takes typing and Ctrl+V again – so far only right click → paste worked
 
 ##### 5.0.0.0
 **Update**
