@@ -119,6 +119,7 @@
 }
 
 #Reminders .reminders-push-group h3 label {
+	font-size: 13px;
 	color: var(--sunflower);
 	font-weight: bold;
 }
@@ -141,6 +142,10 @@
 	grid-template-columns: max-content 1fr;
 	align-items: center;
 	gap: 5px 10px;
+}
+
+#Reminders .reminders-push-fields label {
+	font-size: 12px;
 }
 
 #Reminders .reminders-push-targets input {
