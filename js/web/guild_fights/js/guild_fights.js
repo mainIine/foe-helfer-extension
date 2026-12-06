@@ -810,6 +810,7 @@ let Guild_fights = {
 	/**
 	 * Race toggle of a focus target (🏁) for the guild channel of the push hub: phones that
 	 * chose "races only" get just the races. Empty unless this helper is in a guild channel
+	 * and the player is battleground officer
 	 *
 	 * @param {number} provId
 	 * @returns {string}

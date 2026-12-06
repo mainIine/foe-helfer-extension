@@ -1076,13 +1076,22 @@ let Reminders = {
 
 
 	/**
-	 * Whether this helper can mark the sector as a race: it is in a guild channel and the
-	 * sector is a locked focus target of the own guild
+	 * Whether the player holds the guild right "battleground officer" - the right the game asks
+	 * for to mark provinces (clan_permissions & 64)
+	 *
+	 * @returns {boolean}
+	 */
+	IsGbgOfficer: () => (ExtGuildPermission & GuildMemberStat.GuildPermission_GBGOfficer) > 0,
+
+
+	/**
+	 * Whether this helper can mark the sector as a race: it is in a guild channel, the player is
+	 * battleground officer and the sector is a locked focus target of the own guild
 	 *
 	 * @param {Object} [province] Province of the battleground map data
 	 * @returns {boolean}
 	 */
-	CanMarkRace: (province) => !!(Reminders.Targets.guild.code && ExtGuildID && province && province.lockedUntil > GameTime.get()
+	CanMarkRace: (province) => !!(Reminders.Targets.guild.code && ExtGuildID && Reminders.IsGbgOfficer() && province && province.lockedUntil > GameTime.get()
 		&& typeof Guild_fights !== 'undefined' && Guild_fights.GetFocusTargets().some(target => (target.id || 0) === (province.id || 0))),
 
 
@@ -1097,7 +1106,8 @@ let Reminders = {
 
 	/**
 	 * Marks a focus target as a race in the guild channel or takes the mark away. Phones that
-	 * chose "races only" get just these; every member with a helper may mark, the last click wins
+	 * chose "races only" get just these; every battleground officer with a helper in the channel
+	 * may mark, the last click wins
 	 *
 	 * @param {number} provinceId
 	 * @returns {Promise<void>}
