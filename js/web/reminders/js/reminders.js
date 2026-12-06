@@ -1262,8 +1262,8 @@ let Reminders = {
 	 * @returns {void}
 	 */
 	CopyGuildLink: (text) => {
-		// the chat text says right away that members need no FoE Helper
-		helper.str.copyToClipboard(`${i18n('Boxes.Reminders.Push.GuildChat')} ${Reminders.GuildUrl(Reminders.Targets.guild.code)}`);
+		// bare link without protocol and without lead text: the game chat flags everything with a protocol as spam
+		helper.str.copyToClipboard(Reminders.GuildUrl(Reminders.Targets.guild.code).replace('https://', ''));
 		Reminders.GuildToast(text);
 	},
 
