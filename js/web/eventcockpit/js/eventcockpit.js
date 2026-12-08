@@ -688,9 +688,11 @@ let EventCockpit = {
 
 	/**
 	 * Section with the event quests: solved quests, upcoming milestones and the
-	 * open quests with the progress of every task. A met task is marked, the
-	 * other tasks of a solved "or" group are dimmed and an open task gets a
-	 * suggestion where the helper knows one.
+	 * open quests with the progress of every task. Quests with several task groups
+	 * or alternatives show every group as a box (all boxes are needed, "or" tasks
+	 * inside a box are split by a divider). A met task is marked, the other tasks
+	 * of a solved "or" group are dimmed and an open task gets a suggestion where
+	 * the helper knows one.
 	 *
 	 * @param {{id: string}} event running event
 	 * @returns {string} HTML
@@ -714,17 +716,23 @@ let EventCockpit = {
 					.map(group => ({ either: group.type === 'or', list: group.conditionIds.map(id => conditions.find(c => c.id === id)).filter(Boolean) }))
 					.filter(group => group.list.length > 0);
 
-			// one task of an "or" group is enough, the others then need no attention
-			const lines = groups.map(group => {
-				const solved = group.either && group.list.some(isMet);
+			// like in the game every group gets a box of its own once the quest has more than one
+			// group or alternatives: all boxes are needed, inside a box "or" alternatives are split
+			// by a divider. One task of an "or" group is enough, the others then need no attention
+			const boxed = groups.length > 1 || groups.some(group => group.either),
+				lines = groups.map(group => {
+					const solved = group.either && group.list.some(isMet),
+						done = solved || group.list.every(isMet);
 
-				return group.list.map(c => {
-					const met = isMet(c);
-					return `<div class="ec-cond${met ? ' met' : solved ? ' skipped' : ''}">
-							<span>${HTML.escapeHtml(c.description || '')}</span>${EventCockpit.Bar(c.currentProgress || 0, c.maxProgress)}
-						</div>${met || solved ? '' : EventCockpit.Tips.Render(c)}`;
-				}).join(group.either ? `<div class="ec-or">${i18n('Boxes.EventCockpit.Or')}</div>` : '');
-			}).join('');
+					const tasks = group.list.map(c => {
+						const met = isMet(c);
+						return `<div class="ec-cond${met ? ' met' : solved ? ' skipped' : ''}">
+								<span>${HTML.escapeHtml(c.description || '')}</span>${EventCockpit.Bar(c.currentProgress || 0, c.maxProgress)}
+							</div>${met || solved ? '' : EventCockpit.Tips.Render(c)}`;
+					}).join(group.either ? `<div class="ec-or"><span>${i18n('Boxes.EventCockpit.Or')}</span></div>` : '');
+
+					return boxed ? `<div class="ec-group${done ? ' done' : ''}">${tasks}</div>` : tasks;
+				}).join('');
 
 			return `<tr${quest.state === 'collectReward' ? ' class="ready"' : ''}>
 					<td><b>${HTML.escapeHtml(quest.title || '')}</b>${quest.state === 'collectReward' ? `<span class="ec-ready">${i18n('Boxes.EventCockpit.TaskReady')}</span>` : ''}${lines}</td>
