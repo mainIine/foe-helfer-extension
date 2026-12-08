@@ -315,7 +315,15 @@ Object.assign(Productions, {
 						updateGroup.values += amount
 					}
 
-					rowA.push('<td '+((type.includes('att') || type.includes('def')) ? 'colspan="3"' : '')+' data-number="'+Technologies.Eras[building.eraName]+'" exportvalue="'+i18n("Eras."+Technologies.Eras[building.eraName]+".short")+'">' + i18n("Eras."+Technologies.Eras[building.eraName]+".short") + '</td>')
+					if (type === 'special_goods') {
+						// special goods belong to their own era, not to the one of the building
+						const eras = Productions.getSpecialGoodsEras(building);
+						const label = eras.map(era => i18n('Eras.' + era + '.short')).filter((x, i, all) => i === 0 || i === all.length - 1).join('–');
+						rowA.push('<td data-number="' + eras[eras.length - 1] + '" exportvalue="' + label + '">' + label + '</td>');
+					}
+					else {
+						rowA.push('<td '+((type.includes('att') || type.includes('def')) ? 'colspan="3"' : '')+' data-number="'+Technologies.Eras[building.eraName]+'" exportvalue="'+i18n("Eras."+Technologies.Eras[building.eraName]+".short")+'">' + i18n("Eras."+Technologies.Eras[building.eraName]+".short") + '</td>');
+					}
 					if (!type.includes('att') && !type.includes('def')) {
 						let time = "-"
 						let showRelativeProductionTime = JSON.parse(localStorage.getItem('productionsShowRelativeTime')||"false")
@@ -408,6 +416,34 @@ Object.assign(Productions, {
 				content = Productions.buildQITable(type)
 
 			return content
+	},
+
+
+	/**
+	 * Eras of the special goods a building produces (each special good belongs to one era,
+	 * e.g. promethium to the Arctic Future). A rolled production names its goods; a placeholder
+	 * like "random_special_good_up_to_age" stands for every special good up to the building's era.
+	 *
+	 * @param {Object} building - The processed building.
+	 * @returns {number[]} Sorted era ids (Technologies.Eras), the building's era if nothing is known.
+	 */
+	getSpecialGoodsEras: (building) => {
+		const special = FHResourcesList.filter(x => x.abilities?.specialResource?.type === 'specialResource');
+		const buildingEra = Technologies.Eras[building.eraName];
+		const idsOf = (productions) => (productions || []).flat().filter(p => p?.type === 'special_goods').flatMap(p => Object.keys(p.resources));
+
+		const eras = new Set();
+		for (const productions of [building.state?.production, building.production]) {
+			for (const id of idsOf(productions)) {
+				const good = special.find(x => x.id === id);
+				if (good) eras.add(Technologies.Eras[good.era]);
+				else if (id.includes('up_to_age')) special.filter(x => Technologies.Eras[x.era] <= buildingEra).forEach(x => eras.add(Technologies.Eras[x.era]));
+			}
+			// the rolled goods of the current production are the most precise answer
+			if (eras.size) break;
+		}
+
+		return eras.size ? [...eras].sort((a, b) => a - b) : [buildingEra];
 	},
 
 

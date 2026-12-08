@@ -40,6 +40,9 @@ Object.assign(Productions, {
 	/** @type {Object<string, number>} city/inventory counts per entity id ("<id>C" / "<id>I") and city counts per entity and era ("<id>|<era>C"), filled by CalcRatingBody */
 	RatingBuildingCount: {},
 
+	/** @type {Object<string, Object>} rows of the great building level view by building id, filled by CalcRatingGBLevels */
+	RatingGBLevelData: {},
+
 
 	/**
 	 * Key of the per-era city count of a building in RatingBuildingCount
@@ -501,20 +504,18 @@ Object.assign(Productions, {
 
 
 		/**
-		 * Generates HTML list items for the preset selection menu.
+		 * Generates HTML list items for the preset selection menu, one tab per preset labelled with its running number
+		 * ("Preset 1", "Preset 2", …).
 		 *
 		 * @returns {string} HTML string of list items representing available presets.
 		 */
 		getPresetOptions: () => {
-			const presets = Productions.Rating.Presets?.presets || {};
-			const activeId = Productions.Rating.Presets?.activePresetId;
-			let listItems = '';
-			let i = 1;
-			for (let [id, preset] of Object.entries(presets)) {
-				listItems += `<li data-id="${id}" ${id === activeId ? 'class="active"' : ''}>${i}</li>`;
-				i++;
-			}
-			return listItems;
+			const activeId = Productions.Rating.Presets?.activePresetId,
+				label = i18n('Boxes.ProductionsRating.PresetTab');
+
+			return Object.keys(Productions.Rating.Presets?.presets || {})
+				.map((id, index) => `<li data-id="${id}"${id === activeId ? ' class="active"' : ''}>${HTML.i18nReplacer(label, { number: index + 1 })}</li>`)
+				.join('');
 		},
 
 
@@ -753,9 +754,7 @@ Object.assign(Productions, {
 
 		// one row per building and era: copies in other eras (e.g. aged down ascended buildings) are rated separately
 		for (const building of Productions.BuildingsAll) {
-			if (building === undefined || building.type === 'street' || building.type === 'military' || building.id >= 2000000000 || building.type.includes('hub')) {
-				continue
-			}
+			if (Productions.RatingSkips(building)) continue;
 
 			let compare = building.name;
 			if (Allies.buildingList?.[building.id] && withAllies) {
@@ -804,6 +803,10 @@ Object.assign(Productions, {
 			h.push(Productions.CalcRatingSettings());
 		}
 
+		else if (Productions.RatingCurrentTab === 'GBLevels') {
+			h.push(Productions.CalcRatingGBLevels());
+		}
+
 		else if (Productions.RatingCurrentTab === 'Results') {
 			helper.preloader.show('#ProductionsRating');
 
@@ -849,7 +852,7 @@ Object.assign(Productions, {
 			const checked = (key) => Productions.efficiencySettings[key] ? ' checked' : '';
 
 			h.push('<div class="ratingtable">');
-			h.push('<a id="RatingsResults" class="toggle-tab btn btn-slim" data-value="Settings">' + i18n('Boxes.ProductionsRating.Settings') + '</a>')
+			h.push(Productions.RatingTabButtons(Productions.RatingHasGBLevels() ? ['Settings', 'GBLevels'] : ['Settings']));
 			h.push('<table class="foe-table sortable-table TSinactive exportable">');
 			h.push('<thead class="sticky">');
 
@@ -1228,8 +1231,9 @@ Object.assign(Productions, {
 			// checkbox states are rendered inline, only sync the body classes with the settings.
 			// no trigger("click") here: the synthetic clicks re-entered CalcRatingBody endlessly
 			// via the chainmax recalc in the showLimited/inventorybuildings handlers
+			// they only belong to the result list: "only highlighted" would hide every row of the other views
 			for (const key of ['tilevalues', 'showitems', 'showhighlighted', 'inventorybuildings', 'gBs', 'showLimited', 'chainmax', 'showallies', 'replacements']) {
-				$('#ProductionsRatingBody').toggleClass(key, !!Productions.efficiencySettings[key]);
+				$('#ProductionsRatingBody').toggleClass(key, Productions.RatingCurrentTab === 'Results' && !!Productions.efficiencySettings[key]);
 			}
 
 			$('#findMetaBuilding').on('input', function () {
@@ -1423,7 +1427,7 @@ Object.assign(Productions, {
 	CalcRatingSettings: () => {
 		let h = [];
 		h.push('<div id="ProductionsRatingSettings">');
-			h.push('<a id="RatingsResults" class="toggle-tab btn btn-slim" data-value="Results"><span>' + i18n('Boxes.ProductionsRating.Results') + '</span></a>')
+			h.push(Productions.RatingTabButtons(['Results']));
 			Productions.Rating.ensurePresets();
 			h.push('<div class="tabs rating-presets dark-bg">')
 			h.push(`<ul id="ratingPresetSelect" class="no-grow horizontal dark-bg clickable">
@@ -1650,6 +1654,410 @@ Object.assign(Productions, {
 		}
 		else
 			return 0
+	},
+
+
+	/**
+	 * Checks whether the rating box leaves a building out: streets, military
+	 * buildings, hubs and entities off the grid are never rated.
+	 *
+	 * @param {?Object} building - The processed building.
+	 * @returns {boolean}
+	 */
+	RatingSkips: (building) => building === undefined || building.type === 'street' || building.type === 'military' || building.id >= 2000000000 || building.type.includes('hub'),
+
+
+	/**
+	 * Buttons in the top right corner that switch to the other views of the rating box.
+	 *
+	 * @param {string[]} tabs - Views to offer ('Results', 'GBLevels' or 'Settings'), the first one ends up rightmost.
+	 * @returns {string} HTML string.
+	 */
+	RatingTabButtons: (tabs) => tabs.map((tab, index) =>
+		`<a${index === 0 ? ' id="RatingsResults"' : ''} class="toggle-tab rating-tab btn btn-slim" data-value="${tab}">${i18n('Boxes.ProductionsRating.' + tab)}</a>`
+	).join(''),
+
+
+	/**
+	 * Checks whether the great building level view has something to show: the own
+	 * city is rated and the game data lists the bonuses of the great buildings per level.
+	 *
+	 * @returns {boolean}
+	 */
+	RatingHasGBLevels: () => ActiveMap !== 'OtherPlayer' && GreatBuildings.HasReworkData(),
+
+
+	/**
+	 * Average score per tile of the rated buildings standing in the city, weighted by
+	 * their area - the reference of the colour scale in the great building level view.
+	 * Linked chains count once with the area of the whole chain, like in the result list.
+	 *
+	 * @returns {number} Score as the result list shows it (100 meets the targets of the settings).
+	 */
+	RatingCityAverage: () => {
+		const rated = Productions.rateBuildings(Productions.BuildingsAll.filter(building => !Productions.RatingSkips(building) && !building.isInInventory));
+		let area = 0,
+			sum = 0;
+
+		for (const building of rated) {
+			const tiles = building.size.width * building.size.length;
+
+			area += tiles;
+			sum += building.rating.totalScore * 100 * tiles;
+		}
+
+		return (area > 0 ? sum / area : 0);
+	},
+
+
+	/**
+	 * Colour step of a score on the traffic light scale of the efficiency heatmap:
+	 * -3 (far below the reference, red) to 3 (far above it, green).
+	 *
+	 * @param {number} score - Score to colour.
+	 * @param {number} reference - Score that counts as average.
+	 * @returns {number}
+	 */
+	RatingStep: (score, reference) => {
+		const deviation = (reference ? (score - reference) / Math.abs(reference) : Math.sign(score));
+
+		return CityMap.EfficiencyMap.Steps.filter(limit => deviation >= limit).length - 3;
+	},
+
+
+	/**
+	 * Product of a great building production bonus in the format of the city state, for
+	 * bonuses the building does not produce at the moment. Only for bonuses whose product
+	 * is certain (all checked against running productions): plain resources carry the bonus
+	 * value under their own name, guild goods pay it for every good of the current era,
+	 * units come as an amount.
+	 *
+	 * @param {string} type - Bonus type, e.g. 'strategy_points'.
+	 * @param {number} value - Bonus value.
+	 * @returns {?Object} The product, null when its format is not known.
+	 */
+	RatingGBProduct: (type, value) => {
+		if (['strategy_points', 'money', 'supplies', 'medals'].includes(type)) {
+			return { name: type, product: { resources: { [type]: value } } };
+		}
+		if (type === 'clan_goods') {
+			return { name: type, goods: GoodsList.filter(good => good.era === CurrentEra).map(good => ({ good_id: good.id, value: value })) };
+		}
+		if (type === 'penal_unit') {
+			return { name: type, amount: value };
+		}
+
+		return null;
+	},
+
+
+	/**
+	 * Copy of a placed great building as it would be on another level, to send it
+	 * through the same rating as the real one. The bonuses take the values the metadata
+	 * lists for the level (it only lists a few level breakpoints), the running productions
+	 * are scaled with their bonus - the game names every product after its bonus and
+	 * derives all its amounts from the bonus value. Production bonuses the building
+	 * does not produce yet only count where their product is certain (see RatingGBProduct).
+	 *
+	 * @param {Object} placed - The placed city entity.
+	 * @param {Object} meta - City entity metadata of the great building.
+	 * @param {number} level - Level breakpoint of the metadata.
+	 * @param {?Object} [only=null] - Metadata bonus the copy is limited to, null for all bonuses.
+	 * @returns {{entity: Object, missing: Object[]}} The copy and the production bonuses it lacks.
+	 */
+	RatingGBAtLevel: (placed, meta, level, only = null) => {
+		const current = placed.state?.current_product,
+			running = (current?.products || (current ? [current] : [])),
+			live = MainParser.GetGBBonuses(placed),
+			bonuses = [],
+			products = [],
+			missing = [];
+
+		for (const bonus of meta.bonuses.flatMap(tier => tier.bonuses || [])) {
+			const value = bonus.valuesMap?.[level]?.value;
+			if ((only && bonus !== only) || !(value > 0)) continue;
+
+			bonuses.push({
+				type: bonus.type,
+				value: value,
+				amount: bonus.valuesMap[level].amount,
+				bonusCategory: bonus.bonusCategory,
+				targetedFeature: bonus.targetedFeature || 'all',
+				isBonusMultiplier: !!bonus.isBonusMultiplier,
+			});
+			if (bonus.bonusCategory?.value !== 'productionBonus') continue;
+
+			const template = running.find(product => product.name === bonus.type),
+				now = live.find(entry => entry.type === bonus.type && entry.bonusCategory?.value === 'productionBonus')?.value;
+			let product;
+
+			if (template && now > 0) {
+				const scale = amount => Math.round(parseFloat(amount) * value / now);
+
+				product = JSON.parse(JSON.stringify(template));
+				for (const resources of [product.product?.resources, product.guildProduct?.resources]) {
+					for (const id of Object.keys(resources || {})) resources[id] = scale(resources[id]);
+				}
+				(product.goods || []).forEach(good => good.value = scale(good.value));
+				for (const key of ['amount', 'clan_power']) {
+					if (product[key] !== undefined) product[key] = scale(product[key]);
+				}
+			}
+			else {
+				product = Productions.RatingGBProduct(bonus.type, value);
+			}
+
+			if (product) products.push(product);
+			else missing.push(bonus);
+		}
+
+		const state = { ...placed.state, current_product: { products: products } };
+		// a building that stands idle would drop the productions again
+		if (products.length > 0 && CityBuildings.setState(placed) === 'idle') state.__class__ = 'ProducingState';
+
+		return { entity: { ...placed, level: level, bonuses: bonuses, state: state }, missing: missing };
+	},
+
+
+	/**
+	 * Tells how the rating treats one bonus of a great building: it counts with the
+	 * current settings ('rated'), its rating value is switched off ('off'), the rating
+	 * has no value for it ('none'), or it is a production whose product is not known as
+	 * long as the building does not produce it ('unknown').
+	 *
+	 * @param {Object} placed - The placed city entity.
+	 * @param {Object} meta - City entity metadata of the great building.
+	 * @param {Object} bonus - Metadata bonus to check.
+	 * @param {string} era - Era name the building is rated in.
+	 * @returns {string}
+	 */
+	RatingGBBonusState: (placed, meta, bonus, era) => {
+		const data = Productions.Rating.Data,
+			level = Math.max(...Object.keys(bonus.valuesMap).map(Number)),
+			{ entity, missing } = Productions.RatingGBAtLevel(placed, meta, level, bonus);
+
+		if (missing.length > 0) return 'unknown';
+
+		// only the bonus itself counts: no ally, and a multiplier is probed as a plain
+		// boost, because its value depends on the other boosts of the city
+		entity.id = 0;
+		entity.bonuses.forEach(entry => entry.isBonusMultiplier = false);
+
+		const probe = CityBuildings.createBuilding(meta, era, entity, false),
+			types = Object.keys(data).filter(type => Productions.getRatingValueForType(probe, type));
+
+		if (types.length === 0) return 'none';
+
+		return (types.some(type => data[type].active && parseFloat(data[type].perTile) > 0) ? 'rated' : 'off');
+	},
+
+
+	/**
+	 * Rates the great buildings of the own city on the level breakpoints of the metadata
+	 * with the settings and the formula of the result list, and collects the bonuses
+	 * that do not count towards the score.
+	 *
+	 * @returns {{building: Object, level: number, breakpoints: number[], levels: Object<number, {rating: Object, missing: Object[]}>, unrated: {bonus: Object, state: string}[]}[]}
+	 */
+	RatingGBLevelRows: () => {
+		const withAllies = Productions.efficiencySettings.showallies,
+			rows = [];
+
+		for (const building of Productions.ratedBuildings) {
+			if (building.type !== 'greatbuilding' || building.isInInventory || building.highlight) continue;
+
+			const placed = MainParser.CityMapData[building.id],
+				meta = MainParser.CityEntities[building.entityId],
+				bonuses = (meta?.bonuses || []).flatMap(tier => tier.bonuses || []);
+			if (!placed || bonuses.length === 0) continue;
+
+			// level 1 is behind every placed building
+			const breakpoints = [...new Set(bonuses.flatMap(bonus => Object.keys(bonus.valuesMap || {}).map(Number)))]
+				.filter(level => level > 1)
+				.sort((a, b) => a - b);
+			const levels = {};
+
+			for (const level of breakpoints) {
+				const { entity, missing } = Productions.RatingGBAtLevel(placed, meta, level);
+
+				levels[level] = { rating: CityBuildings.createBuilding(meta, building.eraName, entity, withAllies).rating, missing: missing };
+			}
+
+			rows.push({
+				building: building,
+				level: placed.level || 0,
+				breakpoints: breakpoints,
+				levels: levels,
+				unrated: bonuses
+					.map(bonus => ({ bonus: bonus, state: Productions.RatingGBBonusState(placed, meta, bonus, building.eraName) }))
+					.filter(entry => entry.state !== 'rated'),
+			});
+		}
+
+		return rows;
+	},
+
+
+	/**
+	 * Display name of a great building bonus with its feature and multiplier suffix.
+	 *
+	 * @param {Object} bonus - Metadata bonus.
+	 * @returns {string}
+	 */
+	RatingGBBonusName: (bonus) => GreatBuildings.BonusLabel(GreatBuildings.BonusKey(bonus)),
+
+
+	/**
+	 * Builds the great building level view: one row per great building of the own city
+	 * with its score now and on the level breakpoints of the game data, coloured against
+	 * the average of the city, plus the bonuses the score does not contain.
+	 *
+	 * @returns {string} HTML string.
+	 */
+	CalcRatingGBLevels: () => {
+		const rows = (Productions.RatingHasGBLevels() ? Productions.RatingGBLevelRows() : []),
+			h = [];
+
+		Productions.RatingGBLevelData = Object.fromEntries(rows.map(row => [row.building.id, row]));
+
+		h.push('<div class="ratingtable gb-levels">');
+		h.push(Productions.RatingTabButtons(['Settings', 'Results']));
+
+		if (rows.length === 0) {
+			h.push(`<p class="gbl-empty">${i18n('Boxes.ProductionsRating.GBLevelsNoData')}</p></div>`);
+			return h.join('');
+		}
+
+		rows.sort((a, b) => b.building.rating.totalScore - a.building.rating.totalScore);
+
+		// buildings without a gold tier end on level 200, which shares the column of level 201
+		const columnOf = level => (level === 200 ? 201 : level),
+			columns = [...new Set(rows.flatMap(row => row.breakpoints.map(columnOf)))].sort((a, b) => a - b),
+			columnName = column => [...new Set(rows.flatMap(row => row.breakpoints.filter(level => columnOf(level) === column)))].sort((a, b) => a - b).join('/'),
+			average = Productions.RatingCityAverage(),
+			number = value => (Math.round(value) || 0).toLocaleString(i18n('Local')),
+			gbIcon = '<img class="gb-icon" alt="" src="' + srcLinks.get('/shared/gui/constructionmenu/icon_greatbuilding.png', true) + '" /> ';
+
+		/**
+		 * Score of a row as coloured cell with the breakdown as tooltip.
+		 *
+		 * @param {Object} row - Row of RatingGBLevelRows.
+		 * @param {string|number} level - Level breakpoint or 'now' for the real building.
+		 * @returns {string} HTML string.
+		 */
+		const scoreCell = (row, level) => {
+			const step = row.levels[level],
+				score = Math.round((step ? step.rating : row.building.rating).totalScore * 100),
+				reached = (step !== undefined && level <= row.level);
+
+			return `<td class="text-center${level === 'now' ? ' gbl-now' : ''}${reached ? ' gbl-reached' : ''}${score === 0 ? ' gbl-zero' : ''}" data-number="${score}">` +
+				`<span class="gbl-score fh-tooltip" data-step="${Productions.RatingStep(score, average)}" data-callback_tt="Productions.RatingGBLevelTT" data-gb="${row.building.id}" data-level="${level}">` +
+				`${score}${step?.missing.length > 0 ? '<sup>+</sup>' : ''}</span></td>`;
+		};
+
+		// colour scale around the city average, like the heatmap of the city overview
+		const limit = deviation => number(average + Math.abs(average) * deviation),
+			steps = CityMap.EfficiencyMap.Steps;
+
+		h.push('<table class="foe-table sortable-table TSinactive exportable">');
+		h.push('<thead class="sticky">');
+		h.push(`<tr class="settings"><th colspan="${columns.length + 4}"><div class="options gbl-legend">`);
+		h.push(`<span>&lt; ${limit(steps[0])}</span>`);
+		h.push(`<span class="gbl-scale">${[-3, -2, -1, 0, 1, 2, 3].map(step => `<span data-step="${step}"></span>`).join('')}</span>`);
+		h.push(`<span>&ge; ${limit(steps[steps.length - 1])}</span>`);
+		h.push(`<span class="gbl-average">${i18n('Boxes.CityMap.EfficiencyMapAverage')}: ${number(average)}</span>`);
+		h.push('</div></th></tr>');
+		h.push('<tr class="sorter-header exportheader">');
+		h.push(`<th data-type="gblevellist" class="is-number descending text-center" data-export="${i18n('Boxes.ProductionsRating.GBLevelsNow')}">${i18n('Boxes.ProductionsRating.GBLevelsNow')}</th>`);
+		h.push(`<th data-type="gblevellist" data-export="${i18n('Boxes.ProductionsRating.BuildingName')}">${i18n('Boxes.ProductionsRating.BuildingName')}</th>`);
+		h.push(`<th data-type="gblevellist" class="is-number text-center" data-export="${i18n('General.Level')}">${i18n('General.Level')}</th>`);
+		for (const column of columns) {
+			const name = i18n('General.Level') + ' ' + columnName(column);
+
+			h.push(`<th data-type="gblevellist" class="is-number text-center" data-export="${name}">${name}</th>`);
+		}
+		h.push(`<th class="no-sort" data-original-title="${HTML.i18nTooltip(i18n('Boxes.ProductionsRating.GBLevelsUnratedTT'))}">${i18n('Boxes.ProductionsRating.GBLevelsUnrated')}</th>`);
+		h.push('</tr></thead>');
+		h.push('<tbody class="gblevellist">');
+
+		for (const row of rows) {
+			const building = row.building;
+
+			h.push('<tr>');
+			h.push(scoreCell(row, 'now'));
+			h.push(`<td exportvalue="${HTML.i18nTooltip(building.name)}" data-text="${helper.str.cleanup(building.name)}">` +
+				`<span class="show-all" data-original-title="${i18n('Boxes.General.ShowOnMap')}" data-name="${HTML.i18nTooltip(building.name)}"><img class="game-cursor" alt="" src="${extUrl}css/images/hud/open-eye.png"></span>` +
+				gbIcon +
+				`<span data-meta_id="${building.entityId}" data-eff="${building.rating.totalScore * 100}" data-era="${building.eraName === 'AllAge' ? '' : building.eraName}" data-callback_tt="Tooltips.buildingTT" class="fh-tooltip">${building.name}</span></td>`);
+			h.push(`<td class="text-center" data-number="${row.level}">${row.level}</td>`);
+
+			for (const column of columns) {
+				const level = row.breakpoints.find(entry => columnOf(entry) === column);
+
+				if (level === undefined) {
+					// the building ends below this level
+					h.push(`<td class="text-center gbl-none" data-number="-1" exportvalue=""><span data-original-title="${HTML.i18nTooltip(HTML.i18nReplacer(i18n('Boxes.ProductionsRating.GBLevelsMaxLevel'), { level: Math.max(...row.breakpoints) }))}">&ndash;</span></td>`);
+					continue;
+				}
+				h.push(scoreCell(row, level));
+			}
+
+			h.push('<td class="gbl-unrated">' + row.unrated.map(entry => {
+				const name = Productions.RatingGBBonusName(entry.bonus),
+					title = HTML.i18nReplacer(i18n('Boxes.ProductionsRating.GBLevelsUnrated' + entry.state[0].toUpperCase() + entry.state.slice(1)), { bonus: name }),
+					icon = GBBonuses.TypeIcon(entry.bonus.type, entry.bonus.targetedFeature, entry.bonus.isBonusMultiplier) || `<em>${name}</em>`;
+
+				return `<span class="${entry.state}" data-original-title="${HTML.i18nTooltip(title)}">${icon}</span>`;
+			}).join('') + '</td>');
+			h.push('</tr>');
+		}
+
+		h.push('</tbody>');
+		h.push(`<tfoot><tr><td colspan="${columns.length + 4}">${i18n('Boxes.ProductionsRating.GBLevelsExplainer')}</td></tr></tfoot>`);
+		h.push('</table></div>');
+
+		return h.join('');
+	},
+
+
+	/**
+	 * Tooltip callback of a score in the great building level view: the rated values
+	 * of the level with the points each one adds, and the gain over the current level.
+	 *
+	 * @param {Event} e - Pointer event whose currentTarget carries data-gb and data-level.
+	 * @returns {string|undefined} Tooltip HTML.
+	 */
+	RatingGBLevelTT: (e) => {
+		const { gb, level } = e?.currentTarget?.dataset || {},
+			row = Productions.RatingGBLevelData[gb];
+		if (!row) return;
+
+		const data = Productions.Rating.Data,
+			step = row.levels[level],
+			rating = (step ? step.rating : row.building.rating),
+			score = Math.round(rating.totalScore * 100),
+			gain = score - Math.round(row.building.rating.totalScore * 100);
+
+		let tt = `<div class="gbl-tt"><h2>${row.building.name} &ndash; ${i18n('General.Level')} ${step ? level : row.level}</h2><table class="foe-table">`;
+
+		tt += `<tr><th></th><th class="text-right">${i18n('Boxes.Productions.Headings.amount')}</th><th class="text-right">${i18n('Boxes.ProductionsRating.Score')}</th></tr>`;
+		for (const type of Productions.Rating.Types) {
+			const perTile = parseFloat(data[type].perTile);
+			if (!data[type].active || !(perTile > 0) || !rating[type]) continue;
+
+			tt += `<tr><td>${Productions.GetTypeName(type)}</td><td class="text-right">${HTML.Format(rating[type])}</td><td class="text-right">${Math.round(rating[type + '-tile'] / perTile * 100)}</td></tr>`;
+		}
+		tt += `<tr class="gbl-sum"><td colspan="2">${i18n('Boxes.ProductionsRating.Score')}</td><td class="text-right">${score}</td></tr>`;
+		if (step && level > row.level) {
+			tt += `<tr><td colspan="2">${i18n('Boxes.ProductionsRating.GBLevelsGain')}</td><td class="text-right ${gain >= 0 ? 'gain' : 'loss'}">${gain >= 0 ? '+' : ''}${gain}</td></tr>`;
+		}
+		tt += '</table>';
+
+		if (step?.missing.length > 0) {
+			tt += `<p>${HTML.i18nReplacer(i18n('Boxes.ProductionsRating.GBLevelsMissing'), { bonus: step.missing.map(Productions.RatingGBBonusName).join(', ') })}</p>`;
+		}
+
+		return tt + '</div>';
 	},
 
 

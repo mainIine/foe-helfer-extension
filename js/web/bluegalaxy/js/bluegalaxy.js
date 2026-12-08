@@ -150,6 +150,15 @@ const BlueGalaxy = {
 
 		const FPB = Productions.Boosts['fp'] === undefined ? (Boosts.Sums['forge_points_production'] + 100) / 100 : Productions.Boosts['fp'];
 		const FPBoost = (FP) => Math.round(FP * FPB);
+		/**
+		 * Adds a production boost the way the game does: the extra amount is rounded, for "all goods" placeholders per good.
+		 *
+		 * @param {number} amount - Unboosted amount.
+		 * @param {number} percent - Boost in percent.
+		 * @param {boolean} [perGood=false] - The amount is spread evenly over the five goods of an era.
+		 * @returns {number} The boosted amount.
+		 */
+		const Boosted = (amount, percent, perGood = false) => amount + (perGood ? Math.round(amount / 5 * percent / 100) * 5 : Math.round(amount * percent / 100));
 		const showBGFragments = JSON.parse(localStorage.getItem('showBGFragments') || 'true');
 		const showBGNextGoods = JSON.parse(localStorage.getItem('showBGNextGoods') || 'true');
 		const MaxBgList = parseInt(localStorage.getItem('MaxBgList') || 50);
@@ -161,6 +170,11 @@ const BlueGalaxy = {
 				continue;
 			}
 
+			// the server sends unboosted amounts; great buildings, the castle system and wishing wells are not boosted
+			const BoostFP = (FP) => CityEntity.isBoostable ? FPBoost(FP) : FP;
+			const GoodsBoost = CityEntity.isBoostable ? Boosts.Sums['goods_production'] || 0 : 0;
+			const GuildGoodsBoost = Boosts.Sums['guild_goods_production'] || 0;
+
 			let FP = 0;
 			let GoodsSum = 0;
 			let NextGoodsSum = 0;
@@ -171,14 +185,14 @@ const BlueGalaxy = {
 
 			for (const product of CityEntity.state.production) {
 				if (product.resources?.strategy_points) {
-					FP += FPBoost(product.resources.strategy_points);
+					FP += BoostFP(product.resources.strategy_points);
 				}
 				else if (product.type === 'genericReward' && product.resources?.subType === 'strategy_points') {
-					FP += FPBoost(product.resources.amount);
+					FP += BoostFP(product.resources.amount);
 				}
 				else if (product.type === 'genericReward' && product.resources?.subType !== 'fragment' &&
 					(product.resources?.type === 'good' || /good/.test(product.resources?.icon || ''))) {
-					const amount = parseInt(product.resources.amount) || 0;
+					const amount = Boosted(parseInt(product.resources.amount) || 0, GoodsBoost, /all_goods/.test(product.resources.id || ''));
 
 					if (product.resources.icon === 'next_age_goods' || /next/i.test(product.resources.id || '')) {
 						NextGoodsSum += amount;
@@ -203,24 +217,28 @@ const BlueGalaxy = {
 						if (!product.resources[GoodID]) continue;
 
 						if (product.type === 'guildResources') {
-							GuildGoodsSum += product.resources[GoodID];
+							GuildGoodsSum += Boosted(product.resources[GoodID], GuildGoodsBoost);
+							continue;
 						}
-						else if (GoodEra === CurrentEra) {
-							GoodsSum += product.resources[GoodID];
+
+						const amount = Boosted(product.resources[GoodID], GoodsBoost);
+						if (GoodEra === CurrentEra) {
+							GoodsSum += amount;
 						}
 						else if (Technologies.InnoEras[GoodEra] > Technologies.InnoEras[CurrentEra]) {
-							NextGoodsSum += product.resources[GoodID];
+							NextGoodsSum += amount;
 						}
 						else {
-							OlderGoodsSum += product.resources[GoodID];
+							OlderGoodsSum += amount;
 						}
 					}
 
 					// generic rewards are stored as pseudo goods (e.g. "random_good_of_next_age"), see CityBuildings.setGoodsRewardFromGeneric
 					if (product.type === 'resources') {
-						GoodsSum += (product.resources['random_good_of_age'] || 0) + (product.resources['all_goods_of_age'] || 0);
-						NextGoodsSum += (product.resources['random_good_of_next_age'] || 0) + (product.resources['all_goods_of_next_age'] || 0);
-						OlderGoodsSum += (product.resources['random_good_of_previous_age'] || 0) + (product.resources['all_goods_of_previous_age'] || 0);
+						const Pseudo = (age) => Boosted(product.resources[`random_good_of_${age}`] || 0, GoodsBoost) + Boosted(product.resources[`all_goods_of_${age}`] || 0, GoodsBoost, true);
+						GoodsSum += Pseudo('age');
+						NextGoodsSum += Pseudo('next_age');
+						OlderGoodsSum += Pseudo('previous_age');
 					}
 				}
 

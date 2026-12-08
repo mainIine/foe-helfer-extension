@@ -73,23 +73,17 @@
 	text-align: left;
 }
 
-/* push targets */
+/* push targets: one framed section per target */
 #Reminders .reminders-push-targets {
-	display: grid;
-	grid-template-columns: max-content 1fr;
-	align-items: center;
-	gap: 5px 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 	padding: 8px 10px 10px;
 	border-top: 1px solid var(--border-table-bottom);
 }
 
-#Reminders .reminders-push-targets h2,
-#Reminders .reminders-push-targets .reminders-hint {
-	grid-column: 1 / -1;
-	margin: 0;
-}
-
 #Reminders .reminders-push-targets h2 {
+	margin: 0;
 	font-size: 13px;
 	color: var(--sunflower);
 }
@@ -99,10 +93,59 @@
 	color: var(--text-medium);
 }
 
+#Reminders .reminders-push-group {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 6px 8px 8px;
+	background-color: rgba(0, 0, 0, 0.18);
+	border: 1px solid var(--border-table-bottom);
+	border-radius: 4px;
+}
+
+/* the guild channel reaches everyone: set apart from the own targets */
+#Reminders .reminders-push-group[data-group="guild"] {
+	margin-top: 4px;
+	border-left: 3px solid var(--sunflower);
+}
+
+#Reminders .reminders-push-group h3 {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 8px;
+	margin: 0;
+	font-size: 12px;
+}
+
+#Reminders .reminders-push-group h3 label {
+	font-size: 13px;
+	color: var(--sunflower);
+	font-weight: bold;
+}
+
+#Reminders .reminders-push-group h3 small {
+	font-weight: normal;
+	font-size: 11px;
+	color: var(--text-medium);
+}
+
 #Reminders .reminders-push-targets label {
 	cursor: help;
 	border-bottom: 1px dotted var(--text-medium);
 	justify-self: start;
+}
+
+/* label and field side by side */
+#Reminders .reminders-push-fields {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	align-items: center;
+	gap: 5px 10px;
+}
+
+#Reminders .reminders-push-fields label {
+	font-size: 12px;
 }
 
 #Reminders .reminders-push-targets input {
@@ -114,6 +157,12 @@
 #Reminders .reminders-push-targets input.invalid {
 	border-color: var(--danger-red);
 	box-shadow: 0 0 3px var(--danger-red);
+}
+
+/* tests the own targets above it */
+#Reminders .reminders-push-actions {
+	display: flex;
+	justify-content: flex-end;
 }
 
 #Reminders .reminders-ntfy {
@@ -128,7 +177,6 @@
 
 #Reminders .reminders-qr {
 	display: none;
-	grid-column: 1 / -1;
 	align-items: center;
 	gap: 10px;
 }
@@ -165,16 +213,13 @@
 	flex: 1 1 auto;
 }
 
-/* below the guild row: members need no FoE Helper */
+/* members need no FoE Helper */
 #Reminders .reminders-push-targets .reminders-guild-hint {
-	grid-column: 2;
-	margin-top: -2px;
 	color: var(--sunflower);
 }
 
-/* settings of the guild channel admin, below its row */
+/* settings of the guild channel admin */
 #Reminders .reminders-guild-admin {
-	grid-column: 2;
 	font-size: 11px;
 }
 

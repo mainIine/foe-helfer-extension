@@ -1,5 +1,30 @@
 ## Extension Changelog
 
+##### 5.0.1.0
+**Update**
+
+- Produktionsübersicht: Die Sondergüter-Ansicht (★) zeigt das Zeitalter des Sonderguts statt das des Gebäudes – bei Gebäuden mit Sondergütern mehrerer Zeitalter als Spanne
+- Gildengefechte: Ein Doppelklick auf einen Sektor im Countdown-Reiter oder im Fenster „Fokus-Ziele“ öffnet ihn im Spiel, bereit zum Kämpfen oder Verhandeln (Chrome und Edge)
+- Gildengefechte: Das Fenster „Fokus-Ziele“ zeigt auf Wunsch auch die Sektoren, die deine Gilde gesperrt hat – mit Handsymbol und blauem Rand, so fällt sofort auf, wenn dort jemand angreift (Einstellung in der Gildengefechte-Box)
+- Push-Zentrale: Handy, Discord, ntfy und der Gildenkanal stehen jeweils in einem eigenen Kasten mit einer kurzen Zeile, wofür sie gut sind; der QR-Code öffnet sich direkt im passenden Kasten
+- Push-Zentrale: Rennen im Gildenkanal – Gefechtsoffiziere markieren im Gildengefecht ein Fokus-Ziel mit 🏁 als Rennen, und wer auf dem Handy „nur Rennen“ wählt, bekommt nur diese statt aller Fokus-Ziele
+- Gildengefechte: Der Sektor-Alarm nennt die Uhrzeit der Entsperrung, z. B. „Provinz E3A wird entsperrt – 14:57:09“ – auch im Push aufs Handy. Die Meldungen des Gildenkanals nennen sie ebenfalls, in der Ortszeit des jeweiligen Handys
+- Push-Zentrale: „Link kopieren“ im Gildenkanal kopiert nur noch den Link selbst, ohne „https://“ und ohne Text davor – so stuft ihn der Spiel-Chat nicht mehr als Spam ein
+- Gildengefechte: Beim Kopieren von Sektoren lässt sich das Rennen-Zeichen (🏁) des Gildenkanals mitkopieren – neuer Haken in den Einstellungen unter „Kopieren“
+- Gildengefechte: Rennen (🏁) gleichen sich zwischen allen Helfern im Gildenkanal ab – setzt oder entfernt ein anderer Gefechtsoffizier ein Rennen, siehst du das nach spätestens einer halben Minute, solange die Gildengefechte-Box oder das Fenster „Fokus-Ziele“ offen ist
+- Gildengefechte: Der Rennen-Knopf (🏁) erscheint nur an Fokus-Zielen, an die noch eine weitere Gilde grenzt – ohne Gegner gibt es kein Rennen
+- Effizienzbewertung: Neuer Reiter „LG-Stufen“ – zeigt für jedes deiner Legendären Bauwerke, wie es auf den Stufen 101, 200/201, 301, 401 und 500 abschneiden würde, bewertet mit deinen eigenen Einstellungen. Die Farben von Rot bis Grün vergleichen mit dem Durchschnitt deiner Stadt, ein Tooltip schlüsselt jede Stufe auf, und Boni, die die Bewertung nicht erfasst, stehen daneben. Die gewohnte Liste aller Gebäude erreichst du über den Knopf „Alle Gebäude“ (bisher „Ergebnis“)
+- Effizienzbewertung: Die Reiter über den Einstellungen heißen „Profil 1“, „Profil 2“ … statt nur „1“, „2“ – jedes Profil ist ein eigener Satz Erwartungswerte, per Klick wechselst du zwischen ihnen, ein weiteres legst du mit „Duplizieren“ an. Passend dazu heißen die Knöpfe darunter „Profile exportieren“ und „Profile importieren“
+
+**Bugfixes**
+
+- Blaue Galaxie: Güter und Gildengüter zeigen jetzt dieselben Mengen wie das Spiel – dein Güter-Bonus wird mitgerechnet
+- City Builder: Zweispurige Straßen liegen im Plan immer bündig aneinander – um ein Feld versetzte 2x2-Stücke lässt das Spiel nicht bauen
+- Push-Zentrale: Ins Feld für den Gildenlink lässt sich wieder tippen und mit Strg+V einfügen – bisher ging nur Rechtsklick → Einfügen
+- Effizienzbewertung und Produktionsübersicht: Die Gildengüter des Observatoriums ab Stufe 101 zählen vollständig – bisher wurde nur ein Teil davon gezählt
+- Gildengefechte: Elf Sektoren heißen jetzt überall wie auf der Karte – X1X und A2A bis F2A auf der Wasserfall-Karte, A1M, B1O, C1N und D1B auf der Vulkan-Karte. Bisher fehlte ihnen in Listen, kopiertem Text, Alarmen und Pushes der dritte Buchstabe (z. B. „F2“ statt „F2A“)
+- LG Rechner: Zahlt ein anderer Spieler in dein LG ein, während der Rechner offen bleibt, gilt der Platz sofort als belegt – bisher zog der Rechner die FP nur von der Summe ab, ohne einen Platz zu füllen, und zeigte das LG bis zum Neuöffnen als überzahlt an
+
 ##### 5.0.0.0
 **Update**
 

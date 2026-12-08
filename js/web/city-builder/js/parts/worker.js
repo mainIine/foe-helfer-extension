@@ -43,6 +43,8 @@ CityBuilder.WorkerCode = `class CityOptimizerBrowser {
                 this.roadTiles = new Set();
                 // road tile key -> 1 (one-lane) or 2 (two-lane)
                 this.roadLevel = new Map();
+                // the four step-2 lattices two-lane pieces can be aligned on
+                this.lattices = [[0, 0], [1, 0], [0, 1], [1, 1]];
 
                 this.processData(mapData, buildingsData);
             }
@@ -903,8 +905,26 @@ CityBuilder.WorkerCode = `class CityOptimizerBrowser {
                 const step = parity ? 2 : 1;
                 const onLattice = (bx, by) => !parity
                     || (((bx % 2) + 2) % 2 === parity[0] && ((by % 2) + 2) % 2 === parity[1]);
+                const isL2 = (key) => this.roadTiles.has(key) && (this.roadLevel.get(key) || 1) >= 2;
+                // a new piece must not touch a piece of another lattice with only
+                // part of a side - the game refuses such a placement. Skipped for
+                // the trim pass, which rebuilds the whole network from scratch
+                const guardSides = !!parity && !footprint;
+                const offLattice = (x, y) => {
+                    const lx = x - ((((x - parity[0]) % 2) + 2) % 2), ly = y - ((((y - parity[1]) % 2) + 2) % 2);
+                    return !this.blockTiles(lx, ly).every(isL2);
+                };
+                const touchesOffLattice = (bx, by) => {
+                    for (let i = 0; i < 2; i++) {
+                        for (const [x, y] of [[bx + i, by - 1], [bx + i, by + 2], [bx - 1, by + i], [bx + 2, by + i]]) {
+                            if (isL2(x + ',' + y) && offLattice(x, y)) return true;
+                        }
+                    }
+                    return false;
+                };
                 // -1 = blocked, otherwise price: free tile 2, one-lane road 1, two-lane 0
                 const blockCost = (bx, by) => {
+                    if (guardSides && touchesOffLattice(bx, by)) return -1;
                     let cost = 0;
                     for (const key of this.blockTiles(bx, by)) {
                         const v = this.grid.get(key);
@@ -1008,23 +1028,28 @@ CityBuilder.WorkerCode = `class CityOptimizerBrowser {
                     const todo = this.placedBuildings.filter(b => (b.street_level || 0) >= 2 && !this.touchesTwoLane(this.connRect(b), linked));
                     if (!todo.length) return;
 
-                    const bd = this.twoLaneBlockDist(linked);
+                    // new pieces join the lattice of the pieces already laid,
+                    // the first corridor takes the cheapest of the four
+                    const fixed = this.twoLaneParity();
 
                     // cheapest corridor over all waiting buildings, then re-measure
-                    let bestKey = null, bestCost = Infinity;
-                    for (const t of todo) {
-                        const r = this.connRect(t);
-                        for (let by = r.y - 2; by <= r.y + r.height; by++) {
-                            for (let bx = r.x - 2; bx <= r.x + r.width; bx++) {
-                                if (!this.blockTouchesRect(bx, by, r)) continue;
-                                const dv = bd.dist.get(bx + ',' + by);
-                                if (dv !== undefined && dv < bestCost) { bestCost = dv; bestKey = bx + ',' + by; }
+                    let bestKey = null, bestCost = Infinity, bestBd = null;
+                    for (const par of (fixed ? [fixed] : this.lattices)) {
+                        const bd = this.twoLaneBlockDist(linked, false, par);
+                        for (const t of todo) {
+                            const r = this.connRect(t);
+                            for (let by = r.y - 2; by <= r.y + r.height; by++) {
+                                for (let bx = r.x - 2; bx <= r.x + r.width; bx++) {
+                                    if (!this.blockTouchesRect(bx, by, r)) continue;
+                                    const dv = bd.dist.get(bx + ',' + by);
+                                    if (dv !== undefined && dv < bestCost) { bestCost = dv; bestKey = bx + ',' + by; bestBd = bd; }
+                                }
                             }
                         }
                     }
                     if (bestKey === null) return;
 
-                    this.materializeBlockPath(bestKey, bd.parent);
+                    this.materializeBlockPath(bestKey, bestBd.parent);
                 }
             }
 
@@ -1046,11 +1071,11 @@ CityBuilder.WorkerCode = `class CityOptimizerBrowser {
                     return;
                 }
 
-                // cheapest chain head per building for a given Dijkstra tree,
-                // null when some building is unreachable in it
+                // cheapest chain head per building for a given Dijkstra tree;
+                // buildings it cannot reach are skipped and counted
                 const resolveChains = (bd) => {
                     const heads = [];
-                    let total = 0;
+                    let total = 0, served = 0;
                     for (const b of l2Buildings) {
                         const r = this.connRect(b);
                         let bestKey = null, bestCost = Infinity;
@@ -1061,43 +1086,51 @@ CityBuilder.WorkerCode = `class CityOptimizerBrowser {
                                 if (dv !== undefined && dv < bestCost) { bestCost = dv; bestKey = bx + ',' + by; }
                             }
                         }
-                        if (bestKey === null) return null;
+                        if (bestKey === null) continue;
                         heads.push(bestKey);
                         total += bestCost;
+                        served++;
                     }
-                    return { heads: heads, total: total };
+                    return { heads: heads, total: total, served: served };
                 };
 
                 // fresh block Dijkstra seeded at the town hall only, footprint
                 // pricing (shortest chain wins) - all chains come from one tree,
                 // so corridors of nearby buildings share their common prefix
-                // automatically. Preferred: a step-2 parity lattice, whose blocks
-                // are disjoint like the game's real 2x2 pieces - the cheapest of
-                // the four lattices wins; the free unit-step search is only the
-                // fallback for buildings no lattice can reach
+                // automatically. Always on a step-2 parity lattice: its blocks are
+                // disjoint and aligned like the game's real 2x2 pieces, which
+                // refuse a neighbour piece offset by one tile. The lattice serving
+                // the most buildings wins, then the cheapest; buildings no lattice
+                // reaches lose their corridor and are dropped by the caller
                 let chosen = null, chosenBd = null;
-                for (const par of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+                for (const par of this.lattices) {
                     const bd = this.twoLaneBlockDist(new Set(), true, par);
                     const res = resolveChains(bd);
-                    if (res && (!chosen || res.total < chosen.total)) { chosen = res; chosenBd = bd; }
-                }
-                if (!chosen) {
-                    const bd = this.twoLaneBlockDist(new Set(), true);
-                    const res = resolveChains(bd);
-                    // not even freely reachable: keep the network untouched,
-                    // trimming could cut a working connection
-                    if (!res) return;
-                    chosen = res;
-                    chosenBd = bd;
+                    if (!chosen || res.served > chosen.served || (res.served === chosen.served && res.total < chosen.total)) { chosen = res; chosenBd = bd; }
                 }
 
-                const needed = new Set();
-                for (const bestKey of chosen.heads) {
-                    let cur = bestKey;
-                    while (cur !== undefined) {
-                        const parts = cur.split(',');
-                        for (const key of this.blockTiles(+parts[0], +parts[1])) needed.add(key);
-                        cur = chosenBd.parent.get(cur);
+                // tiles of all chains of a resolved tree
+                const chainTiles = (res, bd) => {
+                    const tiles = new Set();
+                    for (const head of res.heads) {
+                        for (let cur = head; cur !== undefined; cur = bd.parent.get(cur)) {
+                            const parts = cur.split(',');
+                            for (const key of this.blockTiles(+parts[0], +parts[1])) tiles.add(key);
+                        }
+                    }
+                    return tiles;
+                };
+                let needed = chainTiles(chosen, chosenBd);
+
+                // buildings no lattice reaches: the free unit-step search may still
+                // find corridors - taken only if they decompose into whole pieces
+                // that touch each other with full sides
+                if (chosen.served < l2Buildings.length) {
+                    const bd = this.twoLaneBlockDist(new Set(), true);
+                    const res = resolveChains(bd);
+                    if (res.served > chosen.served) {
+                        const free = chainTiles(res, bd);
+                        if (!this.twoLaneTilingBroken(free)) needed = free;
                     }
                 }
 
@@ -1147,8 +1180,8 @@ CityBuilder.WorkerCode = `class CityOptimizerBrowser {
 
             // greedy top-left tiling of the two-lane tiles into disjoint 2x2
             // pieces - the same order the export uses; returns the tiles no
-            // piece covers
-            tileTwoLaneBlocks() {
+            // piece covers, the top-left corners of the pieces go into pieces
+            tileTwoLaneBlocks(pieces) {
                 const isL2 = (key) => this.roadTiles.has(key) && (this.roadLevel.get(key) || 1) >= 2;
                 const consumed = new Set();
                 const strays = [];
@@ -1160,11 +1193,54 @@ CityBuilder.WorkerCode = `class CityOptimizerBrowser {
                     if (rest.every(k => isL2(k) && !consumed.has(k))) {
                         consumed.add(key);
                         rest.forEach(k => consumed.add(k));
+                        if (pieces) pieces.push([x, y]);
                     } else {
                         strays.push([x, y]);
                     }
                 }
                 return strays;
+            }
+
+            // can the game build these two-lane tiles? They must decompose into
+            // whole 2x2 pieces (greedy top-left, like the export), and two pieces
+            // may only touch with full sides - the game refuses a piece whose
+            // side another piece covers only half
+            twoLaneTilingBroken(tiles) {
+                const owner = new Map();
+                const pieces = [];
+                const coords = [...tiles].map(k => k.split(',').map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+                for (const [x, y] of coords) {
+                    if (owner.has(x + ',' + y)) continue;
+                    const rest = [(x + 1) + ',' + y, x + ',' + (y + 1), (x + 1) + ',' + (y + 1)];
+                    if (!rest.every(k => tiles.has(k) && !owner.has(k))) return true;
+                    owner.set(x + ',' + y, pieces.length);
+                    rest.forEach(k => owner.set(k, pieces.length));
+                    pieces.push([x, y]);
+                }
+                for (const [x, y] of pieces) {
+                    for (const side of [[[x, y - 1], [x + 1, y - 1]], [[x, y + 2], [x + 1, y + 2]], [[x - 1, y], [x - 1, y + 1]], [[x + 2, y], [x + 2, y + 1]]]) {
+                        const a = owner.get(side[0].join(',')), b = owner.get(side[1].join(','));
+                        if ((a !== undefined || b !== undefined) && a !== b) return true;
+                    }
+                }
+                return false;
+            }
+
+            // lattice parity [x % 2, y % 2] most two-lane pieces on the map
+            // share, null without any piece
+            twoLaneParity() {
+                const pieces = [];
+                this.tileTwoLaneBlocks(pieces);
+                const count = new Map();
+                for (const [x, y] of pieces) {
+                    const key = (((x % 2) + 2) % 2) + ',' + (((y % 2) + 2) % 2);
+                    count.set(key, (count.get(key) || 0) + 1);
+                }
+                let best = null, bestCount = 0;
+                for (const [key, n] of count) {
+                    if (n > bestCount) { bestCount = n; best = key.split(',').map(Number); }
+                }
+                return best;
             }
 
             // the game only sells two-lane streets as whole 2x2 pieces, so the
@@ -1175,12 +1251,17 @@ CityBuilder.WorkerCode = `class CityOptimizerBrowser {
                 const isL2 = (key) => this.roadTiles.has(key) && (this.roadLevel.get(key) || 1) >= 2;
                 let guard = 0;
                 let strays = this.tileTwoLaneBlocks();
+                const par = this.twoLaneParity();
                 while (strays.length && guard++ < 20) {
                     let grown = false;
                     for (const [x, y] of strays) {
-                        // any block containing this tile whose missing tiles are
-                        // free or upgradable one-lane road tiles
-                        for (const [bx, by] of [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]]) {
+                        // a block containing this tile whose missing tiles are free
+                        // or upgradable one-lane road tiles - on the lattice of the
+                        // other pieces, if there are any
+                        const blocks = par
+                            ? [[x - ((((x - par[0]) % 2) + 2) % 2), y - ((((y - par[1]) % 2) + 2) % 2)]]
+                            : [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]];
+                        for (const [bx, by] of blocks) {
                             const missing = this.blockTiles(bx, by).filter(k => !isL2(k));
                             if (missing.length && missing.every(k => this.grid.get(k) === 0 || this.grid.get(k) === 2)) {
                                 for (const k of missing) {

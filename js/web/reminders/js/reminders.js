@@ -79,6 +79,19 @@ let Reminders = {
 	/** guild code the server no longer accepts (new code, other guild): no reports until it changes */
 	GuildBlocked: '',
 
+	/** Races of the guild channel (🏁): province id → unlock time the mark was set for */
+	GuildRaces: {},
+
+	/** local time (ms) the races were last asked for or came with an answer of the server */
+	RacesAt: 0,
+
+	/** seconds after which races on the screen are read anew from the guild channel (the watch looks every 5 s: half a minute at most) */
+	RacesEvery: 25,
+
+	RacesTimer: null,
+
+	RacesBusy: false,
+
 	/** game time of the latest expedition data from the server this session (the stored state may be old) */
 	GexSeenAt: 0,
 
@@ -121,6 +134,11 @@ let Reminders = {
 		Reminders.SendTargets();
 		Reminders.Schedule();
 		Reminders.SyncGuild();
+
+		// the watch itself decides whether there is anything to ask for
+		clearInterval(Reminders.RacesTimer);
+		Reminders.RacesTimer = setInterval(Reminders.WatchRaces, 5000);
+		$(document).off('visibilitychange.reminders').on('visibilitychange.reminders', Reminders.WatchRaces);
 	},
 
 
@@ -179,6 +197,11 @@ let Reminders = {
 				other: i18n('Boxes.Reminders.Other.Lead'),
 			},
 			webhooks = (typeof Discord !== 'undefined' ? Discord.WebHooksUrls : []).filter(hook => hook?.url),
+			// one framed section per push target; its title carries the help tooltip
+			group = (name, title, tooltip, sub, body) => `<section class="reminders-push-group" data-group="${name}">
+				<h3><label data-original-title="${HTML.i18nTooltip(i18n(tooltip))}">${title}</label><small>${sub}</small></h3>
+				${body}
+			</section>`,
 			rows = Reminders.Kinds.map(kind => `<tr class="${s[kind].on || kind === 'other' ? '' : 'off'}" data-kind="${kind}">
 				<td class="text-center">${kind === 'other' ? '' : `<input type="checkbox" class="reminders-on" data-kind="${kind}"${s[kind].on ? ' checked' : ''}>`}</td>
 				<td><strong>${i18n(`Boxes.Reminders.${Reminders.I18nKey(kind)}.Title`)}</strong><br><small>${when[kind]}</small></td>
@@ -197,27 +220,28 @@ let Reminders = {
 			</table>
 			<div class="reminders-push-targets">
 				<h2>${i18n('Boxes.Reminders.Push.Title')}</h2>
-				<p class="reminders-hint">${i18n('Boxes.Reminders.Push.Info')}</p>
-				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.PhoneTT'))}">${i18n('Boxes.Reminders.Push.Phone')}</label>
-				<span class="reminders-phone" id="reminders-phone"></span>
-				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.GuildTT'))}">${i18n('Boxes.Reminders.Push.Guild')}</label>
-				<span class="reminders-phone" id="reminders-guild"></span>
-				<span class="reminders-guild-admin" id="reminders-guild-admin"></span>
-				<small class="reminders-hint reminders-guild-hint">${i18n('Boxes.Reminders.Push.GuildNoHelper')}</small>
-				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.DiscordTT'))}">${i18n('Boxes.Reminders.Push.Discord')}</label>
-				<input type="text" class="reminders-target" data-target="discord.url" list="reminders-webhooks" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${t.discord.url}">
-				<datalist id="reminders-webhooks">${webhooks.map(hook => `<option value="${HTML.escapeHtml(hook.url)}">${HTML.escapeHtml(hook.name || '')}</option>`).join('')}</datalist>
-				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.MentionTT'))}">${i18n('Boxes.Reminders.Push.Mention')}</label>
-				<input type="text" class="reminders-target" data-target="discord.mention" spellcheck="false" inputmode="numeric" placeholder="123456789012345678" value="${t.discord.mention}">
-				<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.NtfyTT'))}">${i18n('Boxes.Reminders.Push.Ntfy')}</label>
-				<span class="reminders-ntfy">
-					<input type="text" class="reminders-target" data-target="ntfy.url" spellcheck="false" placeholder="foe-…" value="${Reminders.NtfyTopic(t.ntfy.url)}">
-					<button class="btn btn-slim" id="reminders-ntfy-random">${i18n('Boxes.Reminders.Push.Random')}</button>
-					<button class="btn btn-slim" id="reminders-ntfy-qr" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.QrTT'))}">${i18n('Boxes.Reminders.Push.Qr')}</button>
-				</span>
+				${group('phone', i18n('Boxes.Reminders.Push.Phone'), 'Boxes.Reminders.Push.PhoneTT', i18n('Boxes.Reminders.Push.PhoneSub'), '<div class="reminders-phone" id="reminders-phone"></div>')}
+				${group('discord', 'Discord', 'Boxes.Reminders.Push.DiscordTT', i18n('Boxes.Reminders.Push.DiscordSub'), `<div class="reminders-push-fields">
+					<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.DiscordTT'))}">${i18n('Boxes.Reminders.Push.Discord')}</label>
+					<input type="text" class="reminders-target" data-target="discord.url" list="reminders-webhooks" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${t.discord.url}">
+					<datalist id="reminders-webhooks">${webhooks.map(hook => `<option value="${HTML.escapeHtml(hook.url)}">${HTML.escapeHtml(hook.name || '')}</option>`).join('')}</datalist>
+					<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.MentionTT'))}">${i18n('Boxes.Reminders.Push.Mention')}</label>
+					<input type="text" class="reminders-target" data-target="discord.mention" spellcheck="false" inputmode="numeric" placeholder="123456789012345678" value="${t.discord.mention}">
+				</div>`)}
+				${group('ntfy', 'ntfy', 'Boxes.Reminders.Push.NtfyTT', i18n('Boxes.Reminders.Push.NtfySub'), `<div class="reminders-push-fields">
+					<label data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.NtfyTT'))}">${i18n('Boxes.Reminders.Push.Ntfy')}</label>
+					<span class="reminders-ntfy">
+						<input type="text" class="reminders-target" data-target="ntfy.url" spellcheck="false" placeholder="foe-…" value="${Reminders.NtfyTopic(t.ntfy.url)}">
+						<button class="btn btn-slim" id="reminders-ntfy-random">${i18n('Boxes.Reminders.Push.Random')}</button>
+						<button class="btn btn-slim" id="reminders-ntfy-qr" data-original-title="${HTML.i18nTooltip(i18n('Boxes.Reminders.Push.QrTT'))}">${i18n('Boxes.Reminders.Push.Qr')}</button>
+					</span>
+				</div>`)}
+				<div class="reminders-push-actions"><button class="btn" id="reminders-test">${i18n('Boxes.Reminders.Push.Test')}</button></div>
+				${group('guild', i18n('Boxes.Reminders.Push.Guild'), 'Boxes.Reminders.Push.GuildTT', i18n('Boxes.Reminders.Push.GuildSub'), `<div class="reminders-phone" id="reminders-guild"></div>
+					<div class="reminders-guild-admin" id="reminders-guild-admin"></div>
+					<small class="reminders-hint" id="reminders-guild-races">${i18n('Boxes.Reminders.Push.GuildRaces')}</small>
+					<small class="reminders-hint reminders-guild-hint">${i18n('Boxes.Reminders.Push.GuildNoHelper')}</small>`)}
 				<div class="reminders-qr" id="reminders-qr"></div>
-				<span></span>
-				<span><button class="btn" id="reminders-test">${i18n('Boxes.Reminders.Push.Test')}</button></span>
 			</div>`);
 
 		$('#RemindersBody [data-original-title]').tooltip({ container: 'body', html: true });
@@ -253,7 +277,8 @@ let Reminders = {
 			.on('click', '#reminders-phone-remove', () => Reminders.RemovePhone())
 			.on('click', '#reminders-guild-create', () => Reminders.CreateGuild())
 			.on('click', '#reminders-guild-join', () => Reminders.JoinGuild())
-			.on('keydown', '#reminders-guild-input', (e) => e.key === 'Enter' && Reminders.JoinGuild())
+			// block body: a returned false makes jQuery cancel the key, the field would take neither typing nor Ctrl+V
+			.on('keydown', '#reminders-guild-input', (e) => { if (e.key === 'Enter') Reminders.JoinGuild(); })
 			.on('click', '#reminders-guild-copy', () => Reminders.CopyGuildLink(i18n('Boxes.Reminders.Push.GuildCopied')))
 			.on('click', '#reminders-guild-qr', () => Reminders.ShowQr(!Reminders.QrOpen('guild'), 'guild'))
 			.on('click', '#reminders-guild-rotate', () => Reminders.RotateGuild())
@@ -841,6 +866,8 @@ let Reminders = {
 
 		if (open && kind !== 'ntfy' && !code) open = false;
 
+		// the code opens inside the section that asked for it
+		if (open) $qr.appendTo(`#RemindersBody .reminders-push-group[data-group="${kind}"]`);
 		$qr.toggleClass('open', open).data('kind', open ? kind : '');
 
 		if (!open) {
@@ -1046,6 +1073,139 @@ let Reminders = {
 
 
 	/**
+	 * Takes the races of the guild channel from an answer of the server and shows them in the
+	 * battlegrounds module
+	 *
+	 * @param {{id: number, unlock: number}[]} [races]
+	 * @returns {void}
+	 */
+	SetGuildRaces: (races) => {
+		if (!Array.isArray(races)) return;
+
+		Reminders.RacesAt = Date.now();
+
+		const next = Object.fromEntries(races.map(race => [race.id, race.unlock]));
+		if (JSON.stringify(next) === JSON.stringify(Reminders.GuildRaces)) return;
+
+		Reminders.GuildRaces = next;
+		if (typeof Guild_fights !== 'undefined') Guild_fights.RefreshRaces();
+	},
+
+
+	/**
+	 * Whether races can be on the screen right now: the battlegrounds box or the focus panel
+	 * is open, the tab is visible (a popped out box counts as well) and the own guild has a
+	 * locked focus target - only those can be races
+	 *
+	 * @returns {boolean}
+	 */
+	RacesShown: () => {
+		if (typeof Guild_fights === 'undefined' || !Guild_fights.MapData || !$('#LiveGildFighting, #GildFocusTargets').length) return false;
+		if (document.visibilityState !== 'visible' && !Popup.IsOpen('LiveGildFighting')) return false;
+
+		const now = GameTime.get();
+
+		return Guild_fights.GetFocusTargets().some(province => province.lockedUntil > now);
+	},
+
+
+	/**
+	 * Keeps the races in line with the guild channel while they are on the screen. The marks
+	 * of other members only come with an answer of the server, and this helper reports only
+	 * when its own data changed - so it asks for the status of the channel once the races got
+	 * older than Reminders.RacesEvery. Runs on a timer, when the tab comes back and when the
+	 * battlegrounds box opens; with nothing to show it asks nothing
+	 *
+	 * @returns {Promise<void>}
+	 */
+	WatchRaces: async () => {
+		const code = Reminders.Targets.guild.code;
+
+		if (Reminders.RacesBusy || !code || !ExtGuildID || Reminders.GuildBlocked === code
+			|| Date.now() - Reminders.RacesAt < Reminders.RacesEvery * 1000 || !Reminders.RacesShown()) return;
+
+		Reminders.RacesBusy = true;
+
+		// the background script may be out of reach (extension reloaded): a failure like any other
+		const answer = await Reminders.GuildCall('status', { channel: code }).catch(() => ({ error: true }));
+
+		Reminders.RacesBusy = false;
+		// a failed attempt waits for its turn as well
+		Reminders.RacesAt = Date.now();
+
+		// the code changed meanwhile: this answer belongs to the old channel
+		if (answer.error || Reminders.Targets.guild.code !== code) return;
+
+		// a code without a guild channel behind it (deleted, replaced by a new one)
+		if (!answer.guild) Reminders.GuildBlocked = code;
+		else Reminders.SetGuildRaces(answer.races);
+	},
+
+
+	/**
+	 * Whether the player holds the guild right "battleground officer" - the right the game asks
+	 * for to mark provinces (clan_permissions & 64)
+	 *
+	 * @returns {boolean}
+	 */
+	IsGbgOfficer: () => (ExtGuildPermission & GuildMemberStat.GuildPermission_GBGOfficer) > 0,
+
+
+	/**
+	 * Whether this helper can mark the sector as a race: it is in a guild channel, the player is
+	 * battleground officer, the sector is a locked focus target of the own guild and another
+	 * guild can reach it - with nobody to race against there is no race. A mark that is set
+	 * can always be taken away
+	 *
+	 * @param {Object} [province] Province of the battleground map data
+	 * @returns {boolean}
+	 */
+	CanMarkRace: (province) => !!(Reminders.Targets.guild.code && ExtGuildID && Reminders.IsGbgOfficer() && province && province.lockedUntil > GameTime.get()
+		&& typeof Guild_fights !== 'undefined' && Guild_fights.GetFocusTargets().some(target => (target.id || 0) === (province.id || 0))
+		&& (Reminders.IsRace(province) || Guild_fights.HasRival(province))),
+
+
+	/**
+	 * Whether the sector is marked as a race for its current unlock. An open sector
+	 * has no unlock time and is never a race - without the check it would match
+	 * every sector that carries no mark (undefined on both sides)
+	 *
+	 * @param {Object} [province] Province of the battleground map data
+	 * @returns {boolean}
+	 */
+	IsRace: (province) => !!province?.lockedUntil && Reminders.GuildRaces[province.id || 0] === province.lockedUntil,
+
+
+	/**
+	 * Marks a focus target as a race in the guild channel or takes the mark away. Phones that
+	 * chose "races only" get just these; every battleground officer with a helper in the channel
+	 * may mark, the last click wins
+	 *
+	 * @param {number} provinceId
+	 * @returns {Promise<void>}
+	 */
+	ToggleRace: async (provinceId) => {
+		const province = Guild_fights.MapData?.map?.provinces?.[provinceId];
+		if (!Reminders.CanMarkRace(province)) return;
+
+		const answer = await Reminders.GuildCall('race', {
+			channel: Reminders.Targets.guild.code,
+			guild: ExtGuildID,
+			province: province.id || 0,
+			unlock: province.lockedUntil,
+			race: !Reminders.IsRace(province),
+		});
+
+		if (answer.error) {
+			Reminders.GuildToast(answer.error, 'error');
+			return;
+		}
+
+		Reminders.SetGuildRaces(answer.races);
+	},
+
+
+	/**
 	 * Toast of the push hub
 	 *
 	 * @param {string} text
@@ -1064,6 +1224,9 @@ let Reminders = {
 	RenderGuild: () => {
 		const target = Reminders.Targets.guild,
 			state = Reminders.Guild;
+
+		// where "races only" is chosen: only of interest once there is a channel
+		$('#reminders-guild-races').toggle(!!target.code);
 
 		if (!target.code) {
 			$('#reminders-guild').html(`<input type="text" id="reminders-guild-input" spellcheck="false" placeholder="${i18n('Boxes.Reminders.Push.GuildInput')}">
@@ -1110,7 +1273,10 @@ let Reminders = {
 
 		if (answer.error) Reminders.Guild = { error: answer.error };
 		else if (!answer.guild) Reminders.Guild = { error: i18n('Boxes.Reminders.Push.GuildGone') };
-		else Reminders.Guild = { devices: answer.devices.length, pending: answer.pending, admin: answer.admin === true };
+		else {
+			Reminders.Guild = { devices: answer.devices.length, pending: answer.pending, admin: answer.admin === true };
+			Reminders.SetGuildRaces(answer.races);
+		}
 
 		if (Reminders.Targets.guild.code === target.code) Reminders.RenderGuild();
 	},
@@ -1182,8 +1348,8 @@ let Reminders = {
 	 * @returns {void}
 	 */
 	CopyGuildLink: (text) => {
-		// the chat text says right away that members need no FoE Helper
-		helper.str.copyToClipboard(`${i18n('Boxes.Reminders.Push.GuildChat')} ${Reminders.GuildUrl(Reminders.Targets.guild.code)}`);
+		// bare link without protocol and without lead text: the game chat flags everything with a protocol as spam
+		helper.str.copyToClipboard(Reminders.GuildUrl(Reminders.Targets.guild.code).replace('https://', ''));
 		Reminders.GuildToast(text);
 	},
 
@@ -1315,6 +1481,7 @@ let Reminders = {
 		else {
 			Reminders.GuildLast = { key, seen, at: now };
 			Reminders.Guild = { devices: answer.devices, pending: answer.pending, admin: answer.admin };
+			Reminders.SetGuildRaces(answer.races);
 		}
 
 		if ($('#Reminders').length) Reminders.RenderGuild();

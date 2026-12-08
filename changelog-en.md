@@ -1,5 +1,30 @@
 ## Extension Changelog
 
+##### 5.0.1.0
+**Update**
+
+- Production Overview: the special goods view (★) shows the era of the special good instead of the building's era – as a range for buildings with special goods of several eras
+- Guild Battlegrounds: a double click on a sector in the countdown tab or the focus targets panel opens it in the game, ready to fight or negotiate (Chrome and Edge)
+- Guild Battlegrounds: on request the focus targets panel also lists the sectors your guild blocked – with a hand icon and a blue edge, so an attack on them stands out at once (setting in the Guild Battlegrounds box)
+- Push Hub: phone, Discord, ntfy and the guild channel each sit in a box of their own with a short line on what they are for; the QR code opens right in the matching box
+- Push Hub: races in the guild channel – battleground officers mark a focus target in the Guild Battlegrounds with 🏁 as a race, and phones set to “races only” get just these instead of every focus target
+- Guild Battlegrounds: the sector alert names the time of the unlock, e.g. “Province E3A unlocks – 14:57:09” – in the push to your phone as well. The messages of the guild channel name it too, in the local time of each phone
+- Push Hub: “Copy link” of the guild channel copies just the link, without “https://” and without a text in front – so the game chat no longer flags it as spam
+- Guild Battlegrounds: the copied sector list can carry the race mark (🏁) of the guild channel – new checkbox in the settings under “Copying”
+- Guild Battlegrounds: races (🏁) stay in line between all helpers in the guild channel – when another battleground officer sets or removes a race, you see it within half a minute, as long as the Guild Battlegrounds box or the focus targets panel is open
+- Guild Battlegrounds: the race button (🏁) only shows on focus targets another guild borders on as well – without an opponent there is no race
+- Efficiency rating: new tab “GB levels” – shows for each of your Great Buildings how it would score on the levels 101, 200/201, 301, 401 and 500, rated with your own settings. The colours from red to green compare with the average of your city, a tooltip breaks every level down, and bonuses the rating does not cover are listed next to it. The familiar list of all buildings is behind the button “All buildings” (so far “Result”)
+- Efficiency rating: The tabs above the settings are called “Preset 1”, “Preset 2” … instead of just “1”, “2” – each preset is its own set of expected values, a click switches between them and “Duplicate” adds another one
+
+**Bugfixes**
+
+- Blue Galaxy: goods and guild goods now show the same amounts as the game – your goods boost is included
+- City Builder: two-lane roads in the plan always line up – the game does not let you build 2x2 pieces offset by one tile
+- Push Hub: the field for the guild link takes typing and Ctrl+V again – so far only right click → paste worked
+- Efficiency rating and production overview: the guild goods of the Observatory from level 101 on count in full – so far only a part of them was counted
+- Guild Battlegrounds: eleven sectors now carry the same name as on the map everywhere – X1X and A2A to F2A on the waterfall map, A1M, B1O, C1N and D1B on the volcano map. In lists, copied text, alerts and pushes their third letter was missing (e.g. “F2” instead of “F2A”)
+- GB Calculator: if another player contributes to your GB while the calculator stays open, the spot shows as taken right away – so far the calculator took the FP off the total without filling a spot and showed the GB as overpaid until you reopened it
+
 ##### 5.0.0.0
 **Update**
 
