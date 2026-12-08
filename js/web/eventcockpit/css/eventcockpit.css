@@ -231,10 +231,41 @@
 	opacity: 0.5;
 }
 
+/* one box per task group (all are needed), "or" alternatives split by a divider */
+#eventCockpit .ec-group {
+	margin-top: 4px;
+	padding: 4px 6px;
+	border: 1px solid var(--border-dark);
+	border-radius: 4px;
+	background-color: var(--black-30);
+}
+
+#eventCockpit .ec-group.done {
+	border-color: var(--table-bt-success);
+	background-color: var(--table-bg-success);
+}
+
+#eventCockpit .ec-group > .ec-cond:first-child {
+	margin-top: 0;
+}
+
 #eventCockpit .ec-or {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 3px 0;
 	color: var(--dark-beige);
-	font-size: 85%;
-	font-style: italic;
+	font-size: 80%;
+	font-weight: bold;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+#eventCockpit .ec-or::before,
+#eventCockpit .ec-or::after {
+	content: '';
+	flex: 1;
+	border-top: 1px solid var(--border-dark);
 }
 
 #eventCockpit .ec-tip {

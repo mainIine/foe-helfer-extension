@@ -1,5 +1,10 @@
 ## Extension Changelog
 
+##### 5.0.2.0
+**Update**
+
+- Event Cockpit: event quests are split like in the game – every group of tasks sits in a box of its own, alternatives inside a box are split by an “OR” line. That way it is clear at once what is needed on top and what is just a choice; finished boxes turn green
+
 ##### 5.0.1.0
 **Update**
 

@@ -1,5 +1,10 @@
 ## Extension Changelog
 
+##### 5.0.2.0
+**Update**
+
+- Event-Cockpit: Die Event-Quests sind aufgeteilt wie im Spiel – jede Aufgabengruppe steht in einem eigenen Kasten, Alternativen darin trennt eine „ODER“-Linie. So ist sofort klar, was zusätzlich nötig ist und was nur eine Wahl ist; erledigte Kästen werden grün
+
 ##### 5.0.1.0
 **Update**
 
