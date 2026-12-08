@@ -13,7 +13,8 @@
 - Guild Battlegrounds: the copied sector list can carry the race mark (🏁) of the guild channel – new checkbox in the settings under “Copying”
 - Guild Battlegrounds: races (🏁) stay in line between all helpers in the guild channel – when another battleground officer sets or removes a race, you see it within half a minute, as long as the Guild Battlegrounds box or the focus targets panel is open
 - Guild Battlegrounds: the race button (🏁) only shows on focus targets another guild borders on as well – without an opponent there is no race
-- Efficiency rating: new tab “GB levels” – shows for each of your Great Buildings how it would score on the levels 101, 200/201, 301, 401 and 500, rated with your own settings. The colours from red to green compare with the average of your city, a tooltip breaks every level down, and bonuses the rating does not cover are listed next to it
+- Efficiency rating: new tab “GB levels” – shows for each of your Great Buildings how it would score on the levels 101, 200/201, 301, 401 and 500, rated with your own settings. The colours from red to green compare with the average of your city, a tooltip breaks every level down, and bonuses the rating does not cover are listed next to it. The familiar list of all buildings is behind the button “All buildings” (so far “Result”)
+- Efficiency rating: The tabs above the settings are called “Preset 1”, “Preset 2” … instead of just “1”, “2” – each preset is its own set of expected values, a click switches between them and “Duplicate” adds another one
 
 **Bugfixes**
 
@@ -22,6 +23,7 @@
 - Push Hub: the field for the guild link takes typing and Ctrl+V again – so far only right click → paste worked
 - Efficiency rating and production overview: the guild goods of the Observatory from level 101 on count in full – so far only a part of them was counted
 - Guild Battlegrounds: eleven sectors now carry the same name as on the map everywhere – X1X and A2A to F2A on the waterfall map, A1M, B1O, C1N and D1B on the volcano map. In lists, copied text, alerts and pushes their third letter was missing (e.g. “F2” instead of “F2A”)
+- GB Calculator: if another player contributes to your GB while the calculator stays open, the spot shows as taken right away – so far the calculator took the FP off the total without filling a spot and showed the GB as overpaid until you reopened it
 
 ##### 5.0.0.0
 **Update**

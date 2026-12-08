@@ -679,7 +679,8 @@ let Parts = {
 			ExtTotal = 0, // Summe aller Externen Einzahlungen
 			EigenCounter = 0, // Eigenanteile Counter während Tabellenerstellung
 			Rest = Total, // Verbleibende FP: Counter während Berechnung
-			AlreadyPaid = 0; // Bereits gezahlter Anteil für aktuellen Platz (Fremde LG)
+			AlreadyPaid = 0, // Bereits gezahlter Anteil für aktuellen Platz (Fremde LG)
+			LiveMaezens = []; // contributions that arrived live while the GB stayed open (rank not known yet)
 
 		Parts.PlaceAvailables = Array(Parts.PlaceCount).fill(false); // true when a place still awaits a (non external) payment (shown in the deposit column)
 		Parts.DangerPlaces = Array(Parts.PlaceCount).fill(0); // danger information per place: > 0 = the endangered FP
@@ -714,6 +715,12 @@ let Parts = {
 				if (Parts.CurrentGB.Rankings[i]['player'] && Parts.CurrentGB.Rankings[i]['player']['player_id'] === Parts.CurrentGB.Entity['player_id']) {
 					EigenStart = CurrentMaezen;
 					Rest -= EigenStart;
+					continue;
+				}
+				// Live contribution of another player (own GB kept open, see the updateEntity
+				// WS handler in _main.js): the place is taken, its rank is unknown until reopening
+				else if (Parts.CurrentGB.Rankings[i]['__liveUpdate']) {
+					LiveMaezens.push(CurrentMaezen);
 					continue;
 				}
 				// Deleted player
@@ -793,6 +800,10 @@ let Parts = {
 
 		for (const Reservation of Parts.Reservations) {
 			Parts.Maezens[Parts.Maezens.length] = Reservation.fp;
+		}
+
+		for (const LiveMaezen of LiveMaezens) {
+			Parts.Maezens[Parts.Maezens.length] = LiveMaezen;
 		}
 
 		Parts.Maezens.sort(function (a, b) { return b - a });
@@ -1221,7 +1232,7 @@ let Parts = {
 	/**
 	 * Reservations of the running level-up of the shown own GB. Reservations of an older
 	 * level are dropped, and a reservation is released by itself once a player that had not
-	 * paid yet contributes about the reserved amount.
+	 * paid yet contributes about the reserved amount (also a live contribution while the GB is open).
 	 *
 	 * @returns {{fp: number, known: number[]}[]}
 	 */
@@ -1238,17 +1249,18 @@ let Parts = {
 		}
 
 		const Owner = Parts.CurrentGB.Entity['player_id'],
-			Payments = (Parts.CurrentGB.Rankings || []).filter(r => r.player?.player_id && r.player.player_id !== Owner && r.forge_points > 0),
+			// live contributions (see the updateEntity WS handler in _main.js) carry no player yet
+			Payments = (Parts.CurrentGB.Rankings || []).filter(r => (r['__liveUpdate'] || (r.player?.player_id && r.player.player_id !== Owner)) && r.forge_points > 0),
 			Used = new Set(),
 			Places = Saved.places.filter(Reservation => {
 				const Limit = Math.max(1, Math.ceil(Reservation.fp * Parts.ReservationTolerance)),
 					Payment = Payments
-						.filter(r => !Used.has(r.player.player_id) && !Reservation.known.includes(r.player.player_id) && Math.abs(r.forge_points - Reservation.fp) <= Limit)
+						.filter(r => !Used.has(r) && !Reservation.known.includes(r.player?.player_id) && Math.abs(r.forge_points - Reservation.fp) <= Limit)
 						.sort((a, b) => Math.abs(a.forge_points - Reservation.fp) - Math.abs(b.forge_points - Reservation.fp))[0];
 
 				if (!Payment) return true;
 
-				Used.add(Payment.player.player_id);
+				Used.add(Payment);
 				return false;
 			});
 
