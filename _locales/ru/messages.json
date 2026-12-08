@@ -4,7 +4,7 @@
 		"description": "The title of the application, displayed in the web store."
 	},
 	"appDesc": {
-		"message": "Небольшие утилиты и помощники, улучшающие процесс игры Forge of Empires",
+		"message": "Более 60 калькуляторов, обзоров и напоминаний для Forge of Empires – калькулятор ВС, City Builder, push на телефон. Бесплатно.",
 		"description":"The description of the application, displayed in the web store."
 	}
 }
