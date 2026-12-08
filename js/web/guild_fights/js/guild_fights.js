@@ -3209,8 +3209,9 @@ let Guild_fights = {
 					{
 						let alertTime = alert['data']['expires'],
 							name = alert['data']['title'],
+							// alerts stored while eleven sectors still had two-character titles ("F2" for "F2A") stay with their sector
 							prov = Guild_fights.MapData['map']['provinces'].find(
-								e => e.title === name && alertTime > currentTime
+								e => (e.title === name || (name?.length === 2 && e.title?.startsWith(name))) && alertTime > currentTime
 							);
 
 						if (prov !== undefined)
