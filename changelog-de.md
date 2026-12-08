@@ -22,6 +22,7 @@
 - City Builder: Zweispurige Straßen liegen im Plan immer bündig aneinander – um ein Feld versetzte 2x2-Stücke lässt das Spiel nicht bauen
 - Push-Zentrale: Ins Feld für den Gildenlink lässt sich wieder tippen und mit Strg+V einfügen – bisher ging nur Rechtsklick → Einfügen
 - Effizienzbewertung und Produktionsübersicht: Die Gildengüter des Observatoriums ab Stufe 101 zählen vollständig – bisher wurde nur ein Teil davon gezählt
+- LG Rechner: Zahlt ein anderer Spieler in dein LG ein, während der Rechner offen bleibt, gilt der Platz sofort als belegt – bisher zog der Rechner die FP nur von der Summe ab, ohne einen Platz zu füllen, und zeigte das LG bis zum Neuöffnen als überzahlt an
 
 ##### 5.0.0.0
 **Update**
