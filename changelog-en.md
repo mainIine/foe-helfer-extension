@@ -22,6 +22,7 @@
 - City Builder: two-lane roads in the plan always line up – the game does not let you build 2x2 pieces offset by one tile
 - Push Hub: the field for the guild link takes typing and Ctrl+V again – so far only right click → paste worked
 - Efficiency rating and production overview: the guild goods of the Observatory from level 101 on count in full – so far only a part of them was counted
+- GB Calculator: if another player contributes to your GB while the calculator stays open, the spot shows as taken right away – so far the calculator took the FP off the total without filling a spot and showed the GB as overpaid until you reopened it
 
 ##### 5.0.0.0
 **Update**
