@@ -1,0 +1,10 @@
+{
+	"appName": {
+		"message": "FoE - Helper",
+		"description": "The title of the application, displayed in the web store."
+	},
+	"appDesc": {
+		"message": "Yli 60 laskinta, yleiskatsausta ja muistutusta Forge of Empiresiin – SR-laskin, kaupunginrakentaja, push puhelimeen. Maksuton.",
+		"description": "The description of the application, displayed in the web store."
+	}
+}

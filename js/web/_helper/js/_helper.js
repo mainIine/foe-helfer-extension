@@ -849,6 +849,71 @@ let HTML = {
 
 
 	/**
+	 * Splits a text into the pieces a line may break between: words via Intl.Segmenter (also for Japanese, Thai and
+	 * other scripts without spaces), otherwise after spaces and hyphens. Punctuation stays with the piece before it.
+	 *
+	 * @param {string} text
+	 * @returns {string[]} Pieces with their whitespace, joined they give the text again.
+	 */
+	BreakPieces: (text) => {
+		text = String(text ?? '');
+
+		if (typeof Intl !== 'object' || typeof Intl.Segmenter !== 'function') {
+			return text.split(/(?<=[\s-])/);
+		}
+
+		const Pieces = [];
+		for (const { segment, isWordLike } of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)) {
+			if (Pieces.length && !isWordLike && segment.trim()) Pieces[Pieces.length - 1] += segment;
+			else Pieces.push(segment);
+		}
+
+		return Pieces;
+	},
+
+
+	/**
+	 * Greedy line wrap of a text for a canvas with its current font. A piece wider than the line (long word, or no word
+	 * breaks known) is split by characters, unless splitLong is false (then it gets a line of its own and stays too wide).
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {string} text
+	 * @param {number} width Available width in pixels.
+	 * @param {boolean} [splitLong=true]
+	 * @returns {string[]} Lines, trimmed.
+	 */
+	WrapLines: (ctx, text, width, splitLong = true) => {
+		const Lines = [],
+			Fits = (s) => ctx.measureText(s.trim()).width <= width;
+		let Line = '';
+
+		const Add = (Piece) => {
+			if (!Line.trim() || Fits(Line + Piece)) {
+				Line += Piece;
+			}
+			else {
+				Lines.push(Line.trim());
+				Line = Piece.trimStart();
+			}
+		};
+
+		for (const Piece of HTML.BreakPieces(text)) {
+			if (!splitLong || Fits(Piece)) {
+				Add(Piece);
+				continue;
+			}
+			// too wide even alone: start it on a fresh line, then break by characters
+			if (Line.trim()) Lines.push(Line.trim());
+			Line = '';
+			Array.from(Piece.trimStart()).forEach(Add);
+		}
+		if (Line.trim()) Lines.push(Line.trim());
+
+		return Lines;
+	},
+
+
+	/**
 	 * Formats a number localized, returns "-" for 0
 	 *
 	 * @param {number|string} number
