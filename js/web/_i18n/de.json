@@ -708,7 +708,7 @@
     "Boxes.GBGBuildings.absoluteCosts": "absolute Kosten",
     "Boxes.General.Export": "Export",
     "Boxes.General.ExportCSV": "Exportieren als CSV",
-    "Boxes.General.ExportJSON": "Exportieren als jSON",
+    "Boxes.General.ExportJSON": "Als JSON exportieren",
     "Boxes.General.Favorites": "Favoriten",
     "Boxes.General.FavoritesAdd": "Zu Favoriten hinzufügen",
     "Boxes.General.FavoritesRemove": "Von Favoriten entfernen",
