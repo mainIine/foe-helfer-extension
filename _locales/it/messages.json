@@ -1,0 +1,10 @@
+{
+	"appName": {
+		"message": "FoE - Helper",
+		"description": "The title of the application, displayed in the web store."
+	},
+	"appDesc": {
+		"message": "Oltre 60 calcolatori, panoramiche e promemoria per Forge of Empires – calcolatore GE, City Builder, push sul telefono. Gratis.",
+		"description": "The description of the application, displayed in the web store."
+	}
+}

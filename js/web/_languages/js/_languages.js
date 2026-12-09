@@ -13,7 +13,7 @@
 
 let Languages = {
 	PossibleLanguages: {
-		'cs': 'Český',
+		'cs': 'Čeština',
 		'de': 'Deutsch',
 		'dk': 'Dansk',
 		'en': 'English',

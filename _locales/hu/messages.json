@@ -1,0 +1,10 @@
+{
+	"appName": {
+		"message": "FoE - Helper",
+		"description": "The title of the application, displayed in the web store."
+	},
+	"appDesc": {
+		"message": "Több mint 60 kalkulátor, áttekintés és emlékeztető a Forge of Empireshez – NÉ-kalkulátor, City Builder, push a telefonra. Ingyenes.",
+		"description": "The description of the application, displayed in the web store."
+	}
+}

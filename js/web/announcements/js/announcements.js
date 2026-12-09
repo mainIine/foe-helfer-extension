@@ -15,7 +15,7 @@
 // announcements of data/announcements.json the player has not dismissed yet
 // (dismissed ids are remembered in the browser); the settings module can
 // bring every announcement back. The texts live in the translation files as
-// `Announcements.<id>.Title` / `.Text`, so Weblate covers every language and
+// `Announcements.<id>.Title` / `.Text`, so they are translated like every other text and
 // English is the built-in fallback; the json only carries id, version, date and link.
 let Announcements = {
 

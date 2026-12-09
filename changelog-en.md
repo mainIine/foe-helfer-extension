@@ -4,6 +4,13 @@
 **Update**
 
 - Event Cockpit: event quests are split like in the game – every group of tasks sits in a box of its own, alternatives inside a box are split by an “OR” line. That way it is clear at once what is needed on top and what is just a choice; finished boxes turn green
+- Translations: every language of the Helper is now fully translated – until now many texts showed up in English in a lot of languages; wrong translations have been fixed
+
+**Bugfixes**
+
+- Event Cockpit: the “no production building” tip no longer names an empty era for tasks without an era
+- Ascended Buildings: the remaining time shows hours and minutes in your language
+- Merger game: the target progress tooltips for workers and soccer balls were swapped in some languages
 
 ##### 5.0.1.0
 **Update**
