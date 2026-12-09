@@ -1251,6 +1251,7 @@
     "Boxes.Kits.Base": "Stufe 1 Gebäude oder Auswahlkit",
     "Boxes.Kits.Extensions": "Erweiterungen",
     "Boxes.Kits.Efficiency": "Eff",
+    "Boxes.Kits.Events": "Events",
     "Boxes.General.FilterItems": "Filter Gegenstände",
     "Boxes.Kits.FilterSets": "Filter Sets",
     "Boxes.Kits.FilterSetsPlaceholder": "z. B. kirsch||winter",
