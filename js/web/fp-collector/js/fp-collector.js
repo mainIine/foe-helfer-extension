@@ -555,7 +555,7 @@ let FPCollector = {
 		FPCollector.DatePicker = new Litepicker({
 			element: document.getElementById('FPCollectorPicker'),
 			format: i18n('Date'),
-			lang: MainParser.Language,
+			lang: i18n('Local'), // BCP 47 tag of the UI language (file codes like 'dk' or 'nb_NO' are no valid locales)
 			singleMode: false,
 			splitView: false,
 			numberOfMonths: 1,

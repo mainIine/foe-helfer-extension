@@ -63,14 +63,7 @@ const ToolbarPopup = {
 	 *
 	 * @returns {string}
 	 */
-	LanguageFile: () => {
-		const tag = ToolbarPopup.Locale.toLowerCase(),
-			base = tag.split('-')[0],
-			// the extension files use 'dk' for Danish
-			candidates = [tag, base === 'da' ? 'dk' : base];
-
-		return candidates.find(code => code in Languages.PossibleLanguages) || 'en';
-	},
+	LanguageFile: () => Languages.FromBrowser(ToolbarPopup.Locale),
 
 
 	/**

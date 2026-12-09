@@ -2613,7 +2613,7 @@ let Guild_fights = {
 		Guild_fights.LogDatePicker = new Litepicker({
 			element: document.getElementById('gbgLogDatepicker'),
 			format: 'YYYYMMDD',
-			lang: MainParser.Language,
+			lang: i18n('Local'), // BCP 47 tag of the UI language (file codes like 'dk' or 'nb_NO' are no valid locales)
 			singleMode: false,
 			splitView: false,
 			numberOfMonths: 1,

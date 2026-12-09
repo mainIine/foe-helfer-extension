@@ -383,18 +383,7 @@ let CityBuilder = {
             ctx.font = '10px sans-serif';
             ctx.textBaseline = 'top';
             const maxW = b.width * cell - 4;
-            const lines = [];
-            let line = '';
-            for (const word of (b.name || '').split(' ')) {
-                const test = line ? line + ' ' + word : word;
-                if (ctx.measureText(test).width > maxW && line) {
-                    lines.push(line);
-                    line = word;
-                } else {
-                    line = test;
-                }
-            }
-            if (line) lines.push(line);
+            const lines = HTML.WrapLines(ctx, b.name || '', maxW);
             const maxLines = Math.max(1, Math.floor((b.height * cell - 4) / 11));
             lines.slice(0, maxLines).forEach((l, i) => ctx.fillText(l, b.x * cell + 2, b.y * cell + 2 + i * 11, maxW));
         }

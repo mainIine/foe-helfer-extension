@@ -1,0 +1,10 @@
+{
+	"appName": {
+		"message": "FoE - Helper",
+		"description": "The title of the application, displayed in the web store."
+	},
+	"appDesc": {
+		"message": "เครื่องคำนวณ ภาพรวม และการแจ้งเตือนกว่า 60 อย่างสำหรับ Forge of Empires – เครื่องคำนวณ GB, City Builder, พุชถึงมือถือ ฟรี",
+		"description": "The description of the application, displayed in the web store."
+	}
+}

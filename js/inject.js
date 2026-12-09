@@ -94,18 +94,9 @@ function inject (loadBeta = false, extUrl = chrome.runtime.getURL(''), betaDate=
 
 	const v = chrome.runtime.getManifest().version + (loadBeta ? '-beta-'+ betaDate:'');
 
-	let   lng = chrome.i18n.getUILanguage();
+	// language file matching the browser language, English if there is none
+	let   lng = Languages.FromBrowser(chrome.i18n.getUILanguage());
 	const uLng = localStorage.getItem('user-language');
-
-	// we only need the first part
-	if (lng.indexOf('-') > 0) {
-		lng = lng.split('-')[0];
-	}
-
-	// is there a translation?
-	if (Languages.PossibleLanguages[lng] === undefined) {
-		lng = 'en';
-	}
 
 	if (uLng !== null){
 		lng = uLng;

@@ -5,12 +5,16 @@
 
 - Event-Cockpit: Die Event-Quests sind aufgeteilt wie im Spiel – jede Aufgabengruppe steht in einem eigenen Kasten, Alternativen darin trennt eine „ODER“-Linie. So ist sofort klar, was zusätzlich nötig ist und was nur eine Wahl ist; erledigte Kästen werden grün
 - Übersetzungen: Alle Sprachen des Helfers sind jetzt vollständig übersetzt – bisher erschienen in vielen Sprachen zahlreiche Texte auf Englisch; fehlerhafte Übersetzungen wurden korrigiert
+- Sprachen: Der Helfer spricht jetzt alle 22 Sprachen des Spiels – neu sind Finnisch, Japanisch, Norwegisch und Thai. Bei der ersten Installation erkennt er die Browsersprache jetzt auch bei Dänisch, brasilianischem Portugiesisch und Norwegisch
 
 **Bugfixes**
 
 - Event-Cockpit: Der Tipp „keine Produktionsstätte“ nennt bei Aufgaben ohne Zeitalter-Vorgabe kein leeres Zeitalter mehr
 - Erhabene Gebäude: Die Restzeit zeigt Stunden und Minuten in deiner Sprache an
 - Merger-Spiel: Die Tooltips zum Zielfortschritt für Arbeitskräfte und Fußbälle waren in einigen Sprachen vertauscht
+- Statistiken: Die Knöpfe für Gildenkasse und Güter sagen jetzt in jeder Sprache, ob sie stündliche oder tägliche Werte zeigen
+- Technologien: Der Fenstertitel „Forschungskosten“ war in einigen Sprachen mitten im Satz abgeschnitten
+- Datumsauswahl (Statistiken, GG-Protokoll, FP-Sammler): Auf Dänisch erscheinen die Monats- und Tagesnamen jetzt auf Dänisch statt auf Englisch
 
 ##### 5.0.1.0
 **Update**
