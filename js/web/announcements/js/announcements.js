@@ -16,7 +16,8 @@
 // (dismissed ids are remembered in the browser); the settings module can
 // bring every announcement back. The texts live in the translation files as
 // `Announcements.<id>.Title` / `.Text`, so they are translated like every other text and
-// English is the built-in fallback; the json only carries id, version, date and link.
+// English is the built-in fallback; the json only carries id, version, date and link or docs
+// (a docs page, opened in the helper language).
 let Announcements = {
 
 	/** @type {?Object[]} entries of data/announcements.json, newest first (lazy, see Load) */
@@ -100,12 +101,15 @@ let Announcements = {
 
 
 	/**
-	 * Link of an announcement: a plain url or one per language ({de: …, en: …}).
+	 * Link of an announcement: a docs page (`docs`, e.g. 'module/gb-goods', opened in the helper language),
+	 * a plain url or one url per language ({de: …, en: …}).
 	 *
 	 * @param {Object} entry Announcement
 	 * @returns {string}
 	 */
 	Link: (entry) => {
+		if (typeof entry['docs'] === 'string') return HTML.DocsUrl(entry['docs']);
+
 		const value = entry['link'];
 
 		if (value && typeof value === 'object') return value[GuiLng] || value['en'] || Object.values(value)[0] || '';

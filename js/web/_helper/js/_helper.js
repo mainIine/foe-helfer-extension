@@ -284,11 +284,16 @@ let HTML = {
 	},
 
 	/**
-	 * URL of a docs page in the current helper language.
-	 * @param {string} page - path below the language, e.g. 'module/gbg' or 'settings'
+	 * URL of a docs page in the current helper language (the docs server falls back to English for a language without docs).
+	 * @param {string} [page=''] - path below the language, e.g. 'module/gbg', 'settings' or 'module/city-map#city-builder'; empty = start page
 	 * @returns {string}
 	 */
-	DocsUrl: (page) => `https://docs.foe-helper.com/${encodeURIComponent(typeof GuiLng === 'string' && GuiLng ? GuiLng : 'en')}/${page}/`,
+	DocsUrl: (page = '') => {
+		const [path, hash] = String(page).split('#'),
+			lang = encodeURIComponent(typeof GuiLng === 'string' && GuiLng ? GuiLng : 'en');
+
+		return `https://docs.foe-helper.com/${lang}/${path ? path + '/' : ''}${hash ? '#' + hash : ''}`;
+	},
 
 	/**
 	 * Docs URL for a box id (exact or prefix match in HTML.DocsPages), or null.
