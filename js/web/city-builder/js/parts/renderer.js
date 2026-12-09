@@ -223,32 +223,21 @@ CityBuilder.Renderer = {
 
         let font = Math.max(7, Math.min(13, Math.round(maxH * 0.5)));
 
-        // greedy word wrap (spaces and hyphen joints are break points) onto
-        // as many lines as the cross room allows, at most three
-        const wrap = (fontPx) => {
+        // greedy word wrap (word breaks incl. scripts without spaces, hyphen
+        // joints) onto as many lines as the cross room allows, at most three
+        // first try keeps long words whole (they shrink the font instead),
+        // the smaller font splits words that still do not fit
+        const wrap = (fontPx, splitLong) => {
             ctx.font = `${fontPx}px sans-serif`;
             const lineHeight = Math.round(fontPx * 1.15);
             const maxLines = Math.max(1, Math.min(3, Math.floor(maxH / lineHeight)));
-            const words = b.name.split(/\s+/).flatMap(w => w.split(/(?<=-)/));
-            const lines = [];
-            let line = '';
-            for (const word of words) {
-                const probe = line ? line + (line.endsWith('-') ? '' : ' ') + word : word;
-                if (line && ctx.measureText(probe).width > maxW) {
-                    lines.push(line);
-                    line = word;
-                } else {
-                    line = probe;
-                }
-            }
-            if (line) lines.push(line);
-            return { lines, lineHeight, maxLines };
+            return { lines: HTML.WrapLines(ctx, b.name, maxW, splitLong), lineHeight, maxLines };
         };
 
-        let { lines, lineHeight, maxLines } = wrap(font);
+        let { lines, lineHeight, maxLines } = wrap(font, font <= 7);
         if ((lines.length > maxLines || lines.some(l => ctx.measureText(l).width > maxW)) && font > 7) {
             font = Math.max(7, Math.floor(font * 0.75));
-            ({ lines, lineHeight, maxLines } = wrap(font));
+            ({ lines, lineHeight, maxLines } = wrap(font, true));
         }
         if (lines.length > maxLines) {
             lines = lines.slice(0, maxLines);

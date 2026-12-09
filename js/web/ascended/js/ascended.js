@@ -346,12 +346,14 @@ let Ascended = {
 		const days = Math.floor(seconds / 86400);
 		const hours = Math.floor((seconds % 86400) / 3600);
 		const minutes = Math.floor((seconds % 3600) / 60);
-		const dayUnit = i18n('Boxes.Ascended.DayShort');
+		const dayUnit = i18n('Boxes.Ascended.DayShort'),
+			hourUnit = i18n('Boxes.Ascended.HourShort'),
+			minuteUnit = i18n('Boxes.Ascended.MinuteShort');
 
-		if (days > 0) return `${days}${dayUnit} ${String(hours).padStart(2, '0')}h`;
-		if (hours > 0) return `${hours}h ${String(minutes).padStart(2, '0')}m`;
+		if (days > 0) return `${days}${dayUnit} ${String(hours).padStart(2, '0')}${hourUnit}`;
+		if (hours > 0) return `${hours}${hourUnit} ${String(minutes).padStart(2, '0')}${minuteUnit}`;
 
-		return `${minutes}m`;
+		return `${minutes}${minuteUnit}`;
 	},
 
 

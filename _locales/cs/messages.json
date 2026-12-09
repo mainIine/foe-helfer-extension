@@ -1,0 +1,10 @@
+{
+	"appName": {
+		"message": "FoE - Helper",
+		"description": "The title of the application, displayed in the web store."
+	},
+	"appDesc": {
+		"message": "Přes 60 kalkulaček, přehledů a připomínek pro Forge of Empires – kalkulačka VB, City Builder, push do mobilu. Zdarma.",
+		"description": "The description of the application, displayed in the web store."
+	}
+}

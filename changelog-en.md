@@ -5,6 +5,17 @@
 
 - Efficiency rating: new column “Older era goods” – on request it also rates goods of eras before your previous one, which you need e.g. for Great Buildings of older eras. Off by default; turn it on and enter a value per tile in the efficiency rating settings
 - Event Cockpit: event quests are split like in the game – every group of tasks sits in a box of its own, alternatives inside a box are split by an “OR” line. That way it is clear at once what is needed on top and what is just a choice; finished boxes turn green
+- Translations: every language of the Helper is now fully translated – until now many texts showed up in English in a lot of languages; wrong translations have been fixed
+- Languages: the Helper now speaks all 22 languages of the game – new are Finnish, Japanese, Norwegian and Thai. On first install it now also picks up the browser language for Danish, Brazilian Portuguese and Norwegian
+
+**Bugfixes**
+
+- Event Cockpit: the “no production building” tip no longer names an empty era for tasks without an era
+- Ascended Buildings: the remaining time shows hours and minutes in your language
+- Merger game: the target progress tooltips for workers and soccer balls were swapped in some languages
+- Statistics: the guild treasury and goods buttons now say in every language whether they show hourly or daily values
+- Technologies: the window title “Research Costs” was cut off mid-sentence in some languages
+- Date picker (Statistics, GBG log, FP collector): in Danish, month and day names now show in Danish instead of English
 
 ##### 5.0.1.0
 **Update**

@@ -1,0 +1,10 @@
+{
+	"appName": {
+		"message": "FoE - Helper",
+		"description": "The title of the application, displayed in the web store."
+	},
+	"appDesc": {
+		"message": "Forge of Empires向けの60以上の計算機・概要・リマインダー – GB計算機、シティビルダー、スマートフォンへのプッシュ通知。無料・オープンソース。",
+		"description": "The description of the application, displayed in the web store."
+	}
+}

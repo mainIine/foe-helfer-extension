@@ -506,19 +506,7 @@ let YearReview = {
 	 * @returns {string[]}
 	 */
 	Wrap: (ctx, text, width, max) => {
-		const Lines = [];
-		let Line = '';
-
-		for (const Word of String(text).split(' ')) {
-			const Test = (Line ? Line + ' ' + Word : Word);
-
-			if (Line && ctx.measureText(Test).width > width) {
-				Lines.push(Line);
-				Line = Word;
-			}
-			else Line = Test;
-		}
-		if (Line) Lines.push(Line);
+		const Lines = HTML.WrapLines(ctx, text, width);
 
 		if (Lines.length > max) {
 			Lines.length = max;
