@@ -1,0 +1,10 @@
+{
+	"appName": {
+		"message": "FoE - Helper",
+		"description": "The title of the application, displayed in the web store."
+	},
+	"appDesc": {
+		"message": "Over 60 beregnere, oversigter og påmindelser til Forge of Empires – SB-beregner, City Builder, push til mobilen. Gratis.",
+		"description": "The description of the application, displayed in the web store."
+	}
+}

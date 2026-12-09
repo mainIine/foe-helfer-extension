@@ -692,7 +692,7 @@ EventCockpit.Tips = {
 				? HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.EraOrOwn'), { era: i18n('Eras.' + (CurrentEraID + eraOffset)) })
 				: i18n('Eras.' + CurrentEraID);
 
-		if (buildings.length === 0) return HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.NoWorkshops'), { era });
+		if (buildings.length === 0) return era ? HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.NoWorkshops'), { era }) : i18n('Boxes.EventCockpit.Tip.NoWorkshopsAny');
 
 		const fits = (building) => !duration || building.time === duration,
 			running = buildings.filter(building => building.state === 'producing'),

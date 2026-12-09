@@ -1,8 +1,6 @@
 # <img src="images/app.svg" alt="" width="32" height="32"> FoE Helper
 A free browser AddOn for [Forge of Empires](<https://forgeofempires.com/>) made by players.
 
-[![Translation status](http://i18n.foe-helper.com/widgets/foe-helper/-/extension/svg-badge.svg)](http://i18n.foe-helper.com/engage/foe-helper/?utm_source=widget)
-
 ## 📂 Download
 - For **Chrome**, **Opera**, **Brave**, **Vivaldi** and other Chromium based browsers please [*download it from this store*](<https://chromewebstore.google.com/detail/foe-helper/bkagcmloachflbbkfmfiggipaelfamdf>)
 - For **Edge** [*download it from the Edge Add-ons store*](<https://microsoftedge.microsoft.com/addons/detail/foe-helfer/cpmacpalonncbafboibpcjcpadloannb>)
@@ -20,7 +18,7 @@ A free browser AddOn for [Forge of Empires](<https://forgeofempires.com/>) made 
 - Either use [GitHub](<https://github.com/mainIine/foe-helfer-extension/issues>) or [#bugreport on our Discord](<https://discord.gg/z97KZq4>)
 
 ## 🤝 Contribute
-- Help with translations via [Weblate](<http://i18n.foe-helper.com/engage/foe-helper/>)
+- Found a wrong or missing translation? Tell us on [Discord](<https://discord.gg/z97KZq4>) or open an [issue](<https://github.com/mainIine/foe-helfer-extension/issues>)
 - Help out with documentation via [Github](<https://github.com/mainIine/foe-helper-docs/>)
 - Are you a dev? Feel free to make pull requests for the long list of submitted [ideas](<https://github.com/mainIine/foe-helfer-extension/issues?q=is%3Aissue%20state%3Aopen%20label%3AIdea>)
 
