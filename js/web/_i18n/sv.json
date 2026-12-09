@@ -1672,7 +1672,7 @@
     "Boxes.ProductionsRating.Replacements": "Bytesförslag",
     "Boxes.ProductionsRating.ReplacementsExplanation": "Visar en ikon på byggnader i inventariet som, när du för musen över den, föreslår vilka sämre värderade byggnader i staden som kan ge plats åt den nya byggnaden",
     "Boxes.ProductionsRating.Reset": "Återställ till standard",
-    "Boxes.ProductionsRating.Results": "Resultat",
+    "Boxes.ProductionsRating.Results": "Alla byggnader",
     "Boxes.ProductionsRating.Score": "Resultat",
     "Boxes.ProductionsRating.Settings": "Inställningar",
     "Boxes.ProductionsRating.ShowAllies": "Ta med boostar från allierade i värderingen",
