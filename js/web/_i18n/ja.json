@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "物資ブースト",
     "Boxes.Productions.goods_current": "現在の時代の物資",
     "Boxes.Productions.goods_next": "次の時代の物資",
+    "Boxes.Productions.goods_older": "より古い時代の物資",
     "Boxes.Productions.goods_previous": "前の時代の物資",
     "Boxes.Productions.supply_boost": "資材ブースト",
     "Boxes.ProductionsRating.AddBuilding": "建物を追加",

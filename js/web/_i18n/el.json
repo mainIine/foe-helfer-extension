@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "Ενίσχυση αγαθών",
     "Boxes.Productions.goods_current": "Αγαθά τρέχουσας εποχής",
     "Boxes.Productions.goods_next": "Αγαθά επόμενης εποχής",
+    "Boxes.Productions.goods_older": "Αγαθά παλαιότερων εποχών",
     "Boxes.Productions.goods_previous": "Αγαθά προηγούμενης εποχής",
     "Boxes.Productions.supply_boost": "Ενίσχυση προμηθειών",
     "Boxes.ProductionsRating.AddBuilding": "Προσθήκη ειδικού κτιρίου",

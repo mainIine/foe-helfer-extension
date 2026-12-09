@@ -1093,6 +1093,9 @@ let Productions = {
 		else if (GoodType === 'goods-previous') {
 			return i18n('Boxes.Productions.goods_previous');
         }
+		else if (GoodType === 'goods-older') {
+			return i18n('Boxes.Productions.goods_older');
+		}
 		else if (GoodType === 'items') {
 			return i18n('Boxes.Productions.fragments');
         }

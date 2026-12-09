@@ -309,6 +309,7 @@ Object.assign(Productions, {
 			'strategy_points': {order:1,perTile:8,active:true,group:1},
 			'forge_points_production': {order:2,perTile:0.25,active:true,group:1},
 			'fsp': {order:3,perTile:0.8,active:true,group:1},
+			'goods-older': {order:4,perTile:null,active:false,group:1},
 			'goods-previous': {order:5,perTile:7,active:true,group:1},
 			'goods-current': {order:7,perTile:6,active:true,group:1},
 			'goods-next': {order:9,perTile:5,active:true,group:1},
@@ -1612,6 +1613,12 @@ Object.assign(Productions, {
 				if (type === "goods-next") {
 					if (allGoods.eras[nextEra])
 						return allGoods.eras[nextEra];
+				}
+				// goods of all eras before the previous one (e.g. for great buildings of older eras)
+				if (type === "goods-older") {
+					return Object.entries(allGoods.eras)
+						.filter(([eraId]) => Number(eraId) < prevEra)
+						.reduce((sum, [, amount]) => sum + amount, 0);
 				}
 			}
 		}

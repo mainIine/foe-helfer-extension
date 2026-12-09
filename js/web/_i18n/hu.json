@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "Árubónusz",
     "Boxes.Productions.goods_current": "Jelenlegi kori áruk",
     "Boxes.Productions.goods_next": "Következő kori áruk",
+    "Boxes.Productions.goods_older": "Régebbi kori áruk",
     "Boxes.Productions.goods_previous": "Előző kori áruk",
     "Boxes.Productions.supply_boost": "Nyersanyagbónusz",
     "Boxes.ProductionsRating.AddBuilding": "Épület hozzáadása",

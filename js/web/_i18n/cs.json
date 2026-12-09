@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "Bonus ke zboží",
     "Boxes.Productions.goods_current": "Zboží aktuálního věku",
     "Boxes.Productions.goods_next": "Zboží dalšího věku",
+    "Boxes.Productions.goods_older": "Zboží starších věků",
     "Boxes.Productions.goods_previous": "Zboží předchozího věku",
     "Boxes.Productions.supply_boost": "Bonus k zásobám",
     "Boxes.ProductionsRating.AddBuilding": "Přidat budovu",

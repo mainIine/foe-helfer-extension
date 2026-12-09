@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "Ürün artışı",
     "Boxes.Productions.goods_current": "Mevcut çağ ürünleri",
     "Boxes.Productions.goods_next": "Sonraki çağ ürünleri",
+    "Boxes.Productions.goods_older": "Daha eski çağ ürünleri",
     "Boxes.Productions.goods_previous": "Önceki çağ ürünleri",
     "Boxes.Productions.supply_boost": "Malzeme artışı",
     "Boxes.ProductionsRating.AddBuilding": "Bina ekle",

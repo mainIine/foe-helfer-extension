@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "Bonus k tovaru",
     "Boxes.Productions.goods_current": "Tovar aktuálnej éry",
     "Boxes.Productions.goods_next": "Tovar nasledujúcej éry",
+    "Boxes.Productions.goods_older": "Tovar starších ér",
     "Boxes.Productions.goods_previous": "Tovar predchádzajúcej éry",
     "Boxes.Productions.supply_boost": "Bonus k zásobám",
     "Boxes.ProductionsRating.AddBuilding": "Pridať budovu",
