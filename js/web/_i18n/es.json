@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "Bonif. de bienes",
     "Boxes.Productions.goods_current": "Bienes de la era actual",
     "Boxes.Productions.goods_next": "Bienes de la era siguiente",
+    "Boxes.Productions.goods_older": "Bienes de eras más antiguas",
     "Boxes.Productions.goods_previous": "Bienes de la era anterior",
     "Boxes.Productions.supply_boost": "Bonif. de suministros",
     "Boxes.ProductionsRating.AddBuilding": "Añadir edificio",

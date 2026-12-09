@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "Varu förstärkning",
     "Boxes.Productions.goods_current": "Nuvarande eras gods",
     "Boxes.Productions.goods_next": "Nästa eras gods",
+    "Boxes.Productions.goods_older": "Gods från äldre eror",
     "Boxes.Productions.goods_previous": "Föregående eras gods",
     "Boxes.Productions.supply_boost": "Förnödenhetsboost",
     "Boxes.ProductionsRating.AddBuilding": "Lägg till byggnad",

@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "บูสต์สินค้า",
     "Boxes.Productions.goods_current": "สินค้ายุคปัจจุบัน",
     "Boxes.Productions.goods_next": "สินค้ายุคถัดไป",
+    "Boxes.Productions.goods_older": "สินค้ายุคที่เก่ากว่า",
     "Boxes.Productions.goods_previous": "สินค้ายุคก่อนหน้า",
     "Boxes.Productions.supply_boost": "บูสต์เสบียง",
     "Boxes.ProductionsRating.AddBuilding": "เพิ่มอาคาร",

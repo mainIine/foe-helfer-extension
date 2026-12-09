@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "Bónus de bens",
     "Boxes.Productions.goods_current": "Mercadorias da era atual",
     "Boxes.Productions.goods_next": "Mercadorias da próxima era",
+    "Boxes.Productions.goods_older": "Mercadorias de eras mais antigas",
     "Boxes.Productions.goods_previous": "Mercadorias da era anterior",
     "Boxes.Productions.supply_boost": "Bónus de abastecimento",
     "Boxes.ProductionsRating.AddBuilding": "Adicionar Edifício",

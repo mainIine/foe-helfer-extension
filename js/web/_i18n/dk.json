@@ -1604,6 +1604,7 @@
     "Boxes.Productions.goods_boost": "Vareboost",
     "Boxes.Productions.goods_current": "Varer fra nuværende tidsalder",
     "Boxes.Productions.goods_next": "Varer fra næste tidsalder",
+    "Boxes.Productions.goods_older": "Varer fra ældre tidsaldre",
     "Boxes.Productions.goods_previous": "Varer fra forrige tidsalder",
     "Boxes.Productions.supply_boost": "Forsyningsboost",
     "Boxes.ProductionsRating.AddBuilding": "Tilføj bygning",
