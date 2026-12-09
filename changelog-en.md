@@ -3,6 +3,7 @@
 ##### 5.0.2.0
 **Update**
 
+- Efficiency rating: new column “Older era goods” – on request it also rates goods of eras before your previous one, which you need e.g. for Great Buildings of older eras. Off by default; turn it on and enter a value per tile in the efficiency rating settings
 - Event Cockpit: event quests are split like in the game – every group of tasks sits in a box of its own, alternatives inside a box are split by an “OR” line. That way it is clear at once what is needed on top and what is just a choice; finished boxes turn green
 
 ##### 5.0.1.0

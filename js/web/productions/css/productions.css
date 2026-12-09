@@ -812,6 +812,9 @@ input[id*="ProdPerTile"] {
 #ProductionsRatingBody span.resicon.goods-previous {
 	background-position: -524px 2px;
 }
+#ProductionsRatingBody span.resicon.goods-older {
+	background-position: -868px 2px;
+}
 #ItemSources {
 	height: 500px;
 }

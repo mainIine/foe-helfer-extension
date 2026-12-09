@@ -1610,6 +1610,7 @@
     "Boxes.Productions.goods_boost": "Goods boost",
     "Boxes.Productions.goods_current": "Current era goods",
     "Boxes.Productions.goods_next": "Next era goods",
+    "Boxes.Productions.goods_older": "Older era goods",
     "Boxes.Productions.goods_previous": "Previous era goods",
     "Boxes.Productions.BoostSource.inventory_item": "Activated item",
     "Boxes.Productions.BoostSource.other": "Other source",
