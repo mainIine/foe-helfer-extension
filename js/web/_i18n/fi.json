@@ -2611,7 +2611,7 @@
     "Settings.Tab.Sending": "Tietojen lataus",
     "Settings.Version.Desc": "Alla olevat tiedot voi valita ja kopioida.",
     "Settings.Version.GuildId": "Killan tunnus:",
-    "Settings.Version.Link": "<a target='_blank' href='https://foe-helper.com/extension/update?v=__version__&lang=en'  class='game-cursor'>Viimeisin muutosloki</a>",
+    "Settings.Version.Link": "<a target='_blank' href='https://foe-helper.com/extension/update?v=__version__&lang=fi'  class='game-cursor'>Viimeisin muutosloki</a>",
     "Settings.Version.PlayerId": "Pelaajatunnus:",
     "Settings.Version.Title": "Versio",
     "Settings.Version.World": "Maailma:",
