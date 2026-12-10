@@ -17,6 +17,7 @@
 - Statistiken: Die Knöpfe für Gildenkasse und Güter sagen jetzt in jeder Sprache, ob sie stündliche oder tägliche Werte zeigen
 - Technologien: Der Fenstertitel „Forschungskosten“ war in einigen Sprachen mitten im Satz abgeschnitten
 - Datumsauswahl (Statistiken, GG-Protokoll, FP-Sammler): Auf Dänisch erscheinen die Monats- und Tagesnamen jetzt auf Dänisch statt auf Englisch
+- Powerleveln: Das Fenster ruckt beim Öffnen nicht mehr nach rechts, während die Tabelle die weiteren Stufen nachlädt
 
 ##### 5.0.1.0
 **Update**
