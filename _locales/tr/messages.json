@@ -1,0 +1,10 @@
+{
+	"appName": {
+		"message": "FoE - Helper",
+		"description": "The title of the application, displayed in the web store."
+	},
+	"appDesc": {
+		"message": "Forge of Empires için 60'tan fazla hesaplayıcı, özet ve hatırlatıcı – DB hesaplayıcı, City Builder, telefona bildirim. Ücretsiz.",
+		"description": "The description of the application, displayed in the web store."
+	}
+}

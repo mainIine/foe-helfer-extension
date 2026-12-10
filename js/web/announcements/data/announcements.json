@@ -7,56 +7,37 @@
 		"id": "2026-12-reminders",
 		"version": "5.0.0.0",
 		"date": "2026-12-04",
-		"link": {
-			"de": "https://docs.foe-helper.com/de/module/reminders/",
-			"en": "https://docs.foe-helper.com/en/module/reminders/",
-			"fr": "https://docs.foe-helper.com/fr/module/reminders/"
-		}
+		"docs": "module/reminders"
 	},
 	{
 		"id": "2026-11-gb-goods-planner",
 		"version": "4.9.3.0",
 		"date": "2026-11-24",
-		"link": {
-			"de": "https://docs.foe-helper.com/de/module/gb-goods/",
-			"en": "https://docs.foe-helper.com/en/module/gb-goods/"
-		}
+		"docs": "module/gb-goods"
 	},
 	{
 		"id": "2026-11-army-suggestion",
 		"version": "4.9.0.0",
 		"date": "2026-11-14",
-		"link": {
-			"de": "https://docs.foe-helper.com/de/module/battle-assist/",
-			"en": "https://docs.foe-helper.com/en/module/battle-assist/"
-		}
+		"docs": "module/battle-assist"
 	},
 	{
 		"id": "2026-11-year-review",
 		"version": "4.9.0.0",
 		"date": "2026-11-12",
-		"link": {
-			"de": "https://docs.foe-helper.com/de/module/year-review/",
-			"en": "https://docs.foe-helper.com/en/module/year-review/"
-		}
+		"docs": "module/year-review"
 	},
 	{
 		"id": "2026-11-event-cockpit",
 		"version": "4.9.0.0",
 		"date": "2026-11-12",
-		"link": {
-			"de": "https://docs.foe-helper.com/de/module/event-cockpit/",
-			"en": "https://docs.foe-helper.com/en/module/event-cockpit/"
-		}
+		"docs": "module/event-cockpit"
 	},
 	{
 		"id": "2026-11-city-builder",
 		"version": "4.8.9.0",
 		"date": "2026-11-09",
-		"link": {
-			"de": "https://docs.foe-helper.com/de/module/city-map/#city-builder",
-			"en": "https://docs.foe-helper.com/en/module/city-map/#city-builder"
-		}
+		"docs": "module/city-map#city-builder"
 	},
 	{
 		"id": "2026-11-marketplace",
@@ -74,9 +55,6 @@
 		"id": "2026-11-help-links",
 		"version": "4.8.4.0",
 		"date": "2026-11-04",
-		"link": {
-			"de": "https://docs.foe-helper.com/de/",
-			"en": "https://docs.foe-helper.com/en/"
-		}
+		"docs": ""
 	}
 ]

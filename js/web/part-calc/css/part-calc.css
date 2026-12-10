@@ -431,3 +431,8 @@
 	font-size: 0.8em;
 	line-height: 1;
 }
+
+/* hidden row that gives the power leveling table its final width while rows are still added */
+#PowerLevelingBox tfoot.sizer tr {
+	visibility: collapse;
+}
