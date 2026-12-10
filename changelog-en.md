@@ -5,6 +5,7 @@
 
 - Efficiency rating: new column “Older era goods” – on request it also rates goods of eras before your previous one, which you need e.g. for Great Buildings of older eras. Off by default; turn it on and enter a value per tile in the efficiency rating settings
 - Event Cockpit: event quests are split like in the game – every group of tasks sits in a box of its own, alternatives inside a box are split by an “OR” line. That way it is clear at once what is needed on top and what is just a choice; finished boxes turn green
+- Guild Battlegrounds: the race button (🏁) now also shows up when a sector next to the focus target opens earlier and another guild can reach it – once that guild takes it, the target becomes a race
 - Translations: every language of the Helper is now fully translated – until now many texts showed up in English in a lot of languages; wrong translations have been fixed
 - Languages: the Helper now speaks all 22 languages of the game – new are Finnish, Japanese, Norwegian and Thai. On first install it now also picks up the browser language for Danish, Brazilian Portuguese and Norwegian
 - Docs: the documentation now exists in all 22 languages of the game – the [?] buttons of the windows, the help link in the settings and the links in the announcements open it in your language instead of English
