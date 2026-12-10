@@ -3,22 +3,24 @@
 ##### 5.0.2.0
 **Update**
 
-- Efficiency rating: new column “Older era goods” – on request it also rates goods of eras before your previous one, which you need e.g. for Great Buildings of older eras. Off by default; turn it on and enter a value per tile in the efficiency rating settings
-- Event Cockpit: event quests are split like in the game – every group of tasks sits in a box of its own, alternatives inside a box are split by an “OR” line. That way it is clear at once what is needed on top and what is just a choice; finished boxes turn green
-- Guild Battlegrounds: the race button (🏁) now also shows up when a sector next to the focus target opens earlier and another guild can reach it – once that guild takes it, the target becomes a race
-- Translations: every language of the Helper is now fully translated – until now many texts showed up in English in a lot of languages; wrong translations have been fixed
-- Languages: the Helper now speaks all 22 languages of the game – new are Finnish, Japanese, Norwegian and Thai. On first install it now also picks up the browser language for Danish, Brazilian Portuguese and Norwegian
-- Docs: the documentation now exists in all 22 languages of the game – the [?] buttons of the windows, the help link in the settings and the links in the announcements open it in your language instead of English
+- Efficiency rating: new column “Older era goods” (off by default)
+- Event Cockpit: event quests in boxes like in the game, alternatives split by an “OR” line, finished boxes turn green
+- Guild Battlegrounds: race button (🏁) also when a sector next to the focus target opens earlier and another guild can reach it
+- Translations: all languages fully translated, wrong translations fixed
+- Languages: all 22 languages of the game – new are Finnish, Japanese, Norwegian and Thai
+- Docs: documentation in all 22 languages, the [?] buttons open it in your language
 
 **Bugfixes**
 
-- Event Cockpit: the “no production building” tip no longer names an empty era for tasks without an era
-- Ascended Buildings: the remaining time shows hours and minutes in your language
-- Merger game: the target progress tooltips for workers and soccer balls were swapped in some languages
-- Statistics: the guild treasury and goods buttons now say in every language whether they show hourly or daily values
-- Technologies: the window title “Research Costs” was cut off mid-sentence in some languages
-- Date picker (Statistics, GBG log, FP collector): in Danish, month and day names now show in Danish instead of English
-- Power leveling: the window no longer jumps to the right while the table loads the further levels after opening
+- Event Cockpit: “no production building” tip without an empty era
+- Ascended Buildings: remaining time in your language
+- Merger game: swapped tooltips for workers and soccer balls
+- Statistics: guild treasury and goods say whether hourly or daily
+- Technologies: window title “Research Costs” no longer cut off
+- Date picker: month and day names in Danish
+- Power leveling: window no longer jumps to the right on opening
+
+---
 
 ##### 5.0.1.0
 **Update**
@@ -44,6 +46,8 @@
 - Efficiency rating and production overview: the guild goods of the Observatory from level 101 on count in full – so far only a part of them was counted
 - Guild Battlegrounds: eleven sectors now carry the same name as on the map everywhere – X1X and A2A to F2A on the waterfall map, A1M, B1O, C1N and D1B on the volcano map. In lists, copied text, alerts and pushes their third letter was missing (e.g. “F2” instead of “F2A”)
 - GB Calculator: if another player contributes to your GB while the calculator stays open, the spot shows as taken right away – so far the calculator took the FP off the total without filling a spot and showed the GB as overpaid until you reopened it
+
+---
 
 ##### 5.0.0.0
 **Update**
@@ -950,6 +954,7 @@
 	- the Box did not close when already open upon menu click
 - Productions: Rattlebone Raveyards goods productions weren't calculated correctly
 
+---
 
 ##### 4.1.0.0
 
@@ -1338,6 +1343,8 @@
 - Fixed overlaps in some places
 - Fixed date parsing for the treasury export
 
+---
+
 ##### 3.10.1.0
 
 **Update**
@@ -1357,10 +1364,14 @@
 - Tooltip
 	- "motivate"/"polish" traits were mixed up for buildings of the new generation
 
+---
+
 ##### 3.10.0.1
 
 **BugFix**
 - Alerts did not work
+
+---
 
 ##### 3.10.0.0
 
@@ -1399,6 +1410,8 @@
 - Building Efficiency:
 	- Other players ratings were based on your age instead of theirs
 
+---
+
 ##### 3.9.0.0
 
 **New**
@@ -1422,6 +1435,8 @@
 	- Fragment amount was not correct for some buildings
 	- Not all buildings were listed in fragments overview
 
+---
+
 ##### 3.8.1.0
 
 **New**
@@ -1441,6 +1456,8 @@
 - Negotiations: Goods were not shown if you had an old operation system
 - GB Investments: Fixed the window. BG is still missing, but you should level it to 91 anyways
 - Castle System: Window was broken after a game update
+
+---
 
 ##### 3.8.0.0
 
@@ -1489,6 +1506,8 @@
 **BugFix**
 - Boxes:
 	- can not be draged anymore when the mouse is on of the buttons of the box
+
+---
 
 ##### 3.7.0.0
 

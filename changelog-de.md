@@ -3,22 +3,24 @@
 ##### 5.0.2.0
 **Update**
 
-- Effizienzbewertung: Neue Spalte „Güter, ältere Zeitalter“ – bewertet auf Wunsch auch Güter aus Zeitaltern vor deinem vorherigen, die du z. B. für Legendäre Bauwerke älterer Zeitalter brauchst. Standardmäßig aus; einschalten und einen Wert pro Feld eintragen in den Einstellungen der Effizienzbewertung
-- Event-Cockpit: Die Event-Quests sind aufgeteilt wie im Spiel – jede Aufgabengruppe steht in einem eigenen Kasten, Alternativen darin trennt eine „ODER“-Linie. So ist sofort klar, was zusätzlich nötig ist und was nur eine Wahl ist; erledigte Kästen werden grün
-- Gildengefechte: Den Rennen-Knopf (🏁) gibt es jetzt auch, wenn neben dem Fokus-Ziel vorher noch ein Sektor aufgeht, den eine andere Gilde erreichen kann – nimmt sie ihn ein, wird aus dem Ziel ein Rennen
-- Übersetzungen: Alle Sprachen des Helfers sind jetzt vollständig übersetzt – bisher erschienen in vielen Sprachen zahlreiche Texte auf Englisch; fehlerhafte Übersetzungen wurden korrigiert
-- Sprachen: Der Helfer spricht jetzt alle 22 Sprachen des Spiels – neu sind Finnisch, Japanisch, Norwegisch und Thai. Bei der ersten Installation erkennt er die Browsersprache jetzt auch bei Dänisch, brasilianischem Portugiesisch und Norwegisch
-- Anleitung: Die Doku gibt es jetzt in allen 22 Sprachen des Spiels – die [?]-Knöpfe der Fenster, der Hilfe-Link in den Einstellungen und die Links in den Neuigkeiten öffnen sie in deiner Sprache statt auf Englisch
+- Effizienzbewertung: Neue Spalte „Güter, ältere Zeitalter“ (standardmäßig aus)
+- Event-Cockpit: Event-Quests in Kästen wie im Spiel, Alternativen mit „ODER“-Linie, erledigte Kästen grün
+- Gildengefechte: Rennen-Knopf (🏁) auch, wenn neben dem Fokus-Ziel vorher ein Sektor aufgeht, den eine andere Gilde erreichen kann
+- Übersetzungen: Alle Sprachen vollständig übersetzt, Fehlübersetzungen korrigiert
+- Sprachen: Alle 22 Sprachen des Spiels – neu sind Finnisch, Japanisch, Norwegisch und Thai
+- Anleitung: Doku in allen 22 Sprachen, die [?]-Knöpfe öffnen sie in deiner Sprache
 
 **Bugfixes**
 
-- Event-Cockpit: Der Tipp „keine Produktionsstätte“ nennt bei Aufgaben ohne Zeitalter-Vorgabe kein leeres Zeitalter mehr
-- Erhabene Gebäude: Die Restzeit zeigt Stunden und Minuten in deiner Sprache an
-- Merger-Spiel: Die Tooltips zum Zielfortschritt für Arbeitskräfte und Fußbälle waren in einigen Sprachen vertauscht
-- Statistiken: Die Knöpfe für Gildenkasse und Güter sagen jetzt in jeder Sprache, ob sie stündliche oder tägliche Werte zeigen
-- Technologien: Der Fenstertitel „Forschungskosten“ war in einigen Sprachen mitten im Satz abgeschnitten
-- Datumsauswahl (Statistiken, GG-Protokoll, FP-Sammler): Auf Dänisch erscheinen die Monats- und Tagesnamen jetzt auf Dänisch statt auf Englisch
-- Powerleveln: Das Fenster ruckt beim Öffnen nicht mehr nach rechts, während die Tabelle die weiteren Stufen nachlädt
+- Event-Cockpit: Tipp „keine Produktionsstätte“ ohne leeres Zeitalter
+- Erhabene Gebäude: Restzeit in deiner Sprache
+- Merger-Spiel: Vertauschte Tooltips für Arbeitskräfte und Fußbälle
+- Statistiken: Gildenkasse und Güter zeigen an, ob stündlich oder täglich
+- Technologien: Fenstertitel „Forschungskosten“ nicht mehr abgeschnitten
+- Datumsauswahl: Monats- und Tagesnamen auf Dänisch
+- Powerleveln: Fenster ruckt beim Öffnen nicht mehr nach rechts
+
+---
 
 ##### 5.0.1.0
 **Update**
@@ -44,6 +46,8 @@
 - Effizienzbewertung und Produktionsübersicht: Die Gildengüter des Observatoriums ab Stufe 101 zählen vollständig – bisher wurde nur ein Teil davon gezählt
 - Gildengefechte: Elf Sektoren heißen jetzt überall wie auf der Karte – X1X und A2A bis F2A auf der Wasserfall-Karte, A1M, B1O, C1N und D1B auf der Vulkan-Karte. Bisher fehlte ihnen in Listen, kopiertem Text, Alarmen und Pushes der dritte Buchstabe (z. B. „F2“ statt „F2A“)
 - LG Rechner: Zahlt ein anderer Spieler in dein LG ein, während der Rechner offen bleibt, gilt der Platz sofort als belegt – bisher zog der Rechner die FP nur von der Summe ab, ohne einen Platz zu füllen, und zeigte das LG bis zum Neuöffnen als überzahlt an
+
+---
 
 ##### 5.0.0.0
 **Update**
@@ -1961,6 +1965,8 @@
 - Eigenanteils-Rechner:
 	- war die Infobox vor dem Eigenanteilsrechner offen, konnte es passieren, dass durch Klick auf den Filter in der Infobox, die Einstellungen des Eigenanteilrechners geöffnet wurde.
 
+---
+
 ##### 3.2.2.0
 
 **Update**
@@ -1992,6 +1998,8 @@
 **BugFix**
 - Quest zähler:
 	- [#2541](https://github.com/mainIine/foe-helfer-extension/issues/2541) wurden mehrere Wiederkehrenden Quests in kurzer Folge abgebrochen wurde nur eine gezählt
+
+---
 
 ##### 3.2.1.0
 
