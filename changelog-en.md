@@ -17,6 +17,7 @@
 - Statistics: the guild treasury and goods buttons now say in every language whether they show hourly or daily values
 - Technologies: the window title “Research Costs” was cut off mid-sentence in some languages
 - Date picker (Statistics, GBG log, FP collector): in Danish, month and day names now show in Danish instead of English
+- Power leveling: the window no longer jumps to the right while the table loads the further levels after opening
 
 ##### 5.0.1.0
 **Update**
