@@ -4,8 +4,8 @@
 **Update**
 
 - Effizienzbewertung: Neue Spalte „Güter, ältere Zeitalter“ (standardmäßig aus)
-- Event-Cockpit: Event-Quests in Kästen wie im Spiel, Alternativen mit „ODER“-Linie, erledigte Kästen grün
-- Gildengefechte: Rennen-Knopf (🏁) auch, wenn neben dem Fokus-Ziel vorher ein Sektor aufgeht, den eine andere Gilde erreichen kann
+- Event-Cockpit: Event-Quests in Kästen wie im Spiel, „ODER“-Linie für Alternativen
+- Gildengefechte: Rennen-Knopf (🏁) auch, wenn neben dem Ziel vorher ein Sektor für Gegner aufgeht
 - Übersetzungen: Alle Sprachen vollständig übersetzt, Fehlübersetzungen korrigiert
 - Sprachen: Alle 22 Sprachen des Spiels – neu sind Finnisch, Japanisch, Norwegisch und Thai
 - Anleitung: Doku in allen 22 Sprachen, die [?]-Knöpfe öffnen sie in deiner Sprache
