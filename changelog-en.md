@@ -4,8 +4,8 @@
 **Update**
 
 - Efficiency rating: new column “Older era goods” (off by default)
-- Event Cockpit: event quests in boxes like in the game, alternatives split by an “OR” line, finished boxes turn green
-- Guild Battlegrounds: race button (🏁) also when a sector next to the focus target opens earlier and another guild can reach it
+- Event Cockpit: event quests in boxes like in the game, “OR” line for alternatives
+- Guild Battlegrounds: race button (🏁) also when a sector next to the target opens earlier for rivals
 - Translations: all languages fully translated, wrong translations fixed
 - Languages: all 22 languages of the game – new are Finnish, Japanese, Norwegian and Thai
 - Docs: documentation in all 22 languages, the [?] buttons open it in your language
