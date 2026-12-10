@@ -199,6 +199,11 @@ GetFights = () =>{
 	// globale Handler
 	// die Gebäudenamen übernehmen
 	FoEproxy.addMetaHandler('building_entity_lookup', (xhr, postData) => {
+		// other extensions (e.g. city builder helpers) may load the same lookup a second time;
+		// building the entities again would run the expiry check twice and duplicate its alerts
+		if (xhr.responseText && xhr.responseText === MainParser.BuildingLookupRaw) return;
+		MainParser.BuildingLookupRaw = xhr.responseText;
+
 		let buildingUrlsRaw = JSON.parse(xhr.responseText || "[]");
 		let buildingUrls = Object.assign({}, ...buildingUrlsRaw.map((x) => ({ [x.identifier.replace("building_entity_","")]: {url: x.url, hash: x.url.replace(/.*?([^-]+$)/gm,"$1")} })));
 
@@ -1077,6 +1082,8 @@ let MainParser = {
 	MetaForceLoading: {},
 
 	CityEntities: null,
+	/** @type {string|null} raw building_entity_lookup response that was processed last */
+	BuildingLookupRaw: null,
 	CastleSystemLevels: null,
 	StartUpType: null,
 	OpenConversation: null,
@@ -2590,6 +2597,12 @@ let MainParser = {
 		/** @type {string[]} entity ids of decayed building versions whose alerts are muted */
 		ignore: JSON.parse(localStorage.getItem('LimitedBuildingsIgnoreList') || '[]'),
 
+		/** @type {boolean} whether the instant alert for decayed buildings was sent in this session */
+		expiredNotified: false,
+
+		/** @type {Set<number>} buildings whose alert is being created right now */
+		pending: new Set(),
+
 
 		/**
 		 * Notifies about decayed buildings and schedules the alerts of the running
@@ -2615,8 +2628,9 @@ let MainParser = {
 
 			if (!Settings.GetSetting('ShowBuildingsExpired')) return;
 
-			// instant alert for the currently expired buildings
-			if (expired.length > 0) {
+			// instant alert for the currently expired buildings, once per session
+			if (expired.length > 0 && !MainParser.Inactives.expiredNotified) {
+				MainParser.Inactives.expiredNotified = true;
 				MainParser.Inactives.createAlert(expired.map(building => MainParser.CityEntities[building.cityentity_id].name).join('\n'), moment().add(1, 'seconds').valueOf());
 			}
 
@@ -2658,7 +2672,7 @@ let MainParser = {
 
 			for (const building of Object.values(MainParser.CityMapData)) {
 				const limitedConfig = MainParser.CityEntities[building.cityentity_id]?.components?.AllAge?.limited?.config;
-				if (LB[building.id] || !limitedConfig?.expireTime || MainParser.Inactives.isMuted(limitedConfig.targetCityEntityId)) continue;
+				if (LB[building.id] || MainParser.Inactives.pending.has(building.id) || !limitedConfig?.expireTime || MainParser.Inactives.isMuted(limitedConfig.targetCityEntityId)) continue;
 
 				// the game delivers the decay timestamp directly (state.decaysAt);
 				// constructionFinishedAt is only a fallback as it is often missing
@@ -2668,10 +2682,13 @@ let MainParser = {
 
 				const expires = (expireAt - GameTime.Offset) * 1000;
 
+				// a second run before the alert is stored must not create it again
+				MainParser.Inactives.pending.add(building.id);
 				MainParser.Inactives.createAlert(MainParser.CityEntities[limitedConfig.targetCityEntityId].name, expires).then(() => {
-					LB[building.id] = expires;
-					localStorage.setItem('LimitedBuildingsAlertSet', JSON.stringify(LB));
-				});
+					const stored = JSON.parse(localStorage.getItem('LimitedBuildingsAlertSet') || '{}');
+					stored[building.id] = expires;
+					localStorage.setItem('LimitedBuildingsAlertSet', JSON.stringify(stored));
+				}).finally(() => MainParser.Inactives.pending.delete(building.id));
 			}
 		},
 
