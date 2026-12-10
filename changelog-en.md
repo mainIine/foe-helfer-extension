@@ -1,5 +1,12 @@
 ## Extension Changelog
 
+##### 5.0.2.1
+**Bugfixes**
+
+- Ascended buildings: expiry notifications no longer appear twice when another extension loads the building data as well
+
+---
+
 ##### 5.0.2.0
 **Update**
 

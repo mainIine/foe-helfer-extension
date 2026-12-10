@@ -1,5 +1,12 @@
 ## Extension Changelog
 
+##### 5.0.2.1
+**Bugfixes**
+
+- Erhabene Gebäude: Ablauf-Meldungen kommen nicht mehr doppelt, wenn eine andere Erweiterung die Gebäudedaten ebenfalls lädt
+
+---
+
 ##### 5.0.2.0
 **Update**
 
