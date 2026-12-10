@@ -808,25 +808,42 @@ let Guild_fights = {
 
 
 	/**
-	 * Whether another guild can fight for the sector as well: a guild that owns an adjacent
-	 * sector and is neither the own guild nor the owner of the sector itself (nobody attacks
-	 * his own sector). Without such a guild there is nobody to race against. On a map
-	 * without neighbour data the answer is yes
+	 * Whether another guild can fight for the sector as well: a guild that is neither the own
+	 * guild nor the owner of the sector itself (nobody attacks his own sector) and
+	 * - owns an adjacent sector, or
+	 * - can attack an adjacent sector that opens before the sector does: once it has taken
+	 *   that one, the sector becomes a race (the "opens earlier" sectors of the map tooltip).
+	 * Without such a guild there is nobody to race against. On a map without neighbour data
+	 * the answer is yes
 	 *
 	 * @param {Object} province Province of the battleground map data
 	 * @returns {boolean}
 	 */
 	HasRival: (province) => {
 		const data = Guild_fights.MapData,
-			connections = ProvinceMap.ProvinceData()?.[province.id || 0]?.connections;
+			provinces = data.map.provinces,
+			links = ProvinceMap.ProvinceData(),
+			connections = links?.[province.id || 0]?.connections,
+			now = GameTime.get();
 
 		if (!connections) return true;
 
-		return connections.some(link => {
-			const owner = data.map.provinces[link]?.ownerId;
+		/**
+		 * Whether the owner of a sector is a rival, apart from the guilds excluded
+		 *
+		 * @param {number} link Province id
+		 * @param {Array<number|undefined>} [excluded] Owners that do not count
+		 * @returns {boolean}
+		 */
+		const rivalAt = (link, excluded = []) => {
+			const owner = provinces[link]?.ownerId;
 
-			return owner !== undefined && owner !== data.currentParticipantId && owner !== province.ownerId;
-		});
+			return owner !== undefined && owner !== data.currentParticipantId && owner !== province.ownerId && !excluded.includes(owner);
+		};
+
+		return connections.some(link => rivalAt(link)
+			|| (provinces[link]?.lockedUntil > now && provinces[link].lockedUntil < province.lockedUntil
+				&& (links[link]?.connections || []).some(next => rivalAt(next, [provinces[link].ownerId]))));
 	},
 
 

@@ -5,6 +5,7 @@
 
 - Effizienzbewertung: Neue Spalte „Güter, ältere Zeitalter“ – bewertet auf Wunsch auch Güter aus Zeitaltern vor deinem vorherigen, die du z. B. für Legendäre Bauwerke älterer Zeitalter brauchst. Standardmäßig aus; einschalten und einen Wert pro Feld eintragen in den Einstellungen der Effizienzbewertung
 - Event-Cockpit: Die Event-Quests sind aufgeteilt wie im Spiel – jede Aufgabengruppe steht in einem eigenen Kasten, Alternativen darin trennt eine „ODER“-Linie. So ist sofort klar, was zusätzlich nötig ist und was nur eine Wahl ist; erledigte Kästen werden grün
+- Gildengefechte: Den Rennen-Knopf (🏁) gibt es jetzt auch, wenn neben dem Fokus-Ziel vorher noch ein Sektor aufgeht, den eine andere Gilde erreichen kann – nimmt sie ihn ein, wird aus dem Ziel ein Rennen
 - Übersetzungen: Alle Sprachen des Helfers sind jetzt vollständig übersetzt – bisher erschienen in vielen Sprachen zahlreiche Texte auf Englisch; fehlerhafte Übersetzungen wurden korrigiert
 - Sprachen: Der Helfer spricht jetzt alle 22 Sprachen des Spiels – neu sind Finnisch, Japanisch, Norwegisch und Thai. Bei der ersten Installation erkennt er die Browsersprache jetzt auch bei Dänisch, brasilianischem Portugiesisch und Norwegisch
 - Anleitung: Die Doku gibt es jetzt in allen 22 Sprachen des Spiels – die [?]-Knöpfe der Fenster, der Hilfe-Link in den Einstellungen und die Links in den Neuigkeiten öffnen sie in deiner Sprache statt auf Englisch
