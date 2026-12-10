@@ -993,7 +993,7 @@
     "Boxes.GuildFights.Province": "Province",
     "Boxes.GuildFights.Provinces": "Secteurs",
     "Boxes.GuildFights.RaceMark": "Marquer comme course. Pour ne recevoir que les courses sur son téléphone, chacun le règle sur la page du lien de guilde → « Sonner pour » → « courses uniquement 🏁 ».",
-    "Boxes.GuildFights.RaceUnmark": "Retirer la marque de course",
+    "Boxes.GuildFights.RaceUnmark": "Retirer la marque de rush",
     "Boxes.GuildFights.RequiredProgress": "Requis",
     "Boxes.GuildFights.SaveAlert": "Province __provinceName__ débloquée",
     "Boxes.GuildFights.SaveMessage.Desc": "L'alerte pour __provinceName__ a été enregistrée !",
