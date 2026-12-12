@@ -227,7 +227,7 @@ let EventHandler = {
 		let OldLocale = moment.locale();
 		moment.locale('en-US');
 
-		const lang = ExtWorld.substr(0, 2);
+		const lang = MainParser.WorldServer();
 		const matcher = EventHandler.DateShapes(lang);
 
 		const capitalize = (s) => {
@@ -904,8 +904,6 @@ let EventHandler = {
 		// mapper
 		switch(lng){
 			case 'us' : return LngRegEx['en'];
-			case 'xs' : return LngRegEx['en'];
-			case 'zz' : return LngRegEx['en'];
 			case 'ar' : return LngRegEx['es'];
 			case 'mx' : return LngRegEx['es'];
 			case 'no' : return LngRegEx['dk'];
