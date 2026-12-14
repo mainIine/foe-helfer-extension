@@ -286,3 +286,106 @@
 	max-width: 150px;
 	max-height: 130px;
 }
+
+/* values column: efficiency and the selected rating values of the building */
+.shopAssistTable td.values {
+	white-space: normal;
+	min-width: 200px;
+	text-align: left;
+}
+
+.shopValues {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1px 8px;
+	max-width: 260px;
+}
+
+.shopValue {
+	display: inline-flex;
+	align-items: center;
+	white-space: nowrap;
+}
+
+.shopValue.efficiency {
+	color: var(--sunflower);
+	font-weight: 600;
+}
+
+.shopValues .shopValueMore {
+	opacity: 0.75;
+	font-size: 0.85em;
+}
+
+.shopValuesTT td {
+	vertical-align: middle;
+}
+
+.shopValuesTT td.name {
+	width: auto;
+	font-weight: 600;
+}
+
+/* settings: list of the rating types to show */
+#shopAssistSettingsBox .shopValueTypes {
+	max-height: 260px;
+	overflow-y: auto;
+	margin: 0 0 6px;
+	padding: 0;
+	list-style: none;
+}
+
+#shopAssistSettingsBox .shopValueTypes label {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	margin: 0;
+}
+
+#shopAssistSettingsBox .shopValueTypes .heading {
+	margin-top: 4px;
+	font-weight: 600;
+}
+
+/* rating type icons: the base sprite comes from boxes.css, the positions of
+   the production types are only defined for the efficiency rating box */
+.shopValue .resicon,
+#shopAssistSettingsBox .resicon {
+	flex: none;
+	zoom: 0.75;
+}
+
+.shopValue .resicon {
+	zoom: 0.7;
+}
+
+.shopValue .resicon.strategy_points, #shopAssistSettingsBox .resicon.strategy_points { background-position: 0 0; }
+.shopValue .resicon.money, #shopAssistSettingsBox .resicon.money { background-position: -26px 2px; }
+.shopValue .resicon.supplies, #shopAssistSettingsBox .resicon.supplies { background-position: -51px 2px; }
+.shopValue .resicon.medals, #shopAssistSettingsBox .resicon.medals { background-position: -78px 2px; }
+.shopValue .resicon.goods-current, #shopAssistSettingsBox .resicon.goods-current { background-position: -104px 2px; }
+.shopValue .resicon.happiness, #shopAssistSettingsBox .resicon.happiness { background-position: -158px 2px; }
+.shopValue .resicon.population, #shopAssistSettingsBox .resicon.population { background-position: -183px 2px; }
+.shopValue .resicon.premium, #shopAssistSettingsBox .resicon.premium { background-position: -209px 2px; }
+.shopValue .resicon.units, #shopAssistSettingsBox .resicon.units { background-position: -287px 2px; }
+.shopValue .resicon.goods-previous, #shopAssistSettingsBox .resicon.goods-previous { background-position: -524px 2px; }
+.shopValue .resicon.goods-next, #shopAssistSettingsBox .resicon.goods-next { background-position: -550px 2px; }
+.shopValue .resicon.goods-older, #shopAssistSettingsBox .resicon.goods-older { background-position: -868px 2px; }
+.shopValue .resicon.guild_raids_coins_production, #shopAssistSettingsBox .resicon.guild_raids_coins_production { background-position: -603px 2px; }
+.shopValue .resicon.guild_raids_coins_start, #shopAssistSettingsBox .resicon.guild_raids_coins_start { background-position: -630px 2px; }
+.shopValue .resicon.guild_raids_supplies_production, #shopAssistSettingsBox .resicon.guild_raids_supplies_production { background-position: -655px 2px; }
+.shopValue .resicon.guild_raids_supplies_start, #shopAssistSettingsBox .resicon.guild_raids_supplies_start { background-position: -680px 2px; }
+.shopValue .resicon.guild_raids_goods_start, #shopAssistSettingsBox .resicon.guild_raids_goods_start { background-position: -708px 2px; }
+.shopValue .resicon.guild_raids_units_start, #shopAssistSettingsBox .resicon.guild_raids_units_start { background-position: -733px 0; }
+
+.shopValue .resicon.forge_points_production, #shopAssistSettingsBox .resicon.forge_points_production,
+.shopValue .resicon.goods_production, #shopAssistSettingsBox .resicon.goods_production {
+	background-image: url('../../productions/images/productions.png'), url('../../productions/images/productions.png');
+	background-repeat: no-repeat;
+	background-position: -812px 2px, 0 0;
+}
+
+.shopValue .resicon.goods_production, #shopAssistSettingsBox .resicon.goods_production {
+	background-position: -812px 3px, -104px 3px;
+}
