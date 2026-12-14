@@ -1,6 +1,10 @@
 ## Extension Changelog
 
-##### 5.0.2.1
+##### 5.0.3.0
+**Update**
+
+- Shop-Assistent: Neue Spalte „Werte“ mit Effizienz, FP, Gütern und Kampfwerten (im Zahnrad wählbar)
+
 **Bugfixes**
 
 - Erhabene Gebäude: Ablauf-Meldungen kommen nicht mehr doppelt, wenn eine andere Erweiterung die Gebäudedaten ebenfalls lädt

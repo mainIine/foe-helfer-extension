@@ -1,6 +1,10 @@
 ## Extension Changelog
 
-##### 5.0.2.1
+##### 5.0.3.0
+**Update**
+
+- Shop assistant: new column “Values” with efficiency, FP, goods and battle boosts (choose them via the gear icon)
+
 **Bugfixes**
 
 - Ascended buildings: expiry notifications no longer appear twice when another extension loads the building data as well

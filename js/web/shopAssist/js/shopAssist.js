@@ -168,6 +168,14 @@ FoEproxy.addFoeHelperHandler('ResourcesUpdated', () => {
 	shopAssist.checkAlerts();
 });
 
+// Efficiency targets changed: the values column has to be rated again
+FoEproxy.addFoeHelperHandler('RatingSettingsUpdated', () => {
+	shopAssist.valueCache = {};
+	if ($('#shopAssist').length === 0) return;
+	clearTimeout(shopAssist.timeout);
+	shopAssist.timeout = setTimeout(shopAssist.Show, 100);
+});
+
 /**
  * Shop assistant: augments ingame item stores (event shops, antique dealer
  * style stores etc.) with stock info, affordability, unlock progress,
@@ -251,6 +259,21 @@ let shopAssist = {
 	/** @type {{applicable: boolean, known: boolean, ownRank: number|null, rank: number|null, ranks: number[], endsAt: number, resources: Object<string, number>, fragments: Object<string, number>}} reward added to the stock of the open store */
 	bonus: { applicable: false, known: false, ownRank: null, rank: null, ranks: [], endsAt: 0, resources: {}, fragments: {} },
 
+	/** @type {{show: boolean, efficiency: boolean, types: string[]}} values column: visibility, efficiency score and the rating types it lists */
+	valueSettings: Object.assign({
+		show: true,
+		efficiency: true,
+		types: [
+			'strategy_points', 'goods-previous', 'goods-current', 'goods-next', 'clan_goods',
+			'att_boost_attacker-all', 'def_boost_attacker-all', 'att_boost_defender-all', 'def_boost_defender-all',
+			'att_boost_attacker-battleground', 'def_boost_attacker-battleground',
+			'att_boost_attacker-guild_expedition', 'def_boost_attacker-guild_expedition'
+		]
+	}, JSON.parse(localStorage.getItem('shopAssist.values') || '{}')),
+
+	/** @type {Object<string, {id: string, name: string, efficiency: number|null, values: Object<string, number>}|null>} rated buildings by city entity id */
+	valueCache: {},
+
 
 	/**
 	 * Opens the shop assistant box (creates it if necessary) and renders its content
@@ -258,6 +281,8 @@ let shopAssist = {
 	Show: () => {
 		clearTimeout(shopAssist.timeout);
 		shopAssist.timeout = null;
+		// boosts and era may have changed since the last store: rate the buildings again
+		shopAssist.valueCache = {};
 
 		if ($('#shopAssist').length === 0) {
 			HTML.AddCssFile('shopAssist');
@@ -384,7 +409,10 @@ let shopAssist = {
 		const cols = {
 			rarity: shopAssist.slots.some(s => (s.rarity?.value || 'none') !== 'none'),
 			lock: shopAssist.slots.some(s => (s.unlockConditions?.length || 0) > 0),
-			missing: shopAssist.slots.some(s => s.reward.subType === 'fragment')
+			missing: shopAssist.slots.some(s => s.reward.subType === 'fragment'),
+			values: shopAssist.valueSettings.show
+				&& (shopAssist.valueSettings.efficiency || shopAssist.valueSettings.types.length > 0)
+				&& shopAssist.slots.some(s => shopAssist.getBuildingIds(s.reward).length > 0)
 		};
 
 		let h = `<table class="shopAssistTable foe-table">
@@ -393,6 +421,7 @@ let shopAssist = {
 					<th>★</th>
 					${cols.rarity ? '<th></th>' : ''}
 					<th class="name">${i18n('Boxes.ShopAssist.Item')}</th>
+					${cols.values ? `<th class="values" data-original-title="${i18n('Boxes.ShopAssist.ValuesHint')}">${i18n('Boxes.ShopAssist.Values')}</th>` : ''}
 					${cols.lock ? '<th>🔒</th>' : ''}
 					<th>${i18n('Boxes.ShopAssist.Inventory')}</th>
 					<th>${i18n('Boxes.ShopAssist.Single')}</th>
@@ -691,7 +720,7 @@ let shopAssist = {
 	 * Renders one table row for a store slot, registers its tooltips and its filter data
 	 *
 	 * @param {Object} slot slot data from the store service
-	 * @param {{rarity: boolean, lock: boolean, missing: boolean}} cols optional columns shown in this store
+	 * @param {{rarity: boolean, lock: boolean, missing: boolean, values: boolean}} cols optional columns shown in this store
 	 * @returns {string} row HTML
 	 */
 	renderSlotRow: (slot, cols) => {
@@ -752,6 +781,9 @@ let shopAssist = {
 					<tr><td> ${Allies.boosts(Allies.rewardBoosts(reward.assembledReward))}</td></tr>
 				</table>`;
 		}
+
+		// values of the building (the most efficient one, if the reward offers several)
+		if (cols.values) h += shopAssist.renderValueCell(slot.slotId, buildingList);
 
 		// unlock conditions
 		if (cols.lock) {
@@ -856,6 +888,88 @@ let shopAssist = {
 		};
 
 		return h;
+	},
+
+
+	/**
+	 * Rates a building like the efficiency rating does (current era, unlinked) and
+	 * collects its values of every rating type; cached until the next store opens
+	 *
+	 * @param {string} id city entity id
+	 * @returns {{id: string, name: string, efficiency: number|null, values: Object<string, number>}|null}
+	 *   efficiency is null for buildings the efficiency rating leaves out; null if the metadata is missing
+	 */
+	buildingValues: (id) => {
+		if (shopAssist.valueCache[id] !== undefined) return shopAssist.valueCache[id];
+
+		let result = null;
+		try {
+			if (MainParser.CityEntities?.[id]) {
+				if (!Productions.Rating.Data) Productions.Rating.load();
+				const building = CityBuildings.createBuilding(id, CurrentEra);
+				const rated = Productions.rateBuildings([building]).length > 0;
+				result = {
+					id: id,
+					name: building.name,
+					efficiency: rated ? Math.round(100 * (building.rating?.totalScore || 0)) : null,
+					values: Object.fromEntries(Productions.Rating.Types.map(type => [type, Productions.getRatingValueForType(building, type) || 0]))
+				};
+			}
+		} catch (e) {
+			console.error(`shopAssist: rating of ${id} failed`, e);
+		}
+
+		shopAssist.valueCache[id] = result;
+		return result;
+	},
+
+
+	/**
+	 * Renders the selected values of a rated building as icon/number pairs; values of 0 are left out
+	 *
+	 * @param {{efficiency: number|null, values: Object<string, number>}} entry result of buildingValues
+	 * @param {boolean} [withTitles=true] name every value in a tooltip (off where the cell has a tooltip of its own)
+	 * @returns {string} HTML
+	 */
+	renderValues: (entry, withTitles = true) => {
+		const settings = shopAssist.valueSettings;
+		const round = (value) => Math.abs(value) >= 100 ? Math.round(value) : Math.round(value * 10) / 10;
+		const title = (text) => withTitles ? ` data-original-title="${text}"` : '';
+
+		let h = '';
+		if (settings.efficiency && entry.efficiency !== null) {
+			h += `<span class="shopValue efficiency"${title(i18n('Boxes.ShopAssist.ValuesEfficiency'))}>${entry.efficiency === 0 ? '0' : HTML.Format(entry.efficiency)}</span>`;
+		}
+		for (const type of Productions.Rating.Types) {
+			const value = entry.values[type];
+			if (!settings.types.includes(type) || !value) continue;
+			h += `<span class="shopValue"${title(Productions.GetTypeName(type))}><span class="resicon ${type}"></span>${HTML.Format(round(value))}</span>`;
+		}
+		return h;
+	},
+
+
+	/**
+	 * Renders the values cell of a slot: the most efficient building it can
+	 * resolve to, with a tooltip comparing all of them if there are several
+	 *
+	 * @param {number} slotId slot id, used as tooltip key
+	 * @param {string[]} buildingIds city entity ids of the reward (getBuildingIds)
+	 * @returns {string} cell HTML
+	 */
+	renderValueCell: (slotId, buildingIds) => {
+		const entries = buildingIds.map(shopAssist.buildingValues).filter(Boolean)
+			.sort((a, b) => (b.efficiency ?? -1) - (a.efficiency ?? -1));
+		if (entries.length === 0) return '<td class="values"></td>';
+
+		if (entries.length === 1) return `<td class="values"><div class="shopValues">${shopAssist.renderValues(entries[0])}</div></td>`;
+
+		shopAssist.allTTContent[`${slotId}V`] = `<table class="foe-table shopAssistTable shopValuesTT">
+				${entries.map(entry => `<tr><td class="name">${entry.name}</td><td><div class="shopValues">${shopAssist.renderValues(entry, false)}</div></td></tr>`).join('')}
+			</table>`;
+		return `<td class="values fh-tooltip" data-callback_tt="shopAssist.allTT" data-slotid="${slotId}V">
+				<div class="shopValues">${shopAssist.renderValues(entries[0], false)}<span class="shopValueMore">+${entries.length - 1}</span></div>
+			</td>`;
 	},
 
 
@@ -1142,19 +1256,49 @@ let shopAssist = {
 	ShowSettings: () => {
 		const autoOpen = Settings.GetSetting('ShowShopAssist');
 
-		const h = [];
-		h.push(`<p><label><input id="shopAssistAutoOpen" type="checkbox"${autoOpen === true ? ' checked="checked"' : ''} />${i18n('Boxes.Settings.Autostart')}</label></p>`);
-		h.push(`<p><button onclick="shopAssist.SaveSettings()" id="save-bghelper-settings" class="btn" style="width:100%">${i18n('Boxes.Settings.Save')}</button></p>`);
+		const values = shopAssist.valueSettings;
+		const checked = (on) => on ? ' checked' : '';
+		if (!Productions.Rating.Data) Productions.Rating.load();
 
-		$('#shopAssistSettingsBox').html(h.join(''));
+		// rating types in the order of the efficiency rating, with its battle and QI headings
+		let types = '';
+		for (const type of Productions.Rating.Types) {
+			if (type === 'units') types += `<li class="heading">${i18n('General.Battle')}</li>`;
+			else if (type === 'guild_raids_action_points_collection') types += `<li class="heading">${i18n('Boxes.General.Quantum_Incursion')}</li>`;
+			types += `<li><label><input type="checkbox" class="shopAssistValueType" value="${type}"${checked(values.types.includes(type))}><span class="resicon ${type}"></span>${Productions.GetTypeName(type)}</label></li>`;
+		}
+
+		$('#shopAssistSettingsBox').html(`
+			<p><label><input id="shopAssistAutoOpen" type="checkbox"${checked(autoOpen === true)} />${i18n('Boxes.Settings.Autostart')}</label></p>
+			<hr>
+			<p><label><input id="shopAssistValuesShow" type="checkbox"${checked(values.show)} />${i18n('Boxes.ShopAssist.ValuesColumn')}</label></p>
+			<div id="shopAssistValueOptions">
+				<p><label><input id="shopAssistValuesEfficiency" type="checkbox"${checked(values.efficiency)} />${i18n('Boxes.ShopAssist.ValuesEfficiency')}</label></p>
+				<p>${i18n('Boxes.ShopAssist.ValuesTypes')}:</p>
+				<ul class="shopValueTypes">${types}</ul>
+			</div>
+			<p><button onclick="shopAssist.SaveSettings()" class="btn" style="width:100%">${i18n('Boxes.Settings.Save')}</button></p>`);
+
+		// the value options only matter while the column is shown
+		$('#shopAssistValueOptions').toggle(values.show);
+		$('#shopAssistValuesShow').on('change', (e) => $('#shopAssistValueOptions').toggle(e.currentTarget.checked));
 	},
 
 
 	/**
-	 * Persists the settings and closes the settings pane
+	 * Persists the settings, closes the settings pane and redraws the table
 	 */
 	SaveSettings: () => {
 		localStorage.setItem('ShowShopAssist', $('#shopAssistAutoOpen').is(':checked'));
+
+		shopAssist.valueSettings = {
+			show: $('#shopAssistValuesShow').is(':checked'),
+			efficiency: $('#shopAssistValuesEfficiency').is(':checked'),
+			types: $('.shopAssistValueType:checked').map((i, el) => el.value).get()
+		};
+		localStorage.setItem('shopAssist.values', JSON.stringify(shopAssist.valueSettings));
+
 		$('#shopAssistSettingsBox').remove();
+		shopAssist.updateDialog();
 	},
 };
