@@ -1586,6 +1586,20 @@ let MainParser = {
 
 
 	/**
+	 * The game server of a world id, for language purposes (de12 -> de).
+	 * The test servers (xb ... xs) and the beta server (zz) play in English.
+	 *
+	 * @param {string} [WorldId] - The world identifier. Defaults to `ExtWorld`.
+	 * @returns {string} The two-letter server code.
+	 */
+	WorldServer: (WorldId = ExtWorld) => {
+		const server = String(WorldId).substring(0, 2).toLowerCase();
+
+		return /^x[b-s]$/.test(server) || server === 'zz' ? 'en' : server;
+	},
+
+
+	/**
 	 * Generates a player link or returns the player's name based on the application settings.
 	 *
 	 * @function GetPlayerLink
