@@ -420,6 +420,25 @@ GetFights = () =>{
 	});
 
 
+	// a new expansion is placed: the server sends no map update, so the area from the request is added
+	FoEproxy.addRequestHandler('CityMapService', 'placeExpansion', (postData) => {
+		const area = postData?.requestData?.[0]?.expansion;
+		if (!area) return;
+
+		const areas = {
+			main: CityMap.Main.unlockedAreas,
+			era_outpost: CityMap.EraOutpost.areas,
+			guild_raids: CityMap.QI.areas,
+			cultural_outpost: CityMap.CulturalOutpost.areas,
+		}[ActiveMap];
+		if (!Array.isArray(areas)) return;
+
+		const x = area.x || 0, y = area.y || 0;
+		if (areas.some(a => (a.x || 0) === x && (a.y || 0) === y)) return;
+		areas.push(area);
+	});
+
+
 	// Stadt wird wieder aufgerufen
 	FoEproxy.addHandler('CityMapService', 'getEntities', (data, postData) => {
 		if (!postData.map(x=>x.requestData?.[0]).includes('main')) {

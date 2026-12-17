@@ -8,6 +8,7 @@
 **Bugfixes**
 
 - Ascended buildings: expiry notifications no longer appear twice when another extension loads the building data as well
+- Town overview: the expansion counter (e.g. in Quantum Incursions) now includes expansions placed after opening the map
 
 ---
 

@@ -8,6 +8,7 @@
 **Bugfixes**
 
 - Erhabene Gebäude: Ablauf-Meldungen kommen nicht mehr doppelt, wenn eine andere Erweiterung die Gebäudedaten ebenfalls lädt
+- Stadtübersicht: Der Erweiterungszähler (z. B. in Quantenvorstößen) zählt jetzt auch Erweiterungen mit, die nach dem Öffnen der Karte gesetzt wurden
 
 ---
 
