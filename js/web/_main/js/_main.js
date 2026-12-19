@@ -2191,6 +2191,58 @@ let MainParser = {
 
 		MainParser.updateArkBonus(ArkBonus, "City Map");
 		MainParser.updateArkBonus(ArkBonusGold, "City Map", 'gold');
+		MainParser.FollowArkBonusGold();
+	},
+
+
+	/**
+	 * Lets saved gold tier rates follow a changed own gold contribution boost (e.g. after
+	 * an Arc level-up): every saved rate equal to the previous boost - the default of gold
+	 * tier level-ups and the "own boost" button - takes the new one, custom rates stay.
+	 * Covers the own part calculator (per place), the cost calculator and the investment box.
+	 * Runs after the city map, which carries the complete boost of the player.
+	 */
+	FollowArkBonusGold: () => {
+		const Bonus = MainParser.ArkBonusGold;
+
+		if (!ExtPlayerID || !(Bonus > 0)) return;
+
+		const LastKey = 'ArkBonusGoldLast_' + ExtPlayerID,
+			Last = parseFloat(localStorage.getItem(LastKey));
+
+		if (Last === Bonus) return;
+
+		localStorage.setItem(LastKey, Bonus);
+
+		// first run: nothing known to follow from
+		if (isNaN(Last)) return;
+
+		const Follow = (Value) => (Math.abs(parseFloat(Value) - Last) < 1e-6 ? Bonus : Value),
+			PartsKey = 'OwnPart_ArcPercentsGold_' + ExtPlayerID;
+
+		for (const Key of Object.keys(localStorage)) {
+			const Saved = localStorage.getItem(Key);
+			let Value = null;
+
+			if (Key === PartsKey) {
+				let Rates = null;
+				try { Rates = JSON.parse(Saved); } catch (e) { /* broken entry: leave it to the calculator */ }
+				if (Array.isArray(Rates)) Value = JSON.stringify(Rates.map(Follow));
+			}
+			else if (/^CalculatorForderBonusGold(_|$)/.test(Key) || Key === 'GreatBuildingsForderBonusGold') {
+				Value = String(Follow(Saved));
+			}
+
+			if (Value !== null && Value !== Saved) localStorage.setItem(Key, Value);
+		}
+
+		// rates already in memory
+		if (typeof Parts !== 'undefined' && Parts.ArcPercentsGold === true) {
+			Parts.ArcPercents = Parts.ArcPercents.map(Follow);
+			if (Parts.ArcPercentsForeignRate !== null) Parts.ArcPercentsForeignRate = Follow(Parts.ArcPercentsForeignRate);
+		}
+		if (typeof Calculator !== 'undefined' && Calculator.ForderBonusIsGold) Calculator.ForderBonus = Follow(Calculator.ForderBonus);
+		if (typeof GreatBuildings !== 'undefined' && GreatBuildings.ForderBonusGold !== null) GreatBuildings.ForderBonusGold = Follow(GreatBuildings.ForderBonusGold);
 	},
 
 
