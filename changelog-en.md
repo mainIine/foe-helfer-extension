@@ -3,14 +3,14 @@
 ##### 5.0.3.0
 **Update**
 
-- Shop assistant: new column “Values” with efficiency, FP, goods and battle boosts (choose them via the gear icon)
+- Shop assistant: new column “Values” with efficiency, FP, goods and battle boosts
 
 **Bugfixes**
 
-- Ascended buildings: expiry notifications no longer appear twice when another extension loads the building data as well
-- Town overview: the expansion counter (e.g. in Quantum Incursions) now includes expansions placed after opening the map
-- GB Calculator: when your Contribution Boost (Gold) rises (e.g. Arc level-up), saved gold tier percentages that matched the old boost now follow the new one
-- Efficiency rating, building tooltip and guild member overview: guild goods of buildings that produce random goods of their era (e.g. Air Corps Hangar) are now shown and counted
+- Ascended buildings: expiry notifications no longer appear twice
+- Town overview: expansion counter includes expansions placed after opening the map
+- GB Calculator: saved gold tier percentages follow a raised Contribution Boost (Gold)
+- Efficiency rating, tooltip and guild members: guild goods of e.g. Air Corps Hangar now count
 
 ---
 
