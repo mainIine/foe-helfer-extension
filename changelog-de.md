@@ -1,5 +1,19 @@
 ## Extension Changelog
 
+##### 5.0.3.0
+**Update**
+
+- Shop-Assistent: Neue Spalte „Werte“ mit Effizienz, FP, Gütern und Kampfwerten (im Zahnrad wählbar)
+
+**Bugfixes**
+
+- Erhabene Gebäude: Ablauf-Meldungen kommen nicht mehr doppelt
+- Stadtübersicht: Erweiterungszähler zählt auch nach dem Öffnen der Karte gesetzte Erweiterungen
+- LG-Rechner: Gespeicherte Gold-Prozente folgen einem gestiegenen Mäzen-Bonus (Gold)
+- Effizienz, Tooltip und Gildenmitglieder: Gildengüter z. B. des Fliegerkorps-Hangars zählen jetzt
+
+---
+
 ##### 5.0.2.0
 **Update**
 

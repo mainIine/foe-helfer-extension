@@ -1,5 +1,19 @@
 ## Extension Changelog
 
+##### 5.0.3.0
+**Update**
+
+- Shop assistant: new column “Values” with efficiency, FP, goods and battle boosts
+
+**Bugfixes**
+
+- Ascended buildings: expiry notifications no longer appear twice
+- Town overview: expansion counter includes expansions placed after opening the map
+- GB Calculator: saved gold tier percentages follow a raised Contribution Boost (Gold)
+- Efficiency rating, tooltip and guild members: guild goods of e.g. Air Corps Hangar now count
+
+---
+
 ##### 5.0.2.0
 **Update**
 

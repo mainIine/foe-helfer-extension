@@ -199,6 +199,11 @@ GetFights = () =>{
 	// globale Handler
 	// die Gebäudenamen übernehmen
 	FoEproxy.addMetaHandler('building_entity_lookup', (xhr, postData) => {
+		// other extensions (e.g. city builder helpers) may load the same lookup a second time;
+		// building the entities again would run the expiry check twice and duplicate its alerts
+		if (xhr.responseText && xhr.responseText === MainParser.BuildingLookupRaw) return;
+		MainParser.BuildingLookupRaw = xhr.responseText;
+
 		let buildingUrlsRaw = JSON.parse(xhr.responseText || "[]");
 		let buildingUrls = Object.assign({}, ...buildingUrlsRaw.map((x) => ({ [x.identifier.replace("building_entity_","")]: {url: x.url, hash: x.url.replace(/.*?([^-]+$)/gm,"$1")} })));
 
@@ -412,6 +417,25 @@ GetFights = () =>{
 			CityMap.CulturalOutpost.data = Object.assign({}, ...data.responseData['entities'].map((x) => ({ [x.id]: x })));
 			CityMap.CulturalOutpost.areas = data.responseData['unlocked_areas'];
 		}
+	});
+
+
+	// a new expansion is placed: the server sends no map update, so the area from the request is added
+	FoEproxy.addRequestHandler('CityMapService', 'placeExpansion', (postData) => {
+		const area = postData?.requestData?.[0]?.expansion;
+		if (!area) return;
+
+		const areas = {
+			main: CityMap.Main.unlockedAreas,
+			era_outpost: CityMap.EraOutpost.areas,
+			guild_raids: CityMap.QI.areas,
+			cultural_outpost: CityMap.CulturalOutpost.areas,
+		}[ActiveMap];
+		if (!Array.isArray(areas)) return;
+
+		const x = area.x || 0, y = area.y || 0;
+		if (areas.some(a => (a.x || 0) === x && (a.y || 0) === y)) return;
+		areas.push(area);
 	});
 
 
@@ -1077,6 +1101,8 @@ let MainParser = {
 	MetaForceLoading: {},
 
 	CityEntities: null,
+	/** @type {string|null} raw building_entity_lookup response that was processed last */
+	BuildingLookupRaw: null,
 	CastleSystemLevels: null,
 	StartUpType: null,
 	OpenConversation: null,
@@ -2165,6 +2191,58 @@ let MainParser = {
 
 		MainParser.updateArkBonus(ArkBonus, "City Map");
 		MainParser.updateArkBonus(ArkBonusGold, "City Map", 'gold');
+		MainParser.FollowArkBonusGold();
+	},
+
+
+	/**
+	 * Lets saved gold tier rates follow a changed own gold contribution boost (e.g. after
+	 * an Arc level-up): every saved rate equal to the previous boost - the default of gold
+	 * tier level-ups and the "own boost" button - takes the new one, custom rates stay.
+	 * Covers the own part calculator (per place), the cost calculator and the investment box.
+	 * Runs after the city map, which carries the complete boost of the player.
+	 */
+	FollowArkBonusGold: () => {
+		const Bonus = MainParser.ArkBonusGold;
+
+		if (!ExtPlayerID || !(Bonus > 0)) return;
+
+		const LastKey = 'ArkBonusGoldLast_' + ExtPlayerID,
+			Last = parseFloat(localStorage.getItem(LastKey));
+
+		if (Last === Bonus) return;
+
+		localStorage.setItem(LastKey, Bonus);
+
+		// first run: nothing known to follow from
+		if (isNaN(Last)) return;
+
+		const Follow = (Value) => (Math.abs(parseFloat(Value) - Last) < 1e-6 ? Bonus : Value),
+			PartsKey = 'OwnPart_ArcPercentsGold_' + ExtPlayerID;
+
+		for (const Key of Object.keys(localStorage)) {
+			const Saved = localStorage.getItem(Key);
+			let Value = null;
+
+			if (Key === PartsKey) {
+				let Rates = null;
+				try { Rates = JSON.parse(Saved); } catch (e) { /* broken entry: leave it to the calculator */ }
+				if (Array.isArray(Rates)) Value = JSON.stringify(Rates.map(Follow));
+			}
+			else if (/^CalculatorForderBonusGold(_|$)/.test(Key) || Key === 'GreatBuildingsForderBonusGold') {
+				Value = String(Follow(Saved));
+			}
+
+			if (Value !== null && Value !== Saved) localStorage.setItem(Key, Value);
+		}
+
+		// rates already in memory
+		if (typeof Parts !== 'undefined' && Parts.ArcPercentsGold === true) {
+			Parts.ArcPercents = Parts.ArcPercents.map(Follow);
+			if (Parts.ArcPercentsForeignRate !== null) Parts.ArcPercentsForeignRate = Follow(Parts.ArcPercentsForeignRate);
+		}
+		if (typeof Calculator !== 'undefined' && Calculator.ForderBonusIsGold) Calculator.ForderBonus = Follow(Calculator.ForderBonus);
+		if (typeof GreatBuildings !== 'undefined' && GreatBuildings.ForderBonusGold !== null) GreatBuildings.ForderBonusGold = Follow(GreatBuildings.ForderBonusGold);
 	},
 
 
@@ -2590,6 +2668,12 @@ let MainParser = {
 		/** @type {string[]} entity ids of decayed building versions whose alerts are muted */
 		ignore: JSON.parse(localStorage.getItem('LimitedBuildingsIgnoreList') || '[]'),
 
+		/** @type {boolean} whether the instant alert for decayed buildings was sent in this session */
+		expiredNotified: false,
+
+		/** @type {Set<number>} buildings whose alert is being created right now */
+		pending: new Set(),
+
 
 		/**
 		 * Notifies about decayed buildings and schedules the alerts of the running
@@ -2615,8 +2699,9 @@ let MainParser = {
 
 			if (!Settings.GetSetting('ShowBuildingsExpired')) return;
 
-			// instant alert for the currently expired buildings
-			if (expired.length > 0) {
+			// instant alert for the currently expired buildings, once per session
+			if (expired.length > 0 && !MainParser.Inactives.expiredNotified) {
+				MainParser.Inactives.expiredNotified = true;
 				MainParser.Inactives.createAlert(expired.map(building => MainParser.CityEntities[building.cityentity_id].name).join('\n'), moment().add(1, 'seconds').valueOf());
 			}
 
@@ -2658,7 +2743,7 @@ let MainParser = {
 
 			for (const building of Object.values(MainParser.CityMapData)) {
 				const limitedConfig = MainParser.CityEntities[building.cityentity_id]?.components?.AllAge?.limited?.config;
-				if (LB[building.id] || !limitedConfig?.expireTime || MainParser.Inactives.isMuted(limitedConfig.targetCityEntityId)) continue;
+				if (LB[building.id] || MainParser.Inactives.pending.has(building.id) || !limitedConfig?.expireTime || MainParser.Inactives.isMuted(limitedConfig.targetCityEntityId)) continue;
 
 				// the game delivers the decay timestamp directly (state.decaysAt);
 				// constructionFinishedAt is only a fallback as it is often missing
@@ -2668,10 +2753,13 @@ let MainParser = {
 
 				const expires = (expireAt - GameTime.Offset) * 1000;
 
+				// a second run before the alert is stored must not create it again
+				MainParser.Inactives.pending.add(building.id);
 				MainParser.Inactives.createAlert(MainParser.CityEntities[limitedConfig.targetCityEntityId].name, expires).then(() => {
-					LB[building.id] = expires;
-					localStorage.setItem('LimitedBuildingsAlertSet', JSON.stringify(LB));
-				});
+					const stored = JSON.parse(localStorage.getItem('LimitedBuildingsAlertSet') || '{}');
+					stored[building.id] = expires;
+					localStorage.setItem('LimitedBuildingsAlertSet', JSON.stringify(stored));
+				}).finally(() => MainParser.Inactives.pending.delete(building.id));
 			}
 		},
 

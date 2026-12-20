@@ -404,15 +404,15 @@ let GuildMemberStat = {
 
 							let onlywhenmotivated = products[p].onlyWhenMotivated && products[p].onlyWhenMotivated === true ? true : false;
 
-							if (products[p]['guildResources']['resources']['all_goods_of_age'])
-							{
-								goodSum += products[p]['guildResources']['resources']['all_goods_of_age'];
+							// random goods of the era (e.g. Air Corps Hangar) count like all goods: one fifth per good on average
+							const eraGoods = products[p].guildResources.resources.all_goods_of_age || products[p].guildResources.resources.random_good_of_age;
+							if (eraGoods) {
+								goodSum += eraGoods;
 
-								goods = Object.values(GoodsData).filter(function (Good) {
-									return Good.era === EntityEra && Good.abilities.goodsProduceable !== undefined;
-								}).map(function (row) {
-									return { good_id: row.id, value: products[p]['guildResources']['resources']['all_goods_of_age'] / 5 };
-								}).sort(function (a, b) { return a.good_id.localeCompare(b.good_id) });
+								goods = Object.values(GoodsData)
+									.filter(Good => Good.era === EntityEra && Good.abilities.goodsProduceable !== undefined)
+									.map(row => ({ good_id: row.id, value: eraGoods / 5 }))
+									.sort((a, b) => a.good_id.localeCompare(b.good_id));
 							}
 
 							GuildGoodsBuildings.push({ gbid: GBTempID, entity_id: EntityID, name: CityEntity['name'], resources: { totalgoods: goodSum, goods: goods, onlywhenmotivated: onlywhenmotivated }, level: EntityEraId, era: EntityEra });
@@ -433,14 +433,15 @@ let GuildMemberStat = {
 
 							let onlywhenmotivated = products[p].onlyWhenMotivated && products[p].onlyWhenMotivated === true ? true : false;
 
-							if (products[p]['guildResources']['resources']['all_goods_of_age']) {
-								goodSum += products[p]['guildResources']['resources']['all_goods_of_age'];
+							// random goods of the era (e.g. Air Corps Hangar) count like all goods: one fifth per good on average
+							const eraGoods = products[p].guildResources.resources.all_goods_of_age || products[p].guildResources.resources.random_good_of_age;
+							if (eraGoods) {
+								goodSum += eraGoods;
 
-								goods = Object.values(GoodsData).filter(function (Good) {
-									return Good.era === EntityEra && Good.abilities.goodsProduceable !== undefined;
-								}).map(function (row) {
-									return { good_id: row.id, value: products[p]['guildResources']['resources']['all_goods_of_age'] / 5 };
-								}).sort(function (a, b) { return a.good_id.localeCompare(b.good_id) });
+								goods = Object.values(GoodsData)
+									.filter(Good => Good.era === EntityEra && Good.abilities.goodsProduceable !== undefined)
+									.map(row => ({ good_id: row.id, value: eraGoods / 5 }))
+									.sort((a, b) => a.good_id.localeCompare(b.good_id));
 							}
 
 							GuildGoodsBuildings.push({ gbid: GBTempID, entity_id: EntityID, name: CityEntity['name'], resources: { totalgoods: goodSum, goods: goods, onlywhenmotivated: onlywhenmotivated }, level: EntityEraId, era: EntityEra });
