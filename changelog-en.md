@@ -10,6 +10,7 @@
 - Ascended buildings: expiry notifications no longer appear twice when another extension loads the building data as well
 - Town overview: the expansion counter (e.g. in Quantum Incursions) now includes expansions placed after opening the map
 - GB Calculator: when your Contribution Boost (Gold) rises (e.g. Arc level-up), saved gold tier percentages that matched the old boost now follow the new one
+- Efficiency rating, building tooltip and guild member overview: guild goods of buildings that produce random goods of their era (e.g. Air Corps Hangar) are now shown and counted
 
 ---
 
