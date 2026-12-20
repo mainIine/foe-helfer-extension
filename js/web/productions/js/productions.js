@@ -750,10 +750,12 @@ let Productions = {
 						prod.type = null
 				}
 				// guild goods: every listed good counts and several productions add up - the gold tier
-				// of the Observatory pays goods of the adjacent eras with their own amounts on top
+				// of the Observatory pays goods of the adjacent eras with their own amounts on top;
+				// some buildings (e.g. Air Corps Hangar) pay random goods of their era instead of all goods
 				if (category === "clan_goods" && production.type === "guildResources" && production.resources !== undefined) {
-					if (production.resources.all_goods_of_age) {
-						prod.amount += production.resources.all_goods_of_age
+					const eraGoods = production.resources.all_goods_of_age || production.resources.random_good_of_age
+					if (eraGoods) {
+						prod.amount += eraGoods
 					}
 					else {
 						for (const [id, amount] of Object.entries(production.resources)) {

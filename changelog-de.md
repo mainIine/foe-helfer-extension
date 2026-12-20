@@ -10,6 +10,7 @@
 - Erhabene Gebäude: Ablauf-Meldungen kommen nicht mehr doppelt, wenn eine andere Erweiterung die Gebäudedaten ebenfalls lädt
 - Stadtübersicht: Der Erweiterungszähler (z. B. in Quantenvorstößen) zählt jetzt auch Erweiterungen mit, die nach dem Öffnen der Karte gesetzt wurden
 - LG-Rechner: Steigt dein Mäzen-Bonus (Gold), z. B. durch eine Arche-Stufe, ziehen gespeicherte Gold-Prozente, die dem alten Bonus entsprachen, jetzt automatisch mit
+- Gebäudeeffizienz, Gebäude-Tooltip und Gildenmitglieder-Übersicht: Gildengüter von Gebäuden, die zufällige Güter ihres Zeitalters liefern (z. B. Fliegerkorps-Hangar), werden jetzt angezeigt und mitgerechnet
 
 ---
 
