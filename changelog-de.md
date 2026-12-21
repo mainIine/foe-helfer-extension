@@ -1,5 +1,12 @@
 ## Extension Changelog
 
+##### 5.0.3.1
+**Bugfixes**
+
+- Statistik: Delta-Ansicht behält die Farben der Güter, wenn mehrere Zeitalter gewählt sind
+
+---
+
 ##### 5.0.3.0
 **Update**
 

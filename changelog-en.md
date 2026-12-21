@@ -1,5 +1,12 @@
 ## Extension Changelog
 
+##### 5.0.3.1
+**Bugfixes**
+
+- Statistics: delta view keeps the colors of the goods when several eras are selected
+
+---
+
 ##### 5.0.3.0
 **Update**
 
