@@ -4,6 +4,7 @@
 **Bugfixes**
 
 - Statistik: Delta-Ansicht behält die Farben der Güter, wenn mehrere Zeitalter gewählt sind
+- Statistik: Delta-Ansicht zeigt die Balken am richtigen Tag und sauber gestapelt
 
 ---
 
