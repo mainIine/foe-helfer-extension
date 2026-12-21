@@ -1118,26 +1118,31 @@ let Stats = {
 	 * Calculates the diff between the points as 'y' for the delta view or
 	 * renormalizes all series to their own maximum.
 	 *
-	 * @param series
-	 * @param args
-	 * @returns {{series: Object[], chartType: string}}
+	 * Series without any change are dropped in the delta view; a color list
+	 * (one color per series) is filtered along so the colors stay with their series.
+	 *
+	 * @param {Object[]} series
+	 * @param {string[]|null} [colors] optional color list, index-aligned with the series
+	 * @param {Object} args further chart options, passed through
+	 * @returns {{series: Object[], colors?: string[]|null, chartType: string}}
 	 */
-	applyDeltaToSeriesIfNeed: ({ series, ...args }) => {
+	applyDeltaToSeriesIfNeed: ({ series, colors, ...args }) => {
 		let chartType = Stats.state.chartType || 'line';
 		const isNegativeValuesAllowed = !Stats.isSelectedGBGSources();
 
 		if (chartType === 'delta') {
 			chartType = 'column';
-			series = series.map(s => {
-				if (isNegativeValuesAllowed) {
-					s.data = s.data.map((it, index, array) => [it[0], index > 0 ? ((it[1] || 0) - (array[index - 1][1] || 0)) : 0]);
-				} else {
-					s.data = s.data.map((it, index, array) => [it[0], index > 0 ? Math.max(0, ((it[1] || 0) - (array[index - 1][1] || 0))) : 0]);
-				}
-				s.data = s.data.filter(it => it[1] !== 0);
-				return s;
+			const delta = (it, index, array) => index > 0 ? (it[1] || 0) - (array[index - 1][1] || 0) : 0;
+
+			series.forEach(s => {
+				s.data = s.data
+					.map((it, index, array) => [it[0], isNegativeValuesAllowed ? delta(it, index, array) : Math.max(0, delta(it, index, array))])
+					.filter(it => it[1] !== 0);
 			});
-			series = series.filter(s => (s.data?.length || 0) > 0);
+
+			const keep = series.map(s => s.data.length > 0);
+			series = series.filter((s, index) => keep[index]);
+			if (colors) colors = colors.filter((c, index) => keep[index]);
 		} else if (Stats.state.isRenormalize) {
 			series = series.map(s => {
 				const max = Math.max(...s.data.map(x => x[1]));
@@ -1149,6 +1154,7 @@ let Stats = {
 		return {
 			...args,
 			series,
+			colors,
 			chartType
 		};
 	},
