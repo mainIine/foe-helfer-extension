@@ -1120,6 +1120,8 @@ let Stats = {
 	 *
 	 * Series without any change are dropped in the delta view; a color list
 	 * (one color per series) is filtered along so the colors stay with their series.
+	 * Points without a change become null instead of being removed: ECharts stacks
+	 * bars on a time axis by data index, so all series have to keep the same points.
 	 *
 	 * @param {Object[]} series
 	 * @param {string[]|null} [colors] optional color list, index-aligned with the series
@@ -1135,12 +1137,13 @@ let Stats = {
 			const delta = (it, index, array) => index > 0 ? (it[1] || 0) - (array[index - 1][1] || 0) : 0;
 
 			series.forEach(s => {
-				s.data = s.data
-					.map((it, index, array) => [it[0], isNegativeValuesAllowed ? delta(it, index, array) : Math.max(0, delta(it, index, array))])
-					.filter(it => it[1] !== 0);
+				s.data = s.data.map((it, index, array) => {
+					const value = isNegativeValuesAllowed ? delta(it, index, array) : Math.max(0, delta(it, index, array));
+					return [it[0], value === 0 ? null : value];
+				});
 			});
 
-			const keep = series.map(s => s.data.length > 0);
+			const keep = series.map(s => s.data.some(it => it[1] !== null));
 			series = series.filter((s, index) => keep[index]);
 			if (colors) colors = colors.filter((c, index) => keep[index]);
 		} else if (Stats.state.isRenormalize) {
