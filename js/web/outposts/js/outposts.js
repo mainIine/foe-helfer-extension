@@ -34,6 +34,25 @@ let Outposts = {
 
 
 	/**
+	 * Removes buildings or impediments from the stored settlement map, only while the settlement is open
+	 *
+	 * @param {number[]} ids - Entity ids, taken from the request that removed them
+	 */
+	RemoveEntities: (ids) => {
+		const entities = Outposts.CityMap?.entities;
+		if (ActiveMap !== 'cultural_outpost' || !entities) return;
+
+		for (const id of ids) {
+			const idx = entities.findIndex(entity => (entity.id || 0) === (id || 0));
+			if (idx < 0) continue;
+
+			entities.splice(idx, 1);
+			Outposts.RequestGUIUpdate();
+		}
+	},
+
+
+	/**
 	 * Füg eine Box in den DOM ein
 	 */
 	BuildInfoBox: ()=> {
@@ -888,22 +907,9 @@ FoEproxy.addHandler('CityMapService', 'placeExpansion', (/** @type {FoE_NETWORK_
 
 
 FoEproxy.addHandler('CityMapService', 'removeBuilding', (/** @type {FoE_NETWORK_CityMapService_removeBuilding} */data, postData) => {
-	const city = Outposts.CityMap;
-	if (city) {
-		const entities = city.entities;
-		if (postData instanceof Array) {
-			// API-Compatobilität: falls noch alle anfragen gelistet werden, suche die richtige Anfrage raus
-			postData = postData.find(post => post.requestClass === 'CityMapService' && post.requestMethod === 'removeBuilding');
-		}
-		if (postData) {
-			postData.requestData.forEach(removedID => {
-				const idx = entities.findIndex(tile => (tile.id||0) === (removedID||0));
-				if (idx >= 0) {
-					// entferne das gelöschte gebäude
-					entities.splice(idx, 1);
-					Outposts.RequestGUIUpdate();
-				}
-			});
-		}
+	if (postData instanceof Array) {
+		// API-Compatobilität: falls noch alle anfragen gelistet werden, suche die richtige Anfrage raus
+		postData = postData.find(post => post.requestClass === 'CityMapService' && post.requestMethod === 'removeBuilding');
 	}
+	if (postData) Outposts.RemoveEntities(postData.requestData);
 });

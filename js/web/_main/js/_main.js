@@ -542,6 +542,23 @@ GetFights = () =>{
 		FoEproxy.triggerFoeHelperHandler('CityMapUpdated');
 	});
 
+	// an impediment is cleared with a quest reward, Quantum Shards or diamonds: the server only confirms
+	// the removal and sends no city map message, the id of the entity is in the request
+	FoEproxy.addHandler('ImpedimentRemovalService', (data, postData) => {
+		if (!['remove', 'removeForPremium'].includes(data.requestMethod)) return;
+		if (data.responseData?.__class__ === 'Error') return;
+
+		const map = {
+			cultural_outpost: CityMap.CulturalOutpost,
+			guild_raids: CityMap.QI,
+		}[ActiveMap];
+		const id = postData[0]?.requestData?.[0];
+		if (!map?.data || !id) return;
+
+		delete map.data[id];
+		Outposts.RemoveEntities([id]);
+	});
+
 	// production is started, collected, aborted
 	FoEproxy.addHandler('CityProductionService', (data, postData) => {
 		if (data.requestMethod === 'pickupProduction' || data.requestMethod === 'pickupAll' || data.requestMethod === 'startProduction' || data.requestMethod === 'cancelProduction') {
