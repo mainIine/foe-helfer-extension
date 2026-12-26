@@ -2217,12 +2217,13 @@ let MainParser = {
 	 * an Arc level-up): every saved rate equal to the previous boost - the default of gold
 	 * tier level-ups and the "own boost" button - takes the new one, custom rates stay.
 	 * Covers the own part calculator (per place), the cost calculator and the investment box.
-	 * Runs after the city map, which carries the complete boost of the player.
+	 * Waits for the boost service: the city map only knows the share of the great buildings,
+	 * the research share comes with BoostService.getAllBoosts.
 	 */
 	FollowArkBonusGold: () => {
 		const Bonus = MainParser.ArkBonusGold;
 
-		if (!ExtPlayerID || !(Bonus > 0)) return;
+		if (!ExtPlayerID || !(Bonus > 0) || typeof Boosts === 'undefined' || Boosts.first) return;
 
 		const LastKey = 'ArkBonusGoldLast_' + ExtPlayerID,
 			Last = parseFloat(localStorage.getItem(LastKey));

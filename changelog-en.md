@@ -6,6 +6,7 @@
 - Statistics: delta view keeps the colors of the goods when several eras are selected
 - Statistics: delta view shows the bars on the right day and stacked correctly
 - Town overview: removed obstacles in settlements and the Quantum Incursion disappear from the map
+- GB Calculator and GB Cost Calc: your own gold tier percentages stay, even with a Contribution Boost (Gold) from research
 
 ---
 

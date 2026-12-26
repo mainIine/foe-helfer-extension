@@ -17,6 +17,8 @@ FoEproxy.addHandler('BoostService', 'getAllBoosts', (data, postData) => {
     if (Boosts.first) {
         Boosts.first = false;
         Boosts.InitQIAP();
+        // the gold contribution boost is complete now (great buildings and research)
+        MainParser.FollowArkBonusGold();
     }
 });
 FoEproxy.addHandler('BoostService', 'addBoost', (data,postData)=> {
@@ -56,7 +58,7 @@ FoEproxy.addHandler('CityMapService', 'getCityMap', (data, postData) => {
 
 
 let Boosts = {
-    first:true,
+    first:true, // until the boost service has delivered all boosts
     ListByType:{},
     CastleSystem:[],
     Ark:0,
