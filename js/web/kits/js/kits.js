@@ -1407,11 +1407,9 @@ let Kits = {
 	 */
 	InventoryTooltip: (e) => {
 		const id = e?.currentTarget?.dataset?.id || e?.currentTarget?.parentElement?.dataset?.id;
-		let lng = ExtWorld.substring(0, 2);
+		let lng = MainParser.WorldServer();
 		const mapper = {
 			'us': 'en',
-			'xs': 'en',
-			'zz': 'en',
 			'ar': 'es',
 			'mx': 'es',
 			'no': 'en'
