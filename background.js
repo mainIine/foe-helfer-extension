@@ -110,7 +110,7 @@ alertsDB.version(1).stores({
 	const Push = (() => {
 		"use strict";
 		const storageKey = 'pushConfig';
-		const keys = ['gex', 'arena', 'guild_raids', 'cultural_outpost', 'gbg', 'other'];
+		const keys = ['gex', 'arena', 'guild_raids', 'cultural_outpost', 'gbg', 'stock', 'other'];
 		// only ntfy.sh is known to cancel scheduled messages (server 2.16+); own servers get the message when it fires
 		const ntfyScheduler = 'https://ntfy.sh/';
 		// ntfy.sh keeps scheduled messages up to 3 days and delivers no earlier than 10 s ahead

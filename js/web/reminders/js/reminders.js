@@ -36,8 +36,8 @@
  */
 let Reminders = {
 
-	/** Kinds in the order of the box; gex and arena are alerts of this module, the others bells of their modules */
-	Kinds: ['gex', 'arena', 'guild_raids', 'cultural_outpost', 'gbg', 'other'],
+	/** Kinds in the order of the box; gex and arena are alerts of this module, stock reports of StockAlarm, the others bells of their modules */
+	Kinds: ['gex', 'arena', 'guild_raids', 'cultural_outpost', 'gbg', 'stock', 'other'],
 
 	/**
 	 * lead: reminder in hours (gex) or minutes (arena) before the occasion; again: additional reminder in minutes
@@ -50,6 +50,7 @@ let Reminders = {
 		guild_raids: { on: false, push: false },
 		cultural_outpost: { on: false, push: false },
 		gbg: { on: false, push: false },
+		stock: { on: true, push: false },
 		other: { push: false },
 	},
 
@@ -194,6 +195,7 @@ let Reminders = {
 				guild_raids: i18n('Boxes.Reminders.Map.Lead'),
 				cultural_outpost: i18n('Boxes.Reminders.Map.Lead'),
 				gbg: i18n('Boxes.Reminders.Gbg.Lead'),
+				stock: `${i18n('Boxes.Reminders.Stock.Lead')}<br><button class="btn btn-slim" id="reminders-stock">${i18n('Boxes.Reminders.Stock.Setup')}</button>`,
 				other: i18n('Boxes.Reminders.Other.Lead'),
 			},
 			webhooks = (typeof Discord !== 'undefined' ? Discord.WebHooksUrls : []).filter(hook => hook?.url),
@@ -204,7 +206,7 @@ let Reminders = {
 			</section>`,
 			rows = Reminders.Kinds.map(kind => `<tr class="${s[kind].on || kind === 'other' ? '' : 'off'}" data-kind="${kind}">
 				<td class="text-center">${kind === 'other' ? '' : `<input type="checkbox" class="reminders-on" data-kind="${kind}"${s[kind].on ? ' checked' : ''}>`}</td>
-				<td><strong>${i18n(`Boxes.Reminders.${Reminders.I18nKey(kind)}.Title`)}</strong><br><small>${when[kind]}</small></td>
+				<td><strong>${i18n(kind === 'stock' ? 'Boxes.LowStock.Title' : `Boxes.Reminders.${Reminders.I18nKey(kind)}.Title`)}</strong><br><small>${when[kind]}</small></td>
 				<td class="reminders-state" id="reminders-state-${kind}"></td>
 				<td class="text-center"><input type="checkbox" class="reminders-push" data-kind="${kind}"${s[kind].push ? ' checked' : ''}></td>
 			</tr>`);
@@ -284,6 +286,7 @@ let Reminders = {
 			.on('click', '#reminders-guild-rotate', () => Reminders.RotateGuild())
 			.on('click', '#reminders-guild-remove', () => Reminders.RemoveGuild())
 			.on('change', '#reminders-guild-gex, #reminders-guild-hours', () => Reminders.SetGuildGex())
+			.on('click', '#reminders-stock', () => StockAlarm.Show())
 			.on('click', '#reminders-test', () => Reminders.Test());
 
 		Reminders.RenderPhone();
@@ -375,6 +378,16 @@ let Reminders = {
 			case 'gbg': {
 				const at = next(data => data.category === 'gbg');
 				return at ? bell(at) : `<small>${i18n('Boxes.Reminders.Gbg.Hint')}</small>`;
+			}
+
+			case 'stock': {
+				const alarms = StockAlarm.Alarms,
+					hits = alarms.filter(alarm => alarm.hit.length > 0).length;
+
+				if (alarms.length === 0) return '–';
+				return hits > 0
+					? `<span class="text-warning">${HTML.i18nReplacer(i18n('Boxes.Reminders.Stock.Hit'), { count: hits, total: alarms.length })}</span>`
+					: `<span class="text-success">${i18n('Boxes.Reminders.Stock.Ok')}</span>`;
 			}
 
 			default: {
@@ -662,6 +675,22 @@ let Reminders = {
 	 * @returns {Promise<any>}
 	 */
 	Send: (action, payload) => MainParser.sendExtMessage({ type: 'alerts', playerId: ExtPlayerID, action, ...payload }),
+
+
+	/**
+	 * Fires a message right away: browser notification and the push targets of its kind
+	 *
+	 * @param {string} kind
+	 * @param {string} title
+	 * @param {string} body
+	 * @returns {Promise<void>}
+	 */
+	Fire: async (kind, title, body) => {
+		const data = { title, body, expires: Date.now(), repeat: -1, persistent: false, tag: kind, category: 'reminders', vibrate: false, actions: null },
+			id = await Reminders.Send('create', { data });
+
+		if (Number.isInteger(id)) await Reminders.Send('triggerNow', { id });
+	},
 
 
 	/**

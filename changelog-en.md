@@ -7,6 +7,7 @@
 - FP Investments: export of the open and the finished levels as CSV or JSON (cog of the box)
 - Guild Battlegrounds: export of the snapshot log with every single entry (cog of the box)
 - Efficiency rating: the export contains the ID of the building
+- Stock alarm: message when goods, treasury goods or units run low and when currencies are almost full, also on your phone if you like (Push Hub or 🔔 in the statistics)
 
 **Bugfixes**
 

@@ -7,6 +7,7 @@
 - Investitionen: Offene und abgeschlossene Stufen als CSV oder JSON exportieren (Zahnrad der Box)
 - Gildengefechte: Snapshot-Log mit jedem einzelnen Eintrag exportieren (Zahnrad der Box)
 - Effizienzbewertung: Der Export enthält die ID des Gebäudes
+- Bestandsalarm: Meldung bei knappen Gütern, Gildengütern und Einheiten und bei fast vollen Währungen, auf Wunsch auch aufs Handy (Push-Zentrale oder 🔔 in der Statistik)
 
 **Bugfixes**
 
