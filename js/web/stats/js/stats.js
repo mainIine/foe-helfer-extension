@@ -240,7 +240,7 @@ let Stats = {
 		eraSelectOpen: false, // Dropdown
 		isGroupByEra: false,
 		isRenormalize: false,
-		isTable: false, // values as a table on top of the chart
+		isTable: false, // values as a table in place of the chart
 		rewardSource: 'battlegrounds_conquest', // filter by type of reward
 		currentType: null,
 		filter: ''
@@ -1325,10 +1325,13 @@ let Stats = {
 
 
 	/**
-	 * Shows or hides the table with the current chart data on top of the chart.
+	 * Shows the current chart data as a table in place of the chart, or the chart again.
 	 */
 	updateDataTable: () => {
-		$('#statsTable').toggle(Stats.state.isTable).html(Stats.state.isTable ? Stats.renderDataTable() : '');
+		const { isTable } = Stats.state;
+
+		$('#statsBody .chart-wrap').toggleClass('show-table', isTable);
+		$('#statsTable').html(isTable ? Stats.renderDataTable() : '');
 	},
 
 

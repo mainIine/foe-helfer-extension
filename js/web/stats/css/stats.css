@@ -34,7 +34,15 @@
 	display: none;
 	position: absolute;
 	inset: 0;
-	background: var(--window-bg);
+}
+
+/* the chart keeps its size, so it does not have to be redrawn afterwards */
+#stats .show-table #statsChart {
+	visibility: hidden;
+}
+
+#stats .show-table #statsTable {
+	display: block;
 }
 
 #stats .options {
@@ -201,6 +209,9 @@
 }
 #stats .tabs ul li.shards a span {
 	background-image: url(../../x_img/shards.png);
+}
+#stats .tabs ul li.great_buildings a span {
+	background-image: url(../../x_img/blueprint.png);
 }
 
 #LowStock .options {

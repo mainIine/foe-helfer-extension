@@ -8,6 +8,8 @@
 - Stadtübersicht: Entfernte Hindernisse in Siedlungen und Quanten-Invasion verschwinden von der Karte
 - LG-Rechner und LG Fördern: Eigene Gold-Prozente bleiben erhalten, auch mit Mäzen-Bonus (Gold) aus der Forschung
 - Historische Verbündete: Aufgelöste Verbündete verschwinden sofort aus der Übersicht und zählen beim Gebäude nicht mehr mit
+- Statistik: PNG, Tabelle und CSV sind jetzt gut sichtbare Buttons in der Leiste oben, die Tabelle ist wieder lesbar
+- Statistik: Buttons und Diagramm reagieren auch im ausgelagerten Fenster
 
 ---
 
