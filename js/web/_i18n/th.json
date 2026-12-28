@@ -654,7 +654,7 @@
     "Boxes.EventCockpit.Tip.StoreAndPlace": "เคล็ดลับ: เก็บ __building__ เข้าคลังแล้ววางกลับทันที ใช้ชุดเก็บอาคาร __kits__ ชุด คุณมี __stock__",
     "Boxes.EventCockpit.Tip.Supplies": "เสบียง",
     "Boxes.EventCockpit.Tip.WorkshopCount": "อาคารผลิต __count__ หลัง",
-    "Boxes.EventCockpit.Tip.Workshops": "เคล็ดลับ: อาคารผลิต __count__ หลังจาก __era__ (__state__)",
+    "Boxes.EventCockpit.Tip.Workshops": "เคล็ดลับ: อาคารผลิตจาก __era__ __count__ หลัง (__state__)",
     "Boxes.EventCockpit.Tip.WorkshopsAll": "เคล็ดลับ: อาคารผลิต __count__ หลัง (__state__)",
     "Boxes.EventCockpit.Tip.WrongTime": "(ไม่นับ)",
     "Boxes.EventCockpit.Title": "แผงควบคุมอีเวนต์",
