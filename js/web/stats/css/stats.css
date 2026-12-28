@@ -34,7 +34,7 @@
 	display: none;
 	position: absolute;
 	inset: 0;
-	background-color: #2a2a2b;
+	background: var(--window-bg);
 }
 
 #stats .options {
@@ -118,49 +118,25 @@
     }
 }
 
-/* Chart data table */
+/* Chart data table, looks come from .foe-table */
 #stats .chart-data-table {
 	height: 100%;
 	overflow: auto;
 	user-select: text;
 }
 
-#stats .chart-data-table table {
-	border-spacing: 0;
-	border-collapse: separate;
-	width: 100%;
-	background-color: transparent;
-}
-
-#stats .chart-data-table table thead tr th,
-#stats .chart-data-table table th,
-.thead th {
-	background-color: var(--black-50);
+#stats .chart-data-table th {
 	position: sticky;
 	top: 0;
+}
+
+#stats .chart-data-table th,
+#stats .chart-data-table td {
 	white-space: nowrap;
 }
 
 #stats .sprite-50 {
 	width: 30px;
-}
-
-#stats .chart-data-table table tbody tr:nth-child(odd) {
-	background-color: var(--white-65);
-}
-
-#stats .chart-data-table table tbody tr:hover {
-	background-color: var(--table-bg-hover);
-}
-
-#stats .chart-data-table table tr th,
-#stats .chart-data-table table tr td {
-	padding: 2px 5px;
-}
-
-#stats .chart-data-table table tr td {
-	border-top: 1px solid var(--border-table-top);
-	border-bottom: 1px solid var(--border-table-bottom);
 }
 
 #stats .tabs .horizontal {
