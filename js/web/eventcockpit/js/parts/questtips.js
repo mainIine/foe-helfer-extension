@@ -245,11 +245,13 @@ EventCockpit.Tips = {
 
 	/**
 	 * Marks suggested buildings with arrows in the city; where the arrows
-	 * cannot be set, the city map box highlights them instead.
+	 * cannot be set, the city map box highlights them instead. From the pop-out
+	 * window the game comes to the front, the arrows are there.
 	 *
 	 * @param {number[]} ids ids of the placed buildings
 	 */
 	Locate: async (ids) => {
+		if (Popup.IsOpen('eventCockpit')) window.focus();
 		if (!await BuildingMarker.show(ids)) Productions.ShowOnMap(ids);
 	},
 

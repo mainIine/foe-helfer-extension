@@ -39,13 +39,15 @@ helper.str = {
 	 * @returns {Promise|undefined}
 	 */
 	copyToClipboard: async (textToCopy) => {
-		if (!document.hasFocus()) return;
+		// only the window with the focus may write to the clipboard: the game or a pop-out
+		const win = [window, ...Object.values(Popup.windows).map(entry => entry.win)].find(w => !w.closed && w.document.hasFocus());
+		if (!win) return;
 
-		if (navigator?.clipboard?.writeText) {
-			return navigator.clipboard.writeText(textToCopy);
+		if (win.navigator?.clipboard?.writeText) {
+			return win.navigator.clipboard.writeText(textToCopy);
 		}
 
-		helper.str.copyToClipboardLegacy(textToCopy);
+		helper.str.copyToClipboardLegacy(textToCopy, win.document);
 	},
 
 
@@ -53,13 +55,14 @@ helper.str = {
 	 * Copies a string to the clipboard via a temporary textarea
 	 *
 	 * @param {string} textToCopy Source string
+	 * @param {Document} [doc] document of the window with the focus
 	 */
-	copyToClipboardLegacy: (textToCopy) => {
+	copyToClipboardLegacy: (textToCopy, doc = document) => {
 		const copyFrom = $('<textarea/>').text(textToCopy);
 
-		$('body').append(copyFrom);
+		$(doc.body).append(copyFrom);
 		copyFrom.select();
-		document.execCommand('copy');
+		doc.execCommand('copy');
 		copyFrom.remove();
 	},
 
