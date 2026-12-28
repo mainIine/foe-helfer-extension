@@ -26,6 +26,17 @@
 	height: 670px;
 }
 
+#stats .chart-wrap {
+	position: relative;
+}
+
+#stats #statsTable {
+	display: none;
+	position: absolute;
+	inset: 0;
+	background-color: #2a2a2b;
+}
+
 #stats .options {
 	display: flex;
 	flex-direction: row;
@@ -80,6 +91,13 @@
 
 #stats .datepicker {
 	padding-right: 10px;
+	font-size: 85%;
+	text-align: center;
+	white-space: nowrap;
+}
+
+#stats #StatsDatePicker {
+	max-width: none;
 }
 
 #stats .hidden {
@@ -100,7 +118,7 @@
     }
 }
 
-/* Chart data table (toolbox data view) */
+/* Chart data table */
 #stats .chart-data-table {
 	height: 100%;
 	overflow: auto;
