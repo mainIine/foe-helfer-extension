@@ -74,19 +74,33 @@ EventCockpit.Tips = {
 	/** @type {number} happiness per inhabitant from which the population is enthusiastic */
 	Enthusiasm: 1.4,
 
+	/** @type {Object<string,string>} building type of the city entities per icon of a "build ..." task */
+	BuildingTypes: { residential: 'residential', culture: 'culture', goods: 'goods', workshop: 'production', decoration: 'decoration' },
+
+	/** @type {Object<string,RegExp>} wording of a task that asks for the previous era instead of the own one */
+	PreviousEra: { de: /des vorigen Zeitalters/i },
+
 	/** @type {QuestTipRule[]} known task types; a language without wording gets no suggestion */
 	Rules: [
 		{ kind: 'population_gain', icon: 'residential', words: { de: /Bevölkerung hinzugewinnen/i } },
 		{ kind: 'happiness_gain', icon: 'icon_smiley', words: { de: /Zufriedenheit hinzugewinnen/i } },
 		{ kind: 'enthusiasm', icon: 'icon_smiley', words: { de: /Bevölkerung begeistert machen/i } },
 		{ kind: 'decoration_build', icon: 'decoration', words: { de: /Dekorationen errichten/i } },
+		...['residential', 'culture', 'goods', 'workshop', 'decoration'].map(icon => ({ kind: 'building_build', icon, words: { de: /(?:deines|des vorigen) Zeitalters errichten/i } })),
 		{ kind: 'guild_goods_donate', icon: 'icon_quest_clan_treasury', words: { de: /Gildenkasse spenden/i } },
+		{ kind: 'goods_collect', icon: 'goods', words: { de: /^\S+ Güter (?=.*sammeln)(?=.*Handel)/i } },
+		{ kind: 'tavern_silver_spend', icon: 'tavern_silver', words: { de: /Tavernensilber in der Freundes-Taverne ausgeben/i } },
 		{ kind: 'fp_spend', icon: 'icon_quest_alchemie', words: { de: /Forge-Punkte ausgeben/i } },
+		{ kind: 'fp_spend', icon: 'greatbuilding', words: { de: /Forge-Punkte zu Legendären Bauwerken beitragen/i } },
+		{ kind: 'fp_buy', icon: 'icon_quest_alchemie', words: { de: /Forge-Punkte kaufen/i } },
 		{ kind: 'supplies_collect', icon: 'icon_supplies_plus', words: { de: /Vorräte sammeln/i } },
 		{ kind: 'coins_collect', icon: 'taxes', words: { de: /Münzen sammeln/i } },
 		{ kind: 'production_own', icon: 'workshop', words: { de: /Produktionen in Produktionsstätten deines Zeitalters fertigstellen/i } },
 		{ kind: 'production_previous', icon: 'workshop', words: { de: /Produktionen in Produktionsstätten des vorigen Zeitalters fertigstellen/i } },
+		{ kind: 'production_options', icon: 'workshop', words: { de: /Jede der Produktionsoptionen einmal fertigstellen/i } },
 		{ kind: 'motivate', icon: 'social', words: { de: /Gebäude anderer Spieler motivieren/i } },
+		{ kind: 'army', icon: 'icon_quest_battle', words: { de: /^Diese .*Armee besiegen/i } },
+		{ kind: 'negotiation', icon: 'icon_negotiation', words: { de: /^Diese .*Verhandlung lösen/i } },
 		{ kind: 'production_duration', icon: 'workshop', words: { de: /-(?:Stunden|Minuten)-Produktion in einer Produktionsstätte fertigstellen/i } },
 	],
 
@@ -110,6 +124,9 @@ EventCockpit.Tips = {
 
 	/** @type {number} build and sell rounds a suggestion asks for at most */
 	MaxRounds: 30,
+
+	/** @type {number} buildings a kit for all productions must finish at least to be worth it */
+	KitBuildings: 3,
 
 
 	/**
@@ -383,14 +400,47 @@ EventCockpit.Tips = {
 
 
 	/**
+	 * Width and length of a building in tiles.
+	 *
+	 * @param {Object} meta city entity
+	 * @returns {number[]} width and length
+	 */
+	Size: (meta) => {
+		const size = meta.components?.AllAge?.placement?.size;
+		return [meta.width || size?.x || 1, meta.length || size?.y || 1];
+	},
+
+
+	/**
 	 * Tiles a building covers.
 	 *
 	 * @param {Object} meta city entity
 	 * @returns {number} tiles
 	 */
-	Area: (meta) => {
-		const size = meta.components?.AllAge?.placement?.size;
-		return (meta.width || size?.x || 1) * (meta.length || size?.y || 1);
+	Area: (meta) => EventCockpit.Tips.Size(meta).reduce((area, side) => area * side, 1),
+
+
+	/**
+	 * Buildings in the inventory with their stock per level; time limited ones
+	 * are left out, their timer would start when placed.
+	 *
+	 * @returns {{id: string, level: number, stock: number, meta: Object}[]} buildings
+	 */
+	InventoryBuildings: () => {
+		const stock = {};
+		for (const { item, inStock } of Object.values(MainParser.Inventory || {})) {
+			if (item?.__class__ !== 'BuildingItemPayload' || !(inStock > 0)) continue;
+
+			const key = `${item.cityEntityId}|${item.level || 0}`;
+			stock[key] = (stock[key] || 0) + inStock;
+		}
+
+		return Object.entries(stock)
+			.map(([key, count]) => {
+				const [id, level] = key.split('|');
+				return { id, level: Number(level), stock: count, meta: MainParser.CityEntities[id] };
+			})
+			.filter(({ meta }) => meta && !['greatbuilding', 'main_building'].includes(meta.type) && CityBuildings.isLimitedBuilding(meta) === false);
 	},
 
 
@@ -407,16 +457,12 @@ EventCockpit.Tips = {
 	 */
 	InventoryDecorations: (any = false) => {
 		const stock = {};
-		for (const item of Object.values(MainParser.Inventory || {})) {
-			const id = item.item?.__class__ === 'BuildingItemPayload' ? item.item.cityEntityId : null;
-			if (id) stock[id] = (stock[id] || 0) + (item.inStock || 0);
-		}
+		for (const building of EventCockpit.Tips.InventoryBuildings()) stock[building.id] = (stock[building.id] || 0) + building.stock;
 
 		return Object.entries(stock)
 			.map(([id, count]) => {
 				const meta = MainParser.CityEntities[id];
-				if (!meta || count <= 0 || CityBuildings.isLimitedBuilding(meta) !== false) return null;
-				if (any ? ['greatbuilding', 'main_building'].includes(meta.type) : meta.type !== 'decoration') return null;
+				if (!any && meta.type !== 'decoration') return null;
 
 				const population = any ? CityBuildings.setPopulation(meta, {}, CurrentEra) || 0 : 0;
 				return {
@@ -548,37 +594,192 @@ EventCockpit.Tips = {
 
 
 	/**
-	 * Decorations of the build menu the player can afford: no special
-	 * buildings, from an era before the own one (its research is done), paid
-	 * with coins and supplies only (some cost diamonds) and with enough of
-	 * both in stock for the given number or, with a happiness to reach, for as
-	 * many as that takes.
+	 * Whether the technology of a building is researched. Without the research
+	 * progress of the game only the eras before the own one count as done.
 	 *
-	 * @param {number} count decorations to build; ignored with a happiness
-	 * @param {number} [happiness] happiness the decorations must give together
-	 * @returns {{name: string, era: number, size: string, area: number, coins: number, supplies: number, value: number, count: number}[]} the ones that take the fewest tiles first, then the cheapest
+	 * @param {?string} techId technology of the building
+	 * @param {number} era era id of the building
+	 * @returns {boolean} researched
 	 */
-	MenuDecorations: (count, happiness) => Object.values(MainParser.CityEntities || {})
-		.filter(meta => meta.type === 'decoration' && meta.__class__ !== 'GenericCityEntity' && !meta.is_special && meta.requirements?.cost
-			&& Object.entries(meta.requirements.cost.resources || {}).every(([resource, amount]) => !amount || ['money', 'supplies'].includes(resource)))
+	Researched: (techId, era) => {
+		const { unlockedNodes, unlockedTechnologies } = Technologies.UnlockedTechnologies || {},
+			unlocked = unlockedNodes?.length ? unlockedNodes : unlockedTechnologies;
+
+		return unlocked?.length && techId ? unlocked.includes(techId) : era < CurrentEraID;
+	},
+
+
+	/**
+	 * Buildings of the build menu the player can build now: no special
+	 * buildings, researched and paid with coins, supplies and population only
+	 * (some cost diamonds).
+	 *
+	 * @param {string[]} types building types
+	 * @returns {{name: string, era: number, size: string, area: number, cost: {money: number, supplies: number, population: number}, back: {money: number, supplies: number}, happiness: number}[]} buildings with their costs and what a sale gives back
+	 */
+	MenuBuildings: (types) => Object.values(MainParser.CityEntities || {})
+		.filter(meta => types.includes(meta.type) && meta.__class__ !== 'GenericCityEntity' && !meta.is_special && meta.requirements?.cost
+			&& Object.entries(meta.requirements.cost.resources || {}).every(([resource, amount]) => !amount || ['money', 'supplies', 'population'].includes(resource)))
 		.map(meta => {
 			const cost = meta.requirements.cost.resources || {},
-				width = meta.width || 1,
-				length = meta.length || 1;
+				back = meta.resaleResources?.resources || {},
+				[width, length] = EventCockpit.Tips.Size(meta);
 			return {
 				name: meta.name,
 				era: Technologies.Eras[meta.requirements.min_era],
+				tech: meta.requirements.tech_id,
 				size: `${width}×${length}`,
 				area: width * length,
-				coins: cost.money || 0,
-				supplies: cost.supplies || 0,
-				value: meta.provided_happiness || 0,
-				count: happiness ? Math.ceil(happiness / (meta.provided_happiness || 0)) : count,
+				cost: { money: cost.money || 0, supplies: cost.supplies || 0, population: Math.max(0, cost.population || 0) },
+				back: { money: back.money || 0, supplies: back.supplies || 0 },
+				happiness: meta.provided_happiness || 0,
 			};
 		})
-		.filter(deco => deco.era > 0 && deco.era < CurrentEraID && (!happiness || deco.count <= EventCockpit.Tips.MaxRounds)
-			&& deco.coins * deco.count <= (ResourceStock.money || 0) && deco.supplies * deco.count <= (ResourceStock.supplies || 0))
-		.sort((a, b) => a.count * a.area - b.count * b.area || a.count * (a.coins + a.supplies) - b.count * (b.coins + b.supplies) || a.era - b.era),
+		.filter(building => building.era > 0 && building.era <= CurrentEraID && EventCockpit.Tips.Researched(building.tech, building.era)),
+
+
+	/**
+	 * Whether the stock covers a number of buildings.
+	 *
+	 * @param {{money: number, supplies: number, population: number}} cost costs of one building
+	 * @param {number} count buildings to build
+	 * @returns {boolean} affordable
+	 */
+	Affordable: (cost, count) => Object.entries(cost).every(([resource, amount]) => amount * count <= (ResourceStock[resource] || 0)),
+
+
+	/**
+	 * Decorations of the build menu with enough coins and supplies in stock for
+	 * the given number or, with a happiness to reach, for as many as that takes.
+	 *
+	 * @param {number} count decorations to build; ignored with a happiness
+	 * @param {number} [happiness] happiness the decorations must give together
+	 * @returns {Object[]} the ones that take the fewest tiles first, then the cheapest; see MenuBuildings, plus the count
+	 */
+	MenuDecorations: (count, happiness) => EventCockpit.Tips.MenuBuildings(['decoration'])
+		.map(deco => ({ ...deco, count: happiness ? Math.ceil(happiness / deco.happiness) : count }))
+		.filter(deco => (!happiness || deco.count <= EventCockpit.Tips.MaxRounds) && EventCockpit.Tips.Affordable(deco.cost, deco.count))
+		.sort((a, b) => a.count * a.area - b.count * b.area || a.count * (a.cost.money + a.cost.supplies) - b.count * (b.cost.money + b.cost.supplies) || a.era - b.era),
+
+
+	/**
+	 * Decorations of the build menu that give the missing happiness, one kind is enough.
+	 *
+	 * @param {number} need missing happiness
+	 * @returns {string} HTML, empty without a fitting decoration
+	 */
+	MenuHappinessTip: (need) => {
+		const tips = EventCockpit.Tips,
+			decos = tips.MenuDecorations(0, need).slice(0, tips.MaxChoices)
+				.map(deco => `<b>${EventCockpit.Num(deco.count)}× ${HTML.escapeHtml(deco.name)}</b> (${i18n('Eras.' + deco.era)}, ${deco.size}, ${tips.CostText({ money: deco.cost.money * deco.count, supplies: deco.cost.supplies * deco.count })})`);
+
+		return decos.length > 0 ? HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.EnthusiasmBuild'), { buildings: decos.join(', ') }) : '';
+	},
+
+
+	/**
+	 * Suggestion to build something from the build menu.
+	 *
+	 * @param {number} need buildings still to build
+	 * @param {?Object} building building of MenuBuildings
+	 * @returns {string} HTML, empty without a building
+	 */
+	MenuTip: (need, building) => building ? HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.BuildDecoration'), {
+		count: EventCockpit.Num(need),
+		building: `<b>${HTML.escapeHtml(building.name)}</b>`,
+		era: i18n('Eras.' + building.era),
+		size: building.size,
+		cost: EventCockpit.Tips.CostText({ money: building.cost.money * need, supplies: building.cost.supplies * need }),
+	}) : '',
+
+
+	/**
+	 * Suggestion to place buildings from the inventory for a "build ..." task:
+	 * it counts as soon as the building is placed. Each kind listed is enough
+	 * on its own, a mix of a few when none is. A demolished building is lost,
+	 * so the kinds with plenty in stock come first, among them the smallest.
+	 *
+	 * @param {number} need buildings still to build
+	 * @param {string} type building type
+	 * @param {?number} era era id the buildings must have, null for any
+	 * @returns {string} HTML, empty when the inventory does not cover it
+	 */
+	PlaceTip: (need, type, era) => {
+		const tips = EventCockpit.Tips,
+			free = ResourceStock.population || 0,
+			kinds = {};
+
+		// the same building of several eras counts as one kind
+		tips.InventoryBuildings()
+			.map(building => {
+				const age = Technologies.getEraName(building.id, building.level),
+					eraName = age === 'AllAge' ? Technologies.InnoEraNames[building.level] : age;
+				return {
+					...building,
+					era: Technologies.Eras[eraName],
+					area: tips.Area(building.meta),
+					population: Math.max(0, -(CityBuildings.setPopulation(building.meta, {}, eraName) || 0)),
+				};
+			})
+			.filter(building => building.meta.type === type && (era === null || building.era === era) && building.population * need <= free)
+			.forEach(building => (kinds[building.id] ? kinds[building.id].stock += building.stock : kinds[building.id] = building));
+
+		const plenty = (building) => building.stock >= need * 2,
+			fitting = Object.values(kinds).sort((a, b) => plenty(b) - plenty(a) || a.area - b.area || b.stock - a.stock),
+			label = (building, count) => `<b>${EventCockpit.Num(count)}× ${HTML.escapeHtml(building.meta.name)}</b> (${tips.Size(building.meta).join('×')}, ${HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.InStock'), { count: EventCockpit.Num(building.stock) })})`,
+			names = fitting.filter(building => building.stock >= need).slice(0, tips.MaxChoices).map(building => label(building, need));
+
+		if (names.length === 0) {
+			const mix = [];
+			let left = need;
+			for (const building of [...fitting].sort((a, b) => b.stock - a.stock).slice(0, tips.MaxChoices)) {
+				if (left <= 0) break;
+				const count = Math.min(left, building.stock);
+				mix.push(label(building, count));
+				left -= count;
+			}
+			if (left > 0) return '';
+			names.push(mix.join(' + '));
+		}
+
+		return HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.BuildFromInventory'), { buildings: names[0] })
+			+ (names.length > 1 ? ' ' + HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.Alternatives'), { buildings: names.slice(1).join(', ') }) : '');
+	},
+
+
+	/**
+	 * Goods with the largest stock.
+	 *
+	 * @param {number} need goods needed of one kind
+	 * @param {?number[]} [eras] era ids the goods must have, any when left out
+	 * @returns {{name: string, stock: number}[]} goods, largest stock first
+	 */
+	LargestGoods: (need, eras = null) => Object.values(GoodsData || {})
+		.filter(good => good.abilities?.goodsProduceable !== undefined && (!eras || eras.includes(Technologies.Eras[good.era])))
+		.map(good => ({ name: good.name, stock: ResourceStock[good.id] || 0 }))
+		.filter(good => good.stock >= need)
+		.sort((a, b) => b.stock - a.stock)
+		.slice(0, EventCockpit.Tips.MaxChoices),
+
+
+	/**
+	 * Hint on the kit that finishes the supply productions of all buildings at
+	 * once: start everywhere first, then use a single one. For a few buildings
+	 * it would be a waste.
+	 *
+	 * @param {number} seconds longest remaining production time the kit has to cover
+	 * @param {number} count buildings it finishes
+	 * @returns {string} HTML, empty for too few buildings or without such a kit in the inventory
+	 */
+	KitHint: (seconds, count) => {
+		if (count < EventCockpit.Tips.KitBuildings) return '';
+
+		const kit = Object.values(MainParser.Inventory || {})
+			.filter(({ item, inStock }) => item?.__class__ === 'SpeedupPayload' && item.target === 'all_supplies' && item.duration >= seconds && inStock > 0)
+			.sort((a, b) => a.item.duration - b.item.duration)[0];
+
+		return kit ? HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.KitForAll'), { kit: `<b>${HTML.escapeHtml(kit.name)}</b>`, stock: EventCockpit.Num(kit.inStock) }) : '';
+	},
 
 
 	/**
@@ -726,6 +927,9 @@ EventCockpit.Tips = {
 			capable = free.length > 0 ? free : offering,
 			rounds = Math.ceil(left / capable.length);
 
+		// what runs and counts can be finished at once as well: the soonest ones that are still missing
+		const waiting = running.filter(fits).sort((a, b) => a.at - b.at).slice(0, Math.max(0, need - ready.filter(fits).length)),
+			kit = left > 0 ? tips.KitHint(step, capable.length) : tips.KitHint(waiting.at(-1)?.at - GameTime.get(), waiting.length);
 		let next = i18n('Boxes.EventCockpit.Tip.CollectToFinish');
 		if (left > 0) {
 			next = capable.length === 0
@@ -738,7 +942,7 @@ EventCockpit.Tips = {
 				});
 		}
 
-		return HTML.i18nReplacer(i18n(era ? 'Boxes.EventCockpit.Tip.Workshops' : 'Boxes.EventCockpit.Tip.WorkshopsAll'), { count: buildings.length, era, state: parts.join(' · ') }) + ' ' + next;
+		return HTML.i18nReplacer(i18n(era ? 'Boxes.EventCockpit.Tip.Workshops' : 'Boxes.EventCockpit.Tip.WorkshopsAll'), { count: buildings.length, era, state: parts.join(' · ') }) + ' ' + next + (kit ? ` ${kit}` : '');
 	},
 
 
@@ -777,21 +981,46 @@ EventCockpit.Tips = {
 	/**
 	 * Own great buildings that can take the Forge Points: not at their
 	 * unlocked maximum and with at least that much missing to the next
-	 * level, the one closest to its level first.
+	 * level. The one furthest along comes first, so a started level is
+	 * finished before a new one is begun.
 	 *
 	 * @param {number} need Forge Points to spend
-	 * @returns {{id: number, name: string, level: number, left: number}[]} great buildings
+	 * @returns {{id: number, name: string, level: number, left: number, share: number}[]} great buildings
 	 */
 	OwnGreatBuildings: (need) => Object.values(MainParser.CityMapData || {})
 		.filter(building => building.type === 'greatbuilding' && building.level < building.max_level)
-		.map(building => ({
-			id: building.id,
-			name: MainParser.CityEntities[building.cityentity_id]?.name || building.cityentity_id,
-			level: building.level,
-			left: (building.state?.forge_points_for_level_up || 0) - (building.state?.invested_forge_points || 0),
-		}))
+		.map(building => {
+			const total = building.state?.forge_points_for_level_up || 0,
+				invested = building.state?.invested_forge_points || 0;
+			return {
+				id: building.id,
+				name: MainParser.CityEntities[building.cityentity_id]?.name || building.cityentity_id,
+				level: building.level,
+				left: total - invested,
+				share: total ? invested / total : 0,
+			};
+		})
 		.filter(gb => gb.left >= need)
-		.sort((a, b) => a.left - b.left),
+		.sort((a, b) => b.share - a.share || a.left - b.left),
+
+
+	/**
+	 * Suggestion to spend Forge Points: into an own great building or into a
+	 * level of a guild chain.
+	 *
+	 * @param {number} need Forge Points to spend
+	 * @returns {string} HTML
+	 */
+	SpendTip: (need) => {
+		const tips = EventCockpit.Tips,
+			names = tips.OwnGreatBuildings(need).slice(0, tips.MaxChoices)
+				.map(gb => tips.BuildingLink(gb.id, `${HTML.escapeHtml(gb.name)} (${HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.FPLeft'), { fp: EventCockpit.Num(gb.left), level: gb.level + 1 })})`));
+
+		if (names.length === 0) return HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.SpendFPChain'), { fp: EventCockpit.Num(need) });
+
+		return HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.SpendFP'), { fp: EventCockpit.Num(need), building: names[0] })
+			+ (names.length > 1 ? ' ' + HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.Alternatives'), { buildings: names.slice(1).join(', ') }) : '');
+	},
 
 
 	/**
@@ -860,45 +1089,43 @@ EventCockpit.Tips = {
 
 
 	/**
-	 * Suggestion to build a decoration and sell it right away: a sale gives a
-	 * quarter of the building costs back. The decoration with the largest
-	 * return of the resource needs the fewest rounds; it must come from an
-	 * era before the own one, cost only coins and supplies and be affordable.
+	 * Suggestion to build something and sell it right away: a sale gives a
+	 * quarter of the building costs back and works while the building is still
+	 * under construction, without a road. The building with the largest return
+	 * of the resource needs the fewest rounds, mostly a cultural one; a smaller
+	 * one follows for a city without that much room.
 	 *
 	 * @param {number} need missing amount
 	 * @param {string} resource 'money' or 'supplies'
-	 * @returns {string} HTML, empty without a fitting decoration
+	 * @returns {string} HTML, empty without a fitting building
 	 */
 	SellTip: (need, resource) => {
 		const tips = EventCockpit.Tips,
-			deco = Object.values(MainParser.CityEntities || {})
-				.filter(meta => meta.type === 'decoration' && meta.__class__ !== 'GenericCityEntity' && !meta.is_special
-					&& meta.requirements?.cost && (meta.construction_time || 0) <= 60
-					&& Technologies.Eras[meta.requirements.min_era] > 0 && Technologies.Eras[meta.requirements.min_era] < CurrentEraID
-					&& Object.entries(meta.requirements.cost.resources || {}).every(([res, amount]) => !amount || ['money', 'supplies'].includes(res)))
-				.map(meta => {
-					const cost = meta.requirements.cost.resources,
-						back = meta.resaleResources?.resources || {};
-					return { meta, cost: { money: cost.money || 0, supplies: cost.supplies || 0 }, back: { money: back.money || 0, supplies: back.supplies || 0 } };
+			resources = ['money', 'supplies'],
+			choices = tips.MenuBuildings(['culture', 'decoration'])
+				.filter(building => building.back[resource] > 0)
+				.map(building => {
+					const rounds = Math.ceil(need / building.back[resource]);
+					return { ...building, rounds, loss: { money: rounds * (building.cost.money - building.back.money), supplies: rounds * (building.cost.supplies - building.back.supplies) } };
 				})
-				.filter(entry => entry.back[resource] > 0 && Math.ceil(need / entry.back[resource]) <= tips.MaxRounds)
-				.map(entry => ({ ...entry, rounds: Math.ceil(need / entry.back[resource]) }))
-				.map(entry => ({ ...entry, loss: { money: entry.rounds * (entry.cost.money - entry.back.money), supplies: entry.rounds * (entry.cost.supplies - entry.back.supplies) } }))
 				// one round must be payable, the whole loss must be in stock
-				.filter(entry => ['money', 'supplies'].every(res => entry.cost[res] <= (ResourceStock[res] || 0) && entry.loss[res] <= (ResourceStock[res] || 0)))
-				.sort((a, b) => a.rounds - b.rounds || (a.loss.money + a.loss.supplies) - (b.loss.money + b.loss.supplies))[0];
+				.filter(building => building.rounds <= tips.MaxRounds && tips.Affordable(building.cost, 1) && resources.every(res => building.loss[res] <= (ResourceStock[res] || 0)))
+				.sort((a, b) => a.rounds - b.rounds || (a.loss.money + a.loss.supplies) - (b.loss.money + b.loss.supplies)),
+			best = choices[0],
+			smaller = choices.find(building => building.area < best.area);
 
-		if (!deco) return '';
+		if (!best) return '';
 
 		return HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.BuildAndSell'), {
-			count: EventCockpit.Num(deco.rounds),
-			building: `<b>${HTML.escapeHtml(deco.meta.name)}</b>`,
-			era: i18n('Eras.' + Technologies.Eras[deco.meta.requirements.min_era]),
-			size: `${deco.meta.width || 1}×${deco.meta.length || 1}`,
-			seconds: deco.meta.construction_time || 0,
-			back: tips.CostText(deco.back),
-			cost: tips.CostText(deco.loss),
-		});
+			count: EventCockpit.Num(best.rounds),
+			building: `<b>${HTML.escapeHtml(best.name)}</b>`,
+			era: i18n('Eras.' + best.era),
+			size: best.size,
+			back: tips.CostText(best.back),
+			cost: tips.CostText(best.loss),
+		}) + (smaller ? ' ' + HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.Alternatives'), {
+			buildings: `<b>${EventCockpit.Num(smaller.rounds)}× ${HTML.escapeHtml(smaller.name)}</b> (${i18n('Eras.' + smaller.era)}, ${smaller.size})`,
+		}) : '');
 	},
 
 
@@ -933,12 +1160,13 @@ EventCockpit.Tips = {
 
 		/**
 		 * Gain happiness: place decorations from the inventory, which costs no
-		 * kit, or else store a building that gives happiness and place it again.
+		 * kit, build some from the build menu, or store a building that gives
+		 * happiness and place it again.
 		 *
 		 * @param {number} need missing happiness
 		 * @returns {string} HTML
 		 */
-		happiness_gain: (need) => [EventCockpit.Tips.InventoryTip(need), EventCockpit.Tips.StoreTip(need, 'happiness')]
+		happiness_gain: (need) => [EventCockpit.Tips.InventoryTip(need), EventCockpit.Tips.MenuHappinessTip(need), EventCockpit.Tips.StoreTip(need, 'happiness')]
 			.filter(Boolean)
 			.join(`<br><em>${i18n('Boxes.EventCockpit.Or')}</em><br>`),
 
@@ -956,13 +1184,11 @@ EventCockpit.Tips = {
 				state = tips.HappinessState();
 			if (state.missing <= 0) return '';
 
-			const decos = tips.MenuDecorations(0, state.missing).slice(0, tips.MaxChoices)
-					.map(deco => `<b>${EventCockpit.Num(deco.count)}× ${HTML.escapeHtml(deco.name)}</b> (${i18n('Eras.' + deco.era)}, ${deco.size}, ${tips.CostText({ money: deco.coins * deco.count, supplies: deco.supplies * deco.count })})`),
-				ways = [
-					tips.InventoryTip(state.missing, true),
-					tips.EnthusiasmStoreTip(state.missing),
-					decos.length > 0 ? HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.EnthusiasmBuild'), { buildings: decos.join(', ') }) : '',
-				].filter(Boolean);
+			const ways = [
+				tips.InventoryTip(state.missing, true),
+				tips.EnthusiasmStoreTip(state.missing),
+				tips.MenuHappinessTip(state.missing),
+			].filter(Boolean);
 
 			return HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.Enthusiasm'), {
 				happiness: EventCockpit.Num(state.happiness),
@@ -974,50 +1200,112 @@ EventCockpit.Tips = {
 
 
 		/**
-		 * Build decorations: the task names no era, so the smallest and
-		 * cheapest decoration of the build menu does it.
+		 * Build decorations: the task names no era, so the smallest ones of the
+		 * inventory do it, or the smallest and cheapest one of the build menu.
 		 *
 		 * @param {number} need decorations still to build
 		 * @returns {string} HTML
 		 */
-		decoration_build: (need) => {
-			const deco = EventCockpit.Tips.MenuDecorations(need)[0];
-			if (!deco) return '';
+		decoration_build: (need) => [EventCockpit.Tips.PlaceTip(need, 'decoration', null), EventCockpit.Tips.MenuTip(need, EventCockpit.Tips.MenuDecorations(need)[0])]
+			.filter(Boolean)
+			.join(`<br><em>${i18n('Boxes.EventCockpit.Or')}</em><br>`),
 
-			return HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.BuildDecoration'), {
-				count: EventCockpit.Num(need),
-				building: `<b>${HTML.escapeHtml(deco.name)}</b>`,
-				era: i18n('Eras.' + deco.era),
-				size: deco.size,
-				cost: EventCockpit.Tips.CostText({ money: deco.coins * need, supplies: deco.supplies * need }),
-			});
+
+		/**
+		 * Build buildings of the own or the previous era: from the inventory, or
+		 * the smallest and cheapest one of the build menu. The icon tells the
+		 * type of the building, the wording the era.
+		 *
+		 * @param {number} need buildings still to build
+		 * @param {Object} condition condition with the era in its wording
+		 * @returns {string} HTML
+		 */
+		building_build: (need, condition) => {
+			const tips = EventCockpit.Tips,
+				type = tips.BuildingTypes[condition.iconType],
+				era = CurrentEraID - (tips.PreviousEra[MainParser.Language]?.test(condition.description) ? 1 : 0),
+				menu = tips.MenuBuildings([type])
+					.filter(building => building.era === era && tips.Affordable(building.cost, need))
+					.sort((a, b) => a.area - b.area || a.cost.money + a.cost.supplies - b.cost.money - b.cost.supplies)[0];
+
+			return [tips.PlaceTip(need, type, era), tips.MenuTip(need, menu)].filter(Boolean).join(`<br><em>${i18n('Boxes.EventCockpit.Or')}</em><br>`);
 		},
 
 
 		/**
-		 * Spend Forge Points: into an own great building, the one closest to
-		 * its next level first, or into a level of a guild chain.
+		 * Donate goods to the guild treasury: the good with the largest stock.
+		 *
+		 * @param {number} need goods still to donate
+		 * @param {Object} condition condition, its wording can limit the goods to the own and the previous era
+		 * @returns {string} HTML
+		 */
+		guild_goods_donate: (need, condition) => {
+			const tips = EventCockpit.Tips,
+				goods = tips.LargestGoods(need, tips.PreviousEra[MainParser.Language]?.test(condition.description) ? [CurrentEraID, CurrentEraID - 1] : null),
+				label = (good) => `<b>${HTML.escapeHtml(good.name)}</b> (${EventCockpit.Num(good.stock)})`;
+
+			return goods.length === 0 ? '' : HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.DonateGoods'), { count: EventCockpit.Num(need), good: label(goods[0]) })
+				+ (goods.length > 1 ? ' ' + HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.Alternatives'), { buildings: goods.slice(1).map(label).join(', ') }) : '');
+		},
+
+
+		/**
+		 * Collect goods: a trade counts, so a single offer of the market does it;
+		 * two opposite offers leave the stock as it was.
+		 *
+		 * @param {number} need goods still to collect
+		 * @returns {string} HTML
+		 */
+		goods_collect: (need) => {
+			const good = EventCockpit.Tips.LargestGoods(need)[0];
+			return good ? HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.CollectGoods'), {
+				count: EventCockpit.Num(need),
+				good: `<b>${HTML.escapeHtml(good.name)}</b> (${EventCockpit.Num(good.stock)})`,
+			}) : '';
+		},
+
+
+		/**
+		 * Spend tavern silver: a short boost, since only one runs at a time.
+		 *
+		 * @param {number} need tavern silver still to spend
+		 * @returns {string} HTML
+		 */
+		tavern_silver_spend: (need) => HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.SpendSilver'), {
+			count: EventCockpit.Num(need),
+			stock: EventCockpit.Num(ResourceStock.tavern_silver || 0),
+		}),
+
+
+		/**
+		 * Spend Forge Points, with the ones in stock.
 		 *
 		 * @param {number} need Forge Points still to spend
 		 * @returns {string} HTML
 		 */
-		fp_spend: (need) => {
+		fp_spend: (need) => `${EventCockpit.Tips.SpendTip(need)} ${EventCockpit.Tips.FPStock()}`,
+
+
+		/**
+		 * Buy Forge Points: the game only sells them while the bar holds less
+		 * than it refills on its own, so a fuller bar has to be spent first.
+		 *
+		 * @param {number} need Forge Points still to buy
+		 * @returns {string} HTML
+		 */
+		fp_buy: (need) => {
 			const tips = EventCockpit.Tips,
-				buildings = tips.OwnGreatBuildings(need).slice(0, tips.MaxChoices),
-				names = buildings.map(gb => tips.BuildingLink(gb.id, `${HTML.escapeHtml(gb.name)} (${HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.FPLeft'), { fp: EventCockpit.Num(gb.left), level: gb.level + 1 })})`)),
-				stock = tips.FPStock();
+				bar = ResourceStock.strategy_points || 0,
+				limit = GoodsData.strategy_points?.abilities?.autoRefill?.maxAmount || 10,
+				buy = HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.BuyFP'), { count: EventCockpit.Num(need), limit });
 
-			if (names.length === 0) return `${HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.SpendFPChain'), { fp: EventCockpit.Num(need) })} ${stock}`;
-
-			return HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.SpendFP'), { fp: EventCockpit.Num(need), building: names[0] })
-				+ (names.length > 1 ? ' ' + HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.Alternatives'), { buildings: names.slice(1).join(', ') }) : '')
-				+ ' ' + stock;
+			return bar < limit ? buy : `${buy} ${HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.BuyFPFull'), { bar: EventCockpit.Num(bar) })}<br>${tips.SpendTip(bar)}`;
 		},
 
 
 		/**
-		 * Collect supplies: the harvest of the own buildings, or else build a
-		 * decoration and sell it again.
+		 * Collect supplies: the harvest of the own buildings, or else build
+		 * something and sell it again.
 		 *
 		 * @param {number} need supplies still to collect
 		 * @returns {string} HTML
@@ -1026,8 +1314,8 @@ EventCockpit.Tips = {
 
 
 		/**
-		 * Collect coins: the harvest of the own buildings, or else build a
-		 * decoration and sell it again.
+		 * Collect coins: the harvest of the own buildings, or else build
+		 * something and sell it again.
 		 *
 		 * @param {number} need coins still to collect
 		 * @returns {string} HTML
@@ -1060,6 +1348,47 @@ EventCockpit.Tips = {
 		 * @returns {string} HTML
 		 */
 		motivate: (need) => EventCockpit.Tips.MotivateTip(need),
+
+
+		/**
+		 * Finish every production option once: a different one in each building,
+		 * then a single kit for all of them.
+		 *
+		 * @returns {string} HTML, empty without a building that offers a choice
+		 */
+		production_options: () => {
+			const tips = EventCockpit.Tips,
+				buildings = tips.Workshops(null).filter(building => building.options.length > 1),
+				times = [...new Set(buildings.flatMap(building => building.options))].sort((a, b) => a - b),
+				free = buildings.filter(building => building.state !== 'producing'),
+				usable = free.length > 0 ? free : buildings,
+				count = Math.min(times.length, usable.length);
+			if (times.length === 0) return '';
+
+			return [
+				HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.ProductionOptions'), {
+					buildings: tips.BuildingLink(usable.map(building => building.id), HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.WorkshopCount'), { count })),
+					times: times.map(tips.TimeText).join(', '),
+				}),
+				tips.KitHint(times.at(-1), count),
+			].filter(Boolean).join(' ');
+		},
+
+
+		/**
+		 * Defeat the army of the quest: swap damaged units for fresh ones first.
+		 *
+		 * @returns {string} HTML
+		 */
+		army: () => i18n('Boxes.EventCockpit.Tip.Army'),
+
+
+		/**
+		 * Solve the negotiation of the quest with the negotiation helper.
+		 *
+		 * @returns {string} HTML
+		 */
+		negotiation: () => HTML.i18nReplacer(i18n('Boxes.EventCockpit.Tip.Negotiation'), { box: `<b>${i18n('Boxes.Negotiation.Title')}</b>` }),
 
 
 		/**

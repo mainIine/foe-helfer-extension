@@ -8,6 +8,9 @@
 - Gildengefechte: Snapshot-Log mit jedem einzelnen Eintrag exportieren (Zahnrad der Box)
 - Effizienzbewertung: Der Export enthält die ID des Gebäudes
 - Bestandsalarm: Meldung bei knappen Gütern, Gildengütern und Einheiten und bei fast vollen Währungen, auf Wunsch auch aufs Handy (Push-Zentrale oder 🔔 in der Statistik)
+- Event-Cockpit: Lässt sich in ein eigenes Fenster auslagern
+- Event-Cockpit: Tipps für viele weitere Aufgaben, z. B. Gebäude errichten, Güter sammeln und spenden, Forge-Punkte kaufen, Tavernensilber ausgeben, Armeen und Verhandlungen
+- Event-Cockpit: Tipps nennen zuerst, was schon in deinem Inventar liegt, und das Kit, das viele Produktionen auf einmal fertig macht
 
 **Bugfixes**
 
@@ -23,6 +26,8 @@
 - Statistik: Schmal gezogenes ausgelagertes Fenster schneidet die Buttons nicht mehr ab
 - Gildengefechte: Kalender im Snapshot-Log markiert den gewählten Zeitraum
 - Kalender: Anzahl der Tage steht beim Auswählen in deiner Sprache
+- Event-Cockpit: Tipp zum Ausgeben von Forge-Punkten nennt zuerst die LGs, deren Stufe am weitesten ist
+- Ausgelagerte Fenster: Kopieren in die Zwischenablage funktioniert
 
 ---
 
