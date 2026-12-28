@@ -7,6 +7,7 @@
 - Statistics: delta view shows the bars on the right day and stacked correctly
 - Town overview: removed obstacles in settlements and the Quantum Incursion disappear from the map
 - GB Calculator and GB Cost Calc: your own gold tier percentages stay, even with a Contribution Boost (Gold) from research
+- Historical Allies: disbanded allies disappear from the overview right away and no longer count for their building
 
 ---
 

@@ -7,6 +7,7 @@
 - Statistik: Delta-Ansicht zeigt die Balken am richtigen Tag und sauber gestapelt
 - Stadtübersicht: Entfernte Hindernisse in Siedlungen und Quanten-Invasion verschwinden von der Karte
 - LG-Rechner und LG Fördern: Eigene Gold-Prozente bleiben erhalten, auch mit Mäzen-Bonus (Gold) aus der Forschung
+- Historische Verbündete: Aufgelöste Verbündete verschwinden sofort aus der Übersicht und zählen beim Gebäude nicht mehr mit
 
 ---
 
