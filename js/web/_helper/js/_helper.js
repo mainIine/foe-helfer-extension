@@ -1138,6 +1138,76 @@ let HTML = {
 
 
 	/**
+	 * Calendars created by HTML.DatePicker: CSS ID of the button -> Litepicker
+	 */
+	DatePickers: {},
+
+
+	/**
+	 * Creates the date range picker of a button. Litepicker only knows the main document;
+	 * this calendar opens in the window its button currently lives in, so it also works
+	 * in a pop-out window (Popup forwards the clicks and copies the styles).
+	 *
+	 * @param {string} id CSS ID of the button that opens the calendar
+	 * @param {Object} options Litepicker options without "element"
+	 * @returns {Litepicker|null} null if there is no such button
+	 */
+	DatePicker: (id, options) => {
+		// a re-rendered button gets a new calendar, the old one would stay in the page forever
+		HTML.DatePickers[id]?.destroy();
+		delete HTML.DatePickers[id];
+
+		const element = $('#' + id)[0]; // jQuery also finds elements in a pop-out window
+		if (!element) return null;
+
+		const picker = new Litepicker({ tooltipText: HTML.DayPlurals(options.lang), ...options, element }),
+			show = picker.show;
+
+		picker.show = (trigger) => {
+			const doc = element.ownerDocument,
+				calendar = picker.picker;
+
+			if (calendar.ownerDocument !== doc) {
+				doc.body.append(calendar);
+			}
+
+			show.call(picker, trigger);
+
+			// Litepicker measures with the main window, a pop-out is usually much smaller
+			if (doc !== document) {
+				const { innerWidth, innerHeight } = doc.defaultView,
+					{ left, top, width, height } = calendar.getBoundingClientRect();
+
+				calendar.style.left = Math.max(0, Math.min(left, innerWidth - width)) + 'px';
+				calendar.style.top = Math.max(0, Math.min(top, innerHeight - height)) + 'px';
+			}
+		};
+
+		return HTML.DatePickers[id] = picker;
+	},
+
+
+	/**
+	 * The word "day" in every plural form of a language, without the number
+	 *
+	 * @param {string} locale BCP 47 language tag
+	 * @returns {Object} plural category -> word, e.g. { one: 'Tag', other: 'Tage' }
+	 */
+	DayPlurals: (locale) => {
+		const rules = new Intl.PluralRules(locale),
+			format = new Intl.NumberFormat(locale, { style: 'unit', unit: 'day', unitDisplay: 'long' }),
+			words = {};
+
+		// the numbers up to 31 cover all plural forms of whole numbers
+		for (let days = 1; days <= 31; days++) {
+			words[rules.select(days)] ??= format.formatToParts(days).find(part => part.type === 'unit')?.value;
+		}
+
+		return words;
+	},
+
+
+	/**
 	 * Exports an HTML table as JSON or CSV download
 	 *
 	 * @param {string|jQuery} Table Table selector or element

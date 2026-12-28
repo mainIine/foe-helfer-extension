@@ -298,7 +298,7 @@ FoEproxy.addHandler('CityMapService', 'showAppliedBonus', (data, postData) => {
 
 
 /**
- * @type {{maxDateFilter: Date, CityMapDataNew: null, initiateDatePicker: ((function(): Promise<void>)|*), buildBody: ((function(): Promise<void>)|*), currentDateEndFilter: *, currentDateFilter: *, calculateTotalByType: (function(*): Promise<string>), ShowFPCollectorBox: ((function(): Promise<void>)|*), calculateTotal: (function(): Promise<string>), lastVisitedPlayer: null, lastPlunderedEntity: null, getEntriesByEvent: (function(*): *[]), TodayEntries: null, lockDates: *[], formatRange: (function(): string), ToggleHeader: FPCollector.ToggleHeader, getPossibleEventsByDate: (function(): *[]), currentEvent: null, DatePicker: null, HandleAdvanceQuest: FPCollector.HandleAdvanceQuest, minDateFilter: null}}
+ * @type {{maxDateFilter: Date, CityMapDataNew: null, initiateDatePicker: (function(): void), buildBody: ((function(): Promise<void>)|*), currentDateEndFilter: *, currentDateFilter: *, calculateTotalByType: (function(*): Promise<string>), ShowFPCollectorBox: ((function(): Promise<void>)|*), calculateTotal: (function(): Promise<string>), lastVisitedPlayer: null, lastPlunderedEntity: null, getEntriesByEvent: (function(*): *[]), TodayEntries: null, lockDates: *[], formatRange: (function(): string), ToggleHeader: FPCollector.ToggleHeader, getPossibleEventsByDate: (function(): *[]), currentEvent: null, DatePicker: null, HandleAdvanceQuest: FPCollector.HandleAdvanceQuest, minDateFilter: null}}
  */
 let FPCollector = {
 
@@ -542,18 +542,13 @@ let FPCollector = {
 
 
 	/**
-	 * Initatite the Litepicker object
-	 *
-	 * @returns {Promise<void>}
+	 * Creates the date range picker once per opened box
 	 */
-	initiateDatePicker: async () => {
+	initiateDatePicker: () => {
 
-		if(FPCollector.DatePicker !== null){
-			return ;
-		}
+		if (FPCollector.DatePicker !== null) return;
 
-		FPCollector.DatePicker = new Litepicker({
-			element: document.getElementById('FPCollectorPicker'),
+		FPCollector.DatePicker = HTML.DatePicker('FPCollectorPicker', {
 			format: i18n('Date'),
 			lang: i18n('Local'), // BCP 47 tag of the UI language (file codes like 'dk' or 'nb_NO' are no valid locales)
 			singleMode: false,
@@ -567,7 +562,7 @@ let FPCollector = {
 			startDate: FPCollector.currentDateFilter,
 			endDate: FPCollector.currentDateEndFilter,
 			showWeekNumbers: false,
-			onSelect: async (dateStart, dateEnd)=> {
+			onSelect: async (dateStart, dateEnd) => {
 				FPCollector.currentDateFilter = moment(dateStart).format('YYYY-MM-DD');
 				FPCollector.currentDateEndFilter = moment(dateEnd).format('YYYY-MM-DD');
 

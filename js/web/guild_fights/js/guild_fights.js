@@ -199,7 +199,6 @@ let Guild_fights = {
 	GBGRound: null,
 	GBGAllRounds: null,
 	GBGHistoryView: false,
-	LogDatePicker: null,
 	curDateFilter: null,
 	curDateEndFilter: null,
 	curDetailViewFilter: null,
@@ -1995,10 +1994,8 @@ let Guild_fights = {
 
 			$('#GildPlayersDetailViewBody .gbglog').tableSorter();
 
-			if ($('#gbgLogDatepicker').length !== 0)
-			{
-				Guild_fights.intiateDatePicker();
-			}
+			Guild_fights.initiateDatePicker();
+
 			$('#GildPlayersDetailViewBody tr.sorter-header').on('click', function () {
 				$(this).parents('.foe-table').find('tr.open').removeClass("open");
 
@@ -2623,12 +2620,11 @@ let Guild_fights = {
 
 
 	/**
-	 * Initatite the Litepicker object
+	 * Creates the date range picker of the snapshot log
 	 */
-	intiateDatePicker: async () => {
+	initiateDatePicker: () => {
 
-		Guild_fights.LogDatePicker = new Litepicker({
-			element: document.getElementById('gbgLogDatepicker'),
+		HTML.DatePicker('gbgLogDatepicker', {
 			format: 'YYYYMMDD',
 			lang: i18n('Local'), // BCP 47 tag of the UI language (file codes like 'dk' or 'nb_NO' are no valid locales)
 			singleMode: false,
@@ -2636,10 +2632,10 @@ let Guild_fights = {
 			numberOfMonths: 1,
 			numberOfColumns: 1,
 			autoRefresh: true,
-			minDate: moment.unix(Guild_fights.CurrentGBGRound).subtract(12, "d").toDate(),
+			minDate: moment.unix(Guild_fights.CurrentGBGRound).subtract(12, "d").startOf('day').toDate(),
 			maxDate: moment.unix(Guild_fights.CurrentGBGRound).toDate(),
-			startDate: moment.unix(Guild_fights.CurrentGBGRound).subtract(11, "d").toDate(),
-			endDate: MainParser.getCurrentDateTime(),
+			startDate: moment(Guild_fights.curDateFilter).toDate(),
+			endDate: moment(Guild_fights.curDateEndFilter).toDate(),
 			showWeekNumbers: false,
 			onSelect: async (dateStart, dateEnd) => {
 				Guild_fights.curDateFilter = moment(dateStart).format('YYYYMMDD');

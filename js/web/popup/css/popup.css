@@ -46,6 +46,7 @@ body.foe-helper-popup .window-box.popup-mode > .window-head {
 
 body.foe-helper-popup .window-box.popup-mode > .window-body {
 	flex: 1 1 auto;
+	width: auto !important; /* boxes with a fixed width would be cut off in a narrower window */
 	height: auto !important;
 	visibility: visible !important;
 	overflow: auto;
