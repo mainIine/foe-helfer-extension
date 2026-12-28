@@ -43,6 +43,10 @@
 	line-height: 1.8;
 }
 
+#Reminders #reminders-stock {
+	max-width: none;
+}
+
 #Reminders .reminders-state {
 	width: 34%;
 	font-size: 11px;

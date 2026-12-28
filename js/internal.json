@@ -44,7 +44,10 @@
 		"name": "guild_fights",
 		"parts": ["province_map", "ranking"]
 	},
-	"stats",
+	{
+		"name": "stats",
+		"parts": ["stockalarm"]
+	},
 	"bonus-service",
 	{
 		"name": "technologies",

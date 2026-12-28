@@ -142,7 +142,6 @@ FoEproxy.addHandler('ResourceService', 'getPlayerResources', async (data, postDa
 	}
 
 	await Stats.saveSnapshots('statsTreasurePlayerD', 'statsTreasurePlayerH', { resources: r.resources });
-	StockAlarm.checkResources();
 	await Stats.savePlayerDay();
 });
 
@@ -152,7 +151,6 @@ FoEproxy.addHandler('ResourceService', 'getPlayerResourceBag', async (data, post
 	if (!r) return;
 
 	await Stats.saveSnapshots('statsTreasurePlayerD', 'statsTreasurePlayerH', { resources: r });
-	StockAlarm.checkResources();
 	await Stats.savePlayerDay();
 });
 
@@ -180,7 +178,7 @@ FoEproxy.addHandler('ClanService', 'getTreasury', async (data, postData) => {
 	}
 
 	await Stats.saveSnapshots('statsTreasureClanD', 'statsTreasureClanH', { clanId: ExtGuildID, resources: r.resources });
-	StockAlarm.checkTreasury();
+	StockAlarm.SetStock('T', r.resources);
 });
 
 FoEproxy.addHandler('ClanService', 'getTreasuryBag', async (data, postData) => {
@@ -189,7 +187,7 @@ FoEproxy.addHandler('ClanService', 'getTreasuryBag', async (data, postData) => {
 	if (!r) return;
 
 	await Stats.saveSnapshots('statsTreasureClanD', 'statsTreasureClanH', { clanId: ExtGuildID, resources: r });
-	StockAlarm.checkTreasury();
+	StockAlarm.SetStock('T', r);
 });
 
 // Player Army log
@@ -205,7 +203,7 @@ FoEproxy.addHandler('ArmyUnitManagementService', 'getArmyInfo', async (data, pos
 	}, {});
 
 	await Stats.saveSnapshots('statsUnitsD', 'statsUnitsH', { army });
-	StockAlarm.checkArmy();
+	StockAlarm.SetStock('A', army);
 });
 
 
@@ -534,6 +532,10 @@ let Stats = {
 					Stats.state.rewardSource = value;
 					break;
 
+				case 'stockAlarm':
+					StockAlarm.Show();
+					return;
+
 				case 'export':
 					if (value === 'png') Stats.downloadPNG();
 					else if (value === 'csv') Stats.downloadCSV();
@@ -690,7 +692,6 @@ let Stats = {
 
 		const btnGroupRenormalize = Stats.RenderBox({
 			name: i18n('Boxes.Stats.BtnToggleRenormalize'),
-			title: i18n('Boxes.Stats.BtnToggleRenormalizeTitle'),
 			disabled: !Stats.isSelectedPlayerSources() && !Stats.isSelectedTreasureSources(),
 			isActive: Stats.state.isRenormalize,
 			dataType: 'renormalizeToggle',
@@ -785,7 +786,7 @@ let Stats = {
 					</ul>
 				</div>`
 				+ moreOptions +
-				`<div class="datepicker"><button class="btn btn-slim" id="StatsDatePicker">${Stats.formatRange()}</button><br>
+				`<div class="datepicker"><button class="btn btn-slim" id="StatsDatePicker">${Stats.formatRange()}</button> ${Stats.RenderButton({ name: '🔔', title: i18n('Boxes.LowStock.Title'), dataType: 'stockAlarm', value: '' })}<br>
 					<span class="btn-group">
 					${exportBtns.join('')}
 					</span>
@@ -823,7 +824,7 @@ let Stats = {
 	 */
 	RenderEraSwitchers: () => {
 		const ages = ['NoAge'].concat(Stats.PlayableEras);
-		const selectedErasI18n = Stats.getSelectedEras().map(era => Technologies.Eras.hasOwnProperty(era) ? i18n('Eras.' + Technologies.Eras[era]) : era).join(',');
+		const selectedErasI18n = Stats.getSelectedEras().map(era => Technologies.Eras.hasOwnProperty(era) ? i18n('Eras.' + Technologies.Eras[era]) : i18n('Boxes.GBBonuses.Type.special_goods')).join(',');
 
 		return `<div class="dropdown">
 					<input type="checkbox" class="dropdown-checkbox" id="toggle-era-dropdown" data-type="eraSelectOpen" data-value="${Stats.state.eraSelectOpen ? 0 : 1}" ${Stats.state.eraSelectOpen ? ' checked' : ''}>
@@ -833,7 +834,7 @@ let Stats = {
 					<span class="arrow"></span>
 					<ul>
 						${Stats.RenderCheckbox({
-							name: 'Special', // TODO I18n
+							name: i18n('Boxes.GBBonuses.Type.special_goods'),
 							dataType: 'toggleEra',
 							value: 'special',
 							isActive: !!Stats.state.eras.special
@@ -1800,296 +1801,5 @@ let Stats = {
 				console.log(error);
 			}
 		});
-	}
-};
-
-
-/**
- * Low stock alarms for resources, treasury and units.
- */
-let StockAlarm = {
-
-	Alarms: JSON.parse(localStorage.getItem('StockAlarms') || '[]'),
-	triggered: [],
-	OptionsR: '',
-	OptionsT: '',
-	OptionsA: '',
-	Type: null,
-	Repeat: null,
-
-
-	/**
-	 * Checks the army alarms against the two most recent snapshots.
-	 */
-	checkArmy: async () => {
-		await StockAlarm.checkLatest('A', 'statsUnitsH', 'army');
-	},
-
-
-	/**
-	 * Checks the resource alarms against the two most recent snapshots.
-	 */
-	checkResources: async () => {
-		await StockAlarm.checkLatest('R', 'statsTreasurePlayerH', 'resources');
-	},
-
-
-	/**
-	 * Checks the treasury alarms against the two most recent snapshots.
-	 */
-	checkTreasury: async () => {
-		await StockAlarm.checkLatest('T', 'statsTreasureClanH', 'resources');
-	},
-
-
-	/**
-	 * Loads the two most recent snapshots of a table and runs the alarm check.
-	 *
-	 * @param {string} type alarm type ('R', 'T' or 'A')
-	 * @param {string} table hourly stats table
-	 * @param {string} field record field holding the values
-	 */
-	checkLatest: async (type, table, field) => {
-		const alarms = StockAlarm.Alarms.filter(data => data.type === type);
-		if (alarms.length === 0) return;
-
-		await IndexDB.getDB();
-		const rows = await IndexDB.db[table].orderBy('date').reverse().limit(2).toArray();
-
-		const oldX = rows[1]?.[field] || {};
-		const newX = rows[0]?.[field] || {};
-		StockAlarm.check(alarms, oldX, newX);
-	},
-
-
-	/**
-	 * Triggers matching alarms depending on their repeat mode.
-	 *
-	 * @param {Object[]} alm alarms to check
-	 * @param {Object} oldX previous values by id
-	 * @param {Object} newX current values by id
-	 */
-	check: (alm, oldX, newX) => {
-		for (const a of alm) {
-			if (newX[a.id] < a.value) {
-				switch (a.repeat) {
-					case 0: // alarm every time
-						StockAlarm.trigger(a);
-						break;
-					case 1: // alarm once per session
-						if (!StockAlarm.triggered.some(e => (e.id === a.id && e.type === a.type))) {
-							StockAlarm.trigger(a);
-						}
-						break;
-					case 2: // alarm once
-						if (oldX[a.id] > a.value) StockAlarm.trigger(a);
-						break;
-				}
-			}
-		}
-	},
-
-
-	/**
-	 * Shows the alarm toast.
-	 *
-	 * @param {Object} alm triggered alarm
-	 */
-	trigger: (alm) => {
-		StockAlarm.triggered.push({ type: alm.type, id: alm.id });
-		HTML.ShowToastMsg({
-			head: i18n('Boxes.LowStock.LowStockHeader'),
-			text: replace(replace(i18n('Boxes.LowStock.LowStockMessage'), '%name%', alm.name), '%amount%', alm.value),
-			type: 'warning',
-			hideAfter: 20000,
-		});
-	},
-
-
-	/**
-	 * Shows the alarm configuration box.
-	 */
-	showDialogue: async () => {
-		StockAlarm.Type = 'R';
-		StockAlarm.Repeat = 1;
-
-		await IndexDB.getDB();
-		const A = (await IndexDB.db.statsUnitsH.orderBy('date').reverse().limit(1).toArray())[0]?.army || {};
-		const R = (await IndexDB.db.statsTreasurePlayerH.orderBy('date').reverse().limit(1).toArray())[0]?.resources || {};
-		const T = (await IndexDB.db.statsTreasureClanH.orderBy('date').reverse().limit(1).toArray())[0]?.resources || {};
-
-		const OR = [];
-		const OT = [];
-		const OA = [];
-		let era = '';
-		let setClass = true;
-
-		for (const x of GoodsList) {
-			if (era !== x.era) {
-				setClass = !setClass;
-				era = x.era;
-			}
-			if (R[x.id] > 0) OR.unshift(`<option value="${x.id}" data-name="${x.name}" class="${setClass ? 'LShighlight' : ''}">${x.name} (${R[x.id]})</option>`);
-			if (T[x.id] > 0) OT.unshift(`<option value="${x.id}" data-name="${x.name}" class="${setClass ? 'LShighlight' : ''}">${x.name} (${T[x.id]})</option>`);
-		}
-
-		era = '';
-		setClass = true;
-		for (const x of Unit.Types) {
-			if (era !== x.minEra) {
-				setClass = !setClass;
-				era = x.minEra;
-			}
-			if (A[x.unitTypeId] > 0) OA.unshift(`<option value="${x.unitTypeId}" data-name="${x.name}" class="${setClass ? 'LShighlight' : ''}">${x.name} (${A[x.unitTypeId]})</option>`);
-		}
-
-		StockAlarm.OptionsR = OR.join();
-		StockAlarm.OptionsA = OA.join();
-		StockAlarm.OptionsT = OT.join();
-
-		HTML.AddCssFile('stats');
-
-		HTML.Box({
-			id: 'LowStock',
-			title: i18n('Boxes.LowStock.Title'),
-			auto_close: true,
-			dragdrop: true,
-			minimize: true,
-			resize: true
-		});
-
-		let htmltext = `<span id="LowStockType">`;
-		htmltext += `<img alt="" class="options selected" data-type="R" src="${srcLinks.get('/shared/icons/reward_icons/reward_icon_random_goods.png', true)}">`;
-		htmltext += `<img alt="" class="options" data-type="T" src="${srcLinks.get('/shared/icons/reward_icons/reward_icon_treasury_goods.png', true)}">`;
-		htmltext += `<img alt="" class="options" data-type="A" src="${srcLinks.get('/shared/icons/reward_icons/reward_icon_all_units.png', true)}"></span>`;
-		htmltext += `<select id="LowStockID">${StockAlarm.OptionsR}</select>`;
-		htmltext += `<input id="LowStockValue" type="Number" placeholder="alert threshold">`; // Add i18n!!
-		htmltext += `<span id="LowStockRepeat">`;
-		htmltext += `<img alt="" class="options" data-repeat="2" src="${extUrl}js/web/stats/images/once.png">`;
-		htmltext += `<img alt="" class="options  selected" data-repeat="1" src="${extUrl}js/web/stats/images/once_per_session.png">`;
-		htmltext += `<img alt="" class="options" data-repeat="0" src="${extUrl}js/web/stats/images/always.png"></span>`;
-		htmltext += `<span id="LowStockAddBtn" class="btn btn-green">+</span>`;
-		htmltext += `<table class="foe-table" id="LowStockAlarmsList">`;
-		htmltext += `<tr><th>type</th><th>name</th><th>threshold</th><th>repeat</th><th></th></tr>`; // Add i18n!!
-		htmltext += `</table>`;
-
-		$('#LowStockBody').html(htmltext);
-
-		for (const x of StockAlarm.Alarms) {
-			StockAlarm.addline(x.type, x.id, x.name, x.value, x.repeat);
-		}
-
-		$('#LowStockType .options').on('click', (e) => {
-			$('#LowStockType .options').removeClass('selected');
-			e.target.classList.add('selected');
-			StockAlarm.Type = e.target.dataset.type;
-			$('#LowStockID').html(StockAlarm['Options' + StockAlarm.Type]);
-		});
-		$('#LowStockRepeat .options').on('click', (e) => {
-			$('#LowStockRepeat .options').removeClass('selected');
-			e.target.classList.add('selected');
-			StockAlarm.Repeat = Number(e.target.dataset.repeat);
-		});
-		$('#LowStockAddBtn').on('click', (e) => {
-			const IDel = document.getElementById('LowStockID');
-			const id = IDel.value;
-			const name = IDel.options[IDel.selectedIndex].dataset.name;
-			const value = Number(document.getElementById('LowStockValue').value);
-			StockAlarm.add(StockAlarm.Type, id, name, value, StockAlarm.Repeat);
-			StockAlarm.addline(StockAlarm.Type, id, name, value, StockAlarm.Repeat);
-		});
-	},
-
-
-	/**
-	 * Removes an alarm via its table row button.
-	 *
-	 * @param e click event
-	 */
-	rembtn: (e) => {
-		const line = e.target.parentElement.parentElement;
-		const { type, id, name } = e.target.dataset;
-		const value = Number(e.target.dataset.value);
-		const repeat = Number(e.target.dataset.repeat);
-
-		StockAlarm.remove(type, id, name, value, repeat);
-		line.remove();
-	},
-
-
-	/**
-	 * Adds an alarm and persists the list.
-	 *
-	 * @param {string} type alarm type ('R', 'T' or 'A')
-	 * @param {string} id resource or unit id
-	 * @param {string} name display name
-	 * @param {number} value alert threshold
-	 * @param {number} repeat repeat mode (0=always, 1=per session, 2=once)
-	 */
-	add: (type, id, name, value, repeat) => {
-		StockAlarm.Alarms.push({
-			type: type,
-			id: id,
-			name: name,
-			value: value,
-			repeat: repeat
-		});
-		localStorage.setItem('StockAlarms', JSON.stringify(StockAlarm.Alarms));
-	},
-
-
-	/**
-	 * Adds an alarm row to the configuration table.
-	 *
-	 * @param {string} type alarm type ('R', 'T' or 'A')
-	 * @param {string} id resource or unit id
-	 * @param {string} name display name
-	 * @param {number} value alert threshold
-	 * @param {number} repeat repeat mode (0=always, 1=per session, 2=once)
-	 */
-	addline: (type, id, name, value, repeat) => {
-		const table = document.getElementById('LowStockAlarmsList');
-		const row = table.insertRow(1);
-
-		const typeImgs = {
-			R: srcLinks.get('/shared/icons/reward_icons/reward_icon_random_goods.png', true),
-			T: srcLinks.get('/shared/icons/reward_icons/reward_icon_treasury_goods.png', true),
-			A: srcLinks.get('/shared/icons/reward_icons/reward_icon_all_units.png', true)
-		};
-		const repeatImgs = {
-			0: extUrl + 'js/web/stats/images/always.png',
-			1: extUrl + 'js/web/stats/images/once_per_session.png',
-			2: extUrl + 'js/web/stats/images/once.png'
-		};
-
-		let html = `<td><img alt="" src="${typeImgs[type] || ''}"></td>`;
-		html += `<td>${name}</td>`;
-		html += `<td>${value}</td>`;
-		html += `<td><img alt="" src="${repeatImgs[repeat] || ''}"></td>`;
-		html += `<td><span class="btn btn-delete LowStockRemBtn" data-id="${id}" data-name="${name}" data-value="${value}" data-repeat="${repeat}" data-type="${type}" onclick="StockAlarm.rembtn(event)">-</span></td>`;
-
-		$(row).html(html);
-	},
-
-
-	/**
-	 * Removes an alarm, persists the list and restores the form values.
-	 *
-	 * @param {string} type alarm type ('R', 'T' or 'A')
-	 * @param {string} id resource or unit id
-	 * @param {string} name display name
-	 * @param {number} value alert threshold
-	 * @param {number} repeat repeat mode (0=always, 1=per session, 2=once)
-	 */
-	remove: (type, id, name, value, repeat) => {
-		const i = StockAlarm.Alarms.findIndex(x => x.type === type && x.id === id && x.name === name && x.repeat === repeat && x.value === value);
-		if (i > -1) {
-			StockAlarm.Alarms.splice(i, 1);
-			localStorage.setItem('StockAlarms', JSON.stringify(StockAlarm.Alarms));
-			$(`#LowStockType [data-type="${type}"]`).trigger('click');
-			$(`#LowStockRepeat [data-repeat="${repeat}"]`).trigger('click');
-			$(`#LowStockValue`).val(value);
-			$(`#LowStockValue option[value="${id}"]`).prop('selected', true);
-		}
 	}
 };

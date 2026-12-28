@@ -214,43 +214,64 @@
 	background-image: url(../../x_img/blueprint.png);
 }
 
-#LowStock .options {
-	border: 3px solid transparent;
-	height: 30px;
-	background-color: var(--background-light);
+/* stock alarm */
+#LowStock {
+	width: 720px;
 }
 
-#LowStock .selected {
-	border-color: var(--limegreen);
+#LowStock .stock-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding: 6px;
 }
-#LowStockID {
-	width: 300px;
-	height: 34px;
-	margin-left: 5px;
+
+#LowStock #stock-id {
+	flex: 1;
+	min-width: 180px;
 }
-#LowStockValue {
-	height: 30px;
-	margin-left: 5px;
-	margin-right: 5px;
-	background-color: var(--background-light);
+
+#LowStock #stock-value,
+#LowStock .stock-limit {
+	width: 80px;
 }
-#LowStockAddBtn {
-	height: 29px;
-    font-size: 18px;
-    margin-left: 5px;
-	font-weight: 900;
+
+#LowStock input.invalid {
+	outline: 2px solid var(--danger-red);
 }
-.LowStockRemBtn {
-	height: 20px;
-    font-size: 12px;
-    margin-left: 5px;
-	font-weight: 900;
+
+#LowStock .foe-table td {
+	vertical-align: middle;
 }
-.LShighlight {
-	background: var(--background-medium);
-    color: var(--white);
+
+#LowStock .foe-table td:last-child {
+	text-align: right;
 }
-#LowStockAlarmsList img {
-    height: 25px;
-    background-color: var(--background-light);
+
+#LowStock small,
+#LowStock .stock-hint {
+	color: var(--text-medium);
+}
+
+#LowStock .stock-hint {
+	margin: 0;
+	padding: 6px;
+	font-size: 11px;
+}
+
+#LowStock .stock-dot {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background-color: var(--text-medium);
+}
+
+#LowStock .stock-dot.ok {
+	background-color: var(--success);
+}
+
+#LowStock .stock-dot.hit {
+	background-color: var(--danger-red);
 }
