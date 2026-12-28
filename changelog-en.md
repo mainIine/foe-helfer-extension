@@ -1,8 +1,16 @@
 ## Extension Changelog
 
-##### 5.0.3.1
+##### 5.0.4.0
+**Update**
+
+- Historical Allies: export of the boost matrix as CSV or JSON (cog of the box)
+- FP Investments: export of the open and the finished levels as CSV or JSON (cog of the box)
+- Guild Battlegrounds: export of the snapshot log with every single entry (cog of the box)
+- Efficiency rating: the export contains the ID of the building
+
 **Bugfixes**
 
+- Export: texts with a semicolon no longer shift the columns, explanations below the table are left out
 - Statistics: delta view keeps the colors of the goods when several eras are selected
 - Statistics: delta view shows the bars on the right day and stacked correctly
 - Town overview: removed obstacles in settlements and the Quantum Incursion disappear from the map

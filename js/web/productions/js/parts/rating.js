@@ -967,7 +967,7 @@ Object.assign(Productions, {
 				let isLowerStage = !building.highlight && stageInfo !== undefined && stageInfo.stage < (chainMaxStage[stageInfo.family] ?? -1);
 
 				[randomItems,randomUnits] = Productions.showBuildingItems(false, building)
-				h.push(`<tr class="${building.type==='greatbuilding'?'gb ':''}${building.isLimited?'limited ':''}${building.highlight?'additional bg-blue ':''}${building.isInInventory?'inventory-building ':''}${isLowerStage?'chain-lower ':''}size${buildingSize}">`)
+				h.push(`<tr class="${building.type==='greatbuilding'?'gb ':''}${building.isLimited?'limited ':''}${building.highlight?'additional bg-blue ':''}${building.isInInventory?'inventory-building ':''}${isLowerStage?'chain-lower ':''}size${buildingSize}" ${HTML.ExportRow({ Building_ID: building.entityId })}>`)
 				h.push('<td data-number="'+ (building.rating.totalScore * 100) +'" class="text-right">'+Math.round(building.rating.totalScore * 100)+'</td>')
 
 				h.push('<td exportvalue="'+building.name+'" data-text="'+helper.str.cleanup(building.name)+'" class="'+(Allies.buildingList?.[building.id]?"ally" : "") +'"><div class="flex-between"><div>');
@@ -1990,7 +1990,7 @@ Object.assign(Productions, {
 		for (const row of rows) {
 			const building = row.building;
 
-			h.push('<tr>');
+			h.push(`<tr ${HTML.ExportRow({ Building_ID: building.entityId })}>`);
 			h.push(scoreCell(row, 'now'));
 			h.push(`<td exportvalue="${HTML.i18nTooltip(building.name)}" data-text="${helper.str.cleanup(building.name)}">` +
 				`<span class="show-all" data-original-title="${i18n('Boxes.General.ShowOnMap')}" data-name="${HTML.i18nTooltip(building.name)}"><img class="game-cursor" alt="" src="${extUrl}css/images/hud/open-eye.png"></span>` +
@@ -2072,11 +2072,7 @@ Object.assign(Productions, {
 	 * Displays the settings for the efficiency rating box.
 	 */
 	RSettings: () => {
-		let c = [];
-		c.push(`<p class="text-left">${i18n('Boxes.General.Export')}: <span class="btn-group"><button class="btn" onclick="HTML.ExportTable($('.ratingtable table'),'csv','EfficiencyRating')">CSV</button>`);
-		c.push(`<button class="btn" onclick="HTML.ExportTable($('.ratingtable table'),'json','EfficiencyRating')">JSON</button></span></p>`);
-
-		$('#ProductionsRatingSettingsBox').html(c.join(''));
+		$('#ProductionsRatingSettingsBox').html(HTML.ExportButtons('.ratingtable table', 'EfficiencyRating'));
 	},
 });
 

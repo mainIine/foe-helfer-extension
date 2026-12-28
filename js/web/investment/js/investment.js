@@ -239,6 +239,8 @@ let Investment = {
 			return;
 
 		let data = CurrentGB;
+		const GBs = Investment.GetGBEntities();
+		const exportDate = (date) => date ? moment(date).format('YYYY-MM-DD HH:mm') : '';
 
 		for (let x = 0; x < data.length; x++)
 		{
@@ -294,7 +296,25 @@ let Investment = {
 
 			hiddenClass=(showHiddenGb && isHidden) ? ' ishidden' : (isHidden) ? ' ishidden hide' : '';
 
-			h.push(`<tr id="invhist${x}" data-id="${contribution['id']}" data-max-progress="${contribution['max_progress']}" data-detail='${JSON.stringify(history)}' class="${hasFpHistoryClass}${newerClass}${hiddenClass}">` +
+			// all fields, also the ones of switched off columns; hidden buildings only while they are shown
+			const exportRow = isHidden && !showHiddenGb ? '' : HTML.ExportRow({
+				[i18n('Boxes.Investment.Overview.Player')]: contribution['playerName'],
+				[i18n('Boxes.Investment.Overview.Building')]: contribution['gbname'],
+				[i18n('General.Level')]: contribution['level'],
+				[i18n('Boxes.Investment.Overview.EntryTime')]: exportDate(contribution['date']),
+				[i18n('Boxes.Investment.Overview.DateOfIncrease')]: exportDate(lastInvestmentIncreaseDate),
+				[i18n('Boxes.Investment.Overview.Progress')]: contribution['current_progress'],
+				[i18n('Boxes.Investment.Overview.RestFP')]: restFp,
+				[i18n('Boxes.Investment.Rank')]: contribution['rank'],
+				[i18n('Boxes.Investment.Overview.Invested')]: contribution['currentFp'],
+				[i18n('Boxes.Investment.Overview.Profit')]: RealProfit,
+				[i18n('Boxes.Investment.Overview.Medals')]: Medals,
+				[i18n('Boxes.Investment.Overview.Blueprints')]: Blueprints,
+				Player_ID: contribution['playerId'],
+				Building_ID: GBs[contribution['gbname']]?.id ?? '',
+			});
+
+			h.push(`<tr ${exportRow} id="invhist${x}" data-id="${contribution['id']}" data-max-progress="${contribution['max_progress']}" data-detail='${JSON.stringify(history)}' class="${hasFpHistoryClass}${newerClass}${hiddenClass}">` +
 				`<td class="case-sensitive" data-text="${helper.str.cleanup(contribution['playerName'])}"><img style="max-width: 22px" src="${srcLinks.GetPortrait(contribution['Avatar'])}" alt="${contribution['playerName']}"> ${MainParser.GetPlayerLink(contribution['playerId'], contribution['playerName'])}</td>`);
 			h.push('<td class="case-sensitive" data-text="' + helper.str.cleanup(contribution['gbname']) + '">' + contribution['gbname'] + ' (' + contribution['level'] + ')</td>');
 			h.push(`<td class="is-number text-center invest-tooltip" data-number="${isHidden}" title="${i18n('Boxes.Investment.Overview.HideGB')}"><span class="hideicon ishidden-${isHidden?'on':'off'}"></span></td>`);
@@ -518,6 +538,16 @@ let Investment = {
 
 
 	/**
+	 * Great buildings by their name, contributions only carry the name.
+	 *
+	 * @returns {Object<string, Object>} Name -> entity of the metadata
+	 */
+	GetGBEntities: () => Object.fromEntries(Object.values(MainParser.CityEntities)
+		.filter(Entity => Entity['type'] === 'greatbuilding')
+		.map(Entity => [Entity['name'], Entity])),
+
+
+	/**
 	 * Renders the tab of the finished levels: date, owner, building with the level
 	 * reached, own final place, own FP, reward and profit. A place lost after the
 	 * last own contribution is marked.
@@ -532,12 +562,8 @@ let Investment = {
 			LevelUps = (await EventHandler.db.Events.where('eventtype').equals('great_building_contribution').toArray())
 				.filter(row => row['level'] && row['date'] >= from).sort((a, b) => b['date'] - a['date']),
 			Contributions = await IndexDB.db.gbContributions.where('ownerId').anyOf([...new Set(LevelUps.map(row => row['playerid']))]).toArray(),
-			GBs = {},
+			GBs = Investment.GetGBEntities(),
 			h = [];
-
-		for (const Entity of Object.values(MainParser.CityEntities)) {
-			if (Entity['type'] === 'greatbuilding') GBs[Entity['name']] = Entity;
-		}
 
 		h.push(`<div class="done-bar dark-bg"><label>${i18n('Boxes.Investment.Done.Period')}: <select id="invest-done-days">`);
 		for (const period of Investment.DonePeriods) {
@@ -577,7 +603,20 @@ let Investment = {
 				unknown = `<span class="invest-tooltip text-muted" title="${HTML.i18nTooltip(i18n('Boxes.Investment.Done.Unknown'))}">?</span>`,
 				lostTitle = (lost ? HTML.i18nTooltip(HTML.i18nReplacer(i18n('Boxes.Investment.Done.Lost'), { before: lastRank, after: rank })) : '');
 
-			h.push(`<tr${lost ? ' class="lost"' : ''}>` +
+			const exportRow = HTML.ExportRow({
+				[i18n('Boxes.Investment.Done.Date')]: moment(LevelUp['date']).format('YYYY-MM-DD HH:mm'),
+				[i18n('Boxes.Investment.Overview.Player')]: LevelUp['playername'],
+				[i18n('Boxes.Investment.Overview.Building')]: LevelUp['gbname'],
+				[i18n('General.Level')]: LevelUp['level'],
+				[i18n('Boxes.Investment.Rank')]: rank,
+				[i18n('Boxes.Investment.Overview.Invested')]: invested ?? '',
+				[i18n('Boxes.Investment.Done.Reward')]: reward ?? '',
+				[i18n('Boxes.Investment.Overview.Profit')]: profit ?? '',
+				Player_ID: LevelUp['playerid'],
+				Building_ID: Entity?.id ?? '',
+			});
+
+			h.push(`<tr ${exportRow}${lost ? ' class="lost"' : ''}>` +
 				`<td class="is-number" data-number="${LevelUp['date'].getTime()}">${moment(LevelUp['date']).format(i18n('DateTime'))}</td>` +
 				`<td class="case-sensitive" data-text="${helper.str.cleanup(LevelUp['playername'])}"><img style="max-width: 22px" src="${srcLinks.GetPortrait(LevelUp['avatar'])}" alt=""> ${MainParser.GetPlayerLink(LevelUp['playerid'], LevelUp['playername'])}</td>` +
 				`<td class="case-sensitive" data-text="${helper.str.cleanup(LevelUp['gbname'])}">${LevelUp['gbname']} (${LevelUp['level']})</td>` +
@@ -634,6 +673,7 @@ let Investment = {
 		c.push(`<input id="removeunsafecalc" name="removeunsafecalc" value="1" type="checkbox" ${(removeUnsafeCalc === 1) ? ' checked="checked"':''} /> <label for="removeunsafecalc">${i18n('Boxes.Investment.Overview.SettingsUnsafeCalc')}</label>`);
 		c.push(`<hr /><input id="showinvestmentsautomatically" name="showinvestmentsautomatically" value="1" type="checkbox" ${(showinvestmentsautomatically === true) ? ' checked="checked"':''} /> <label for="showinvestmentsautomatically">${i18n('Boxes.Settings.Autostart')}</label>`);
 		c.push(`<p><button id="save-Investment-settings" class="btn" style="width:100%" onclick="Investment.SettingsSaveValues()">${i18n('Boxes.Investment.Overview.SettingsSave')}</button></p>`);
+		c.push('<hr>' + HTML.ExportButtons('#history-wrapper > table', 'FP-Investments'));
 
 		$('#InvestmentSettingsBox').html(c.join(''));
 	},

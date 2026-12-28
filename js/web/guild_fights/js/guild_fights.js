@@ -1624,6 +1624,7 @@ let Guild_fights = {
 				dragdrop: true,
 				minimize: true,
 				resize: true,
+				settings: () => $('#GildPlayersDetailViewSettingsBox').html(HTML.ExportButtons('#GildPlayersDetailViewBody > .gbglog', 'GBG-Snapshots')),
 			    active_maps:"gg"
 			});
 
@@ -1910,6 +1911,16 @@ let Guild_fights = {
 
 		if (player_id === null && content === "player") return;
 
+		const exportRow = (e, date) => HTML.ExportRow({
+			[i18n('Boxes.GuildFights.Date')]: date,
+			[i18n('Boxes.GuildFights.Player')]: e.name,
+			[i18n('Boxes.GuildFights.Negotiations')]: e.negotiations,
+			[i18n('Boxes.GuildFights.Fights')]: e.battles,
+			[i18n('Boxes.GuildFights.Total')]: e.battles + e.negotiations * 2,
+			...(e.attrition !== undefined && { [i18n('Boxes.GuildFights.Attrition')]: e.attrition }),
+			Player_ID: e.player_id,
+		});
+
 		if (content === "player")
 		{
 			detaildata = await Guild_fights.db.snapshots.where({ gbground: gbground, player_id: player_id }).toArray();
@@ -1944,7 +1955,7 @@ let Guild_fights = {
 
 			dailyFights.forEach(day => {
 				let sum = (day.battles + day.negotiations * 2);
-				h.push('<tr id="gbgdetail_' + day.date + '" class="hasdetail" data-gbground="' + gbground + '" data-player="' + player_id + '" data-id="' + day.date + '">');
+				h.push('<tr ' + exportRow({ ...day, name: playerName, player_id }, moment.unix(day.time).format('YYYY-MM-DD')) + ' id="gbgdetail_' + day.date + '" class="hasdetail" data-gbground="' + gbground + '" data-player="' + player_id + '" data-id="' + day.date + '">');
 				h.push(`<td class="is-number" data-number="${day.time}">${moment.unix(day.time).format(i18n('Date'))}</td>`);
 				h.push(`<td class="is-number text-center" data-number="${day.negotiations}">${HTML.Format(day.negotiations)}</td>`);
 				h.push(`<td class="is-number text-center" data-number="${day.battles}">${HTML.Format(day.battles)}</td>`);
@@ -1978,7 +1989,7 @@ let Guild_fights = {
 				sumN += e.negotiations;
 				sumF += e.battles;
 				let sum = (e.battles + e.negotiations * 2);
-				h.push('<tr data-id="' + e.time + '" id="gbgtime_' + e.time + '">');
+				h.push('<tr ' + exportRow(e, moment.unix(e.time).format('YYYY-MM-DD HH:mm:ss')) + ' data-id="' + e.time + '" id="gbgtime_' + e.time + '">');
 				h.push(`<td class="is-number" data-number="${e.time}">${moment.unix(e.time).format(i18n('DateTime'))}</td>`);
 				h.push(`<td class="case-sensitive" data-text="${helper.str.cleanup(e.name)}">${e.name}</td>`);
 				h.push(`<td class="is-number text-center" data-number="${e.negotiations}">${HTML.Format(e.negotiations)}</td>`);
@@ -3168,8 +3179,7 @@ let Guild_fights = {
 		c.push(`<p class="text-left"><input id="gf_showProgressFilter" name="showprogressfilter" value="1" type="checkbox" ${(Settings.showProgressFilter === 1) ? ' checked="checked"' : ''} /> <label for="gf_showProgressFilter">${i18n('Boxes.GuildFights.ShowProgressFilter')}</label></p>`);
 		c.push(`<p class="text-left"><input id="gf_showLogButton" name="showlogbutton" value="1" type="checkbox" ${(Settings.showLogButton === 1) ? ' checked="checked"' : ''} /> <label for="gf_showLogButton">${i18n('Boxes.GuildFights.ShowLogButton')}</label></p>`);
 		c.push(`<p><button id="save-GuildFightsPlayerBox-settings" class="btn" style="width:100%" onclick="Guild_fights.PlayerBoxSettingsSaveValues()">${i18n('Boxes.General.Save')}</button></p>`);
-		c.push(`<hr><p>${i18n('Boxes.General.Export')}: <span class="btn-group"><button class="btn" onclick="HTML.ExportTable($('#GildPlayersTable'),'csv','GBG-PlayerList')" title="${HTML.i18nTooltip(i18n('Boxes.General.ExportCSV'))}">CSV</button>`);
-		c.push(`<button class="btn" onclick="HTML.ExportTable($('#GildPlayersTable'),'json','GBG-PlayerList')" title="${HTML.i18nTooltip(i18n('Boxes.General.ExportJSON'))}">JSON</button></span></p>`);
+		c.push('<hr>' + HTML.ExportButtons('#GildPlayersTable', 'GBG-PlayerList'));
 
 		$('#GildPlayersSettingsBox').html(c.join(''));
 	},

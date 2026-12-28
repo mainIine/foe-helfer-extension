@@ -1,8 +1,16 @@
 ## Extension Changelog
 
-##### 5.0.3.1
+##### 5.0.4.0
+**Update**
+
+- Historische Verbündete: Boost-Matrix als CSV oder JSON exportieren (Zahnrad der Box)
+- Investitionen: Offene und abgeschlossene Stufen als CSV oder JSON exportieren (Zahnrad der Box)
+- Gildengefechte: Snapshot-Log mit jedem einzelnen Eintrag exportieren (Zahnrad der Box)
+- Effizienzbewertung: Der Export enthält die ID des Gebäudes
+
 **Bugfixes**
 
+- Export: Texte mit Semikolon verschieben die Spalten nicht mehr, Erklärungen unter der Tabelle bleiben draußen
 - Statistik: Delta-Ansicht behält die Farben der Güter, wenn mehrere Zeitalter gewählt sind
 - Statistik: Delta-Ansicht zeigt die Balken am richtigen Tag und sauber gestapelt
 - Stadtübersicht: Entfernte Hindernisse in Siedlungen und Quanten-Invasion verschwinden von der Karte

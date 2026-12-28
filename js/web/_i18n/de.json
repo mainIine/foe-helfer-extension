@@ -95,6 +95,7 @@
     "Boxes.AllyList.Building": "Gebäude",
     "Boxes.AllyList.Ally": "Verbündeter",
     "Boxes.AllyList.Level": "Stufe",
+    "Boxes.AllyList.Rarity": "Seltenheit",
     "Boxes.AllyList.Boosts": "Boni",
     "Boxes.AllyList.All": "alle",
     "Boxes.AllyList.BoostGain": "+Boost",
