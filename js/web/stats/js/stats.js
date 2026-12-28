@@ -240,6 +240,7 @@ let Stats = {
 		eraSelectOpen: false, // Dropdown
 		isGroupByEra: false,
 		isRenormalize: false,
+		isTable: false, // values as a table in place of the chart
 		rewardSource: 'battlegrounds_conquest', // filter by type of reward
 		currentType: null,
 		filter: ''
@@ -534,6 +535,16 @@ let Stats = {
 					Stats.state.rewardSource = value;
 					break;
 
+				case 'export':
+					if (value === 'png') Stats.downloadPNG();
+					else if (value === 'csv') Stats.downloadCSV();
+					else {
+						Stats.state.isTable = !Stats.state.isTable;
+						Stats.updateOptions();
+						Stats.updateDataTable();
+					}
+					return;
+
 				default:
 					return;
 			}
@@ -550,7 +561,7 @@ let Stats = {
 	 * @returns {Promise<void>}
 	 */
 	Render: async () => {
-		$('#statsBody').html(`<div class="options">${Stats.RenderOptions()}</div><div class="options-2"></div><div id="statsChart">Loading...</div>`);
+		$('#statsBody').html(`<div class="options">${Stats.RenderOptions()}</div><div class="options-2"></div><div class="chart-wrap"><div id="statsChart">Loading...</div><div id="statsTable"></div></div>`);
 
 		Stats.updateOptions();
 		await Stats.loadChartLib();
@@ -569,7 +580,7 @@ let Stats = {
 				$('#StatsDatePicker').text(`${Stats.formatRange()}`);
 
 				Stats.DatePickerObj = new Litepicker({
-					element: document.getElementById('StatsDatePicker'),
+					element: $('#StatsDatePicker')[0], // jQuery also finds the button in a pop-out window
 					format: i18n('Date'),
 					lang: i18n('Local'), // BCP 47 tag of the UI language (file codes like 'dk' or 'nb_NO' are no valid locales)
 					singleMode: false,
@@ -718,6 +729,12 @@ let Stats = {
 			value: it
 		}));
 
+		const exportBtns = [
+			{ value: 'png', name: 'PNG', title: i18n('Boxes.Stats.BtnExportTitle.png') },
+			{ value: 'table', name: i18n('Boxes.Stats.BtnExport.table'), title: i18n('Boxes.Stats.BtnExportTitle.table'), isActive: Stats.state.isTable },
+			{ value: 'csv', name: 'CSV', title: i18n('Boxes.General.ExportCSV') }
+		].map(it => Stats.RenderButton({ dataType: 'export', ...it }));
+
 		let moreOptions;
 
 		if (Stats.isSelectedRewardSources()) {
@@ -778,7 +795,11 @@ let Stats = {
 					</ul>
 				</div>`
 				+ moreOptions +
-				`<div class="datepicker"><button class="btn" id="StatsDatePicker">${Stats.formatRange()}</button></div>`;
+				`<div class="datepicker"><button class="btn btn-slim" id="StatsDatePicker">${Stats.formatRange()}</button><br>
+					<span class="btn-group">
+					${exportBtns.join('')}
+					</span>
+				</div>`;
 	},
 
 
@@ -1281,7 +1302,7 @@ let Stats = {
 	 * @returns {Object|null} ECharts instance
 	 */
 	getChart: () => {
-		const container = document.getElementById('statsChart');
+		const container = $('#statsChart')[0]; // jQuery also finds the box in a pop-out window
 		if (!container) return null;
 
 		let chart = echarts.getInstanceByDom(container);
@@ -1304,42 +1325,18 @@ let Stats = {
 
 
 	/**
-	 * Toolbox with PNG export, data table and CSV download.
-	 *
-	 * @returns {Object} ECharts toolbox option
+	 * Shows the current chart data as a table in place of the chart, or the chart again.
 	 */
-	chartToolbox: () => ({
-		right: 8,
-		top: 2,
-		itemGap: 10,
-		feature: {
-			saveAsImage: {
-				title: 'PNG',
-				name: 'foe-helper-stats',
-				backgroundColor: '#2a2a2b'
-			},
-			dataView: {
-				title: 'Data',
-				readOnly: true,
-				lang: ['', 'x', ''],
-				backgroundColor: '#2a2a2b',
-				textareaColor: '#2a2a2b',
-				textColor: '#e0e0e3',
-				buttonColor: '#4d5a6b',
-				optionToContent: () => Stats.renderDataTable()
-			},
-			myCsv: {
-				show: true,
-				title: 'CSV',
-				icon: 'path://M11,3 L13,3 L13,11 L16,11 L12,16 L8,11 L11,11 Z M4,18 L20,18 L20,20 L4,20 Z',
-				onclick: () => Stats.downloadCSV()
-			}
-		}
-	}),
+	updateDataTable: () => {
+		const { isTable } = Stats.state;
+
+		$('#statsBody .chart-wrap').toggleClass('show-table', isTable);
+		$('#statsTable').html(isTable ? Stats.renderDataTable() : '');
+	},
 
 
 	/**
-	 * Renders the current chart data as an HTML table (toolbox data view).
+	 * Renders the current chart data as an HTML table.
 	 *
 	 * @returns {string}
 	 */
@@ -1374,6 +1371,15 @@ let Stats = {
 
 
 	/**
+	 * Downloads the current chart as a PNG image.
+	 */
+	downloadPNG: () => {
+		const canvas = Stats.getChart()?.renderToCanvas({ pixelRatio: 2, backgroundColor: '#2a2a2b' });
+		canvas?.toBlob(blob => MainParser.ExportFile(blob, 'foe-helper-stats.png'));
+	},
+
+
+	/**
 	 * Downloads the current chart data as a CSV file.
 	 */
 	downloadCSV: () => {
@@ -1397,12 +1403,7 @@ let Stats = {
 			});
 		}
 
-		const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-		const a = document.createElement('a');
-		a.href = URL.createObjectURL(blob);
-		a.download = 'foe-helper-stats.csv';
-		a.click();
-		URL.revokeObjectURL(a.href);
+		MainParser.ExportFile(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }), 'foe-helper-stats.csv');
 	},
 
 
@@ -1433,11 +1434,10 @@ let Stats = {
 			legend: {
 				type: 'scroll',
 				top: 28,
-				left: 60,
-				right: 130,
+				left: '5%',
+				width: '90%', // "right" is ignored by ECharts next to "left"
 				data: series.map(s => s.name)
 			},
-			toolbox: Stats.chartToolbox(),
 			tooltip: {
 				trigger: 'axis',
 				confine: true,
@@ -1487,6 +1487,7 @@ let Stats = {
 		}
 
 		chart.setOption(option, true);
+		Stats.updateDataTable();
 	},
 
 
@@ -1609,7 +1610,6 @@ let Stats = {
 				left: 'center',
 				top: 4
 			},
-			toolbox: Stats.chartToolbox(),
 			tooltip: {
 				trigger: 'item',
 				confine: true,
@@ -1630,6 +1630,7 @@ let Stats = {
 				data: data.map(d => ({ name: d.name, value: d.y }))
 			}]
 		}, true);
+		Stats.updateDataTable();
 	},
 
 
@@ -1730,7 +1731,6 @@ let Stats = {
 				borderColor: '#606063',
 				textStyle: { color: '#f0f0f0' }
 			},
-			toolbox: { iconStyle: { borderColor: '#e0e0e3' } },
 			dataZoom: {
 				borderColor: '#606063',
 				textStyle: { color: '#e0e0e3' },

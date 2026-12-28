@@ -26,6 +26,25 @@
 	height: 670px;
 }
 
+#stats .chart-wrap {
+	position: relative;
+}
+
+#stats #statsTable {
+	display: none;
+	position: absolute;
+	inset: 0;
+}
+
+/* the chart keeps its size, so it does not have to be redrawn afterwards */
+#stats .show-table #statsChart {
+	visibility: hidden;
+}
+
+#stats .show-table #statsTable {
+	display: block;
+}
+
 #stats .options {
 	display: flex;
 	flex-direction: row;
@@ -80,6 +99,13 @@
 
 #stats .datepicker {
 	padding-right: 10px;
+	font-size: 85%;
+	text-align: center;
+	white-space: nowrap;
+}
+
+#stats #StatsDatePicker {
+	max-width: none;
 }
 
 #stats .hidden {
@@ -100,49 +126,25 @@
     }
 }
 
-/* Chart data table (toolbox data view) */
+/* Chart data table, looks come from .foe-table */
 #stats .chart-data-table {
 	height: 100%;
 	overflow: auto;
 	user-select: text;
 }
 
-#stats .chart-data-table table {
-	border-spacing: 0;
-	border-collapse: separate;
-	width: 100%;
-	background-color: transparent;
-}
-
-#stats .chart-data-table table thead tr th,
-#stats .chart-data-table table th,
-.thead th {
-	background-color: var(--black-50);
+#stats .chart-data-table th {
 	position: sticky;
 	top: 0;
+}
+
+#stats .chart-data-table th,
+#stats .chart-data-table td {
 	white-space: nowrap;
 }
 
 #stats .sprite-50 {
 	width: 30px;
-}
-
-#stats .chart-data-table table tbody tr:nth-child(odd) {
-	background-color: var(--white-65);
-}
-
-#stats .chart-data-table table tbody tr:hover {
-	background-color: var(--table-bg-hover);
-}
-
-#stats .chart-data-table table tr th,
-#stats .chart-data-table table tr td {
-	padding: 2px 5px;
-}
-
-#stats .chart-data-table table tr td {
-	border-top: 1px solid var(--border-table-top);
-	border-bottom: 1px solid var(--border-table-bottom);
 }
 
 #stats .tabs .horizontal {
@@ -207,6 +209,9 @@
 }
 #stats .tabs ul li.shards a span {
 	background-image: url(../../x_img/shards.png);
+}
+#stats .tabs ul li.great_buildings a span {
+	background-image: url(../../x_img/blueprint.png);
 }
 
 #LowStock .options {
