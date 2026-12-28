@@ -1419,7 +1419,7 @@
     "Boxes.Negotiation.Stock": "Stock:",
     "Boxes.Negotiation.Success": "Success",
     "Boxes.Negotiation.TableLoadError": "Error loading the Negotiation Table",
-    "Boxes.Negotiation.Title": "Negotiation Table",
+    "Boxes.Negotiation.Title": "Negotiation Helper",
     "Boxes.Negotiation.TryContinue": "Please continue on your own",
     "Boxes.Negotiation.TryEnd": "No more attempts",
     "Boxes.Negotiation.WrongGoods": "Wrong goods selected, please finish manually",

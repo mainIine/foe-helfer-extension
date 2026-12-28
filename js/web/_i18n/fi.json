@@ -1419,7 +1419,7 @@
     "Boxes.Negotiation.Stock": "Varasto:",
     "Boxes.Negotiation.Success": "Onnistuminen",
     "Boxes.Negotiation.TableLoadError": "Virhe neuvottelutaulukon latauksessa",
-    "Boxes.Negotiation.Title": "Neuvottelutaulukko",
+    "Boxes.Negotiation.Title": "Neuvotteluapuri",
     "Boxes.Negotiation.TryContinue": "Jatka omin päin",
     "Boxes.Negotiation.TryEnd": "Ei enää yrityksiä",
     "Boxes.Negotiation.WrongGoods": "Väärät tavarat valittu, viimeistele käsin",
