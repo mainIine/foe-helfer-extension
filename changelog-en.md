@@ -10,6 +10,10 @@
 - Historical Allies: disbanded allies disappear from the overview right away and no longer count for their building
 - Statistics: PNG, table and CSV are now clearly visible buttons in the bar at the top, the table is readable again
 - Statistics: buttons and chart also respond in the pop-out window
+- Statistics: the date range can also be picked in the pop-out window, today is always selectable
+- Statistics: a narrow pop-out window no longer cuts off the buttons
+- Guild Battlegrounds: the calendar in the snapshot log marks the selected date range
+- Calendar: the number of days is shown in your language while selecting
 
 ---
 

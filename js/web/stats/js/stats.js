@@ -246,7 +246,6 @@ let Stats = {
 		filter: ''
 	},
 
-	DatePickerObj: null,
 	DatePickerFrom: null,
 	DatePickerTo: null,
 
@@ -576,44 +575,35 @@ let Stats = {
 		$('#statsBody .options').html(Stats.RenderOptions());
 
 		$('#statsBody').promise().done(function () {
-			if ($('#StatsDatePicker').length > 0) {
-				$('#StatsDatePicker').text(`${Stats.formatRange()}`);
+			HTML.DatePicker('StatsDatePicker', {
+				format: i18n('Date'),
+				lang: i18n('Local'), // BCP 47 tag of the UI language (file codes like 'dk' or 'nb_NO' are no valid locales)
+				singleMode: false,
+				maxDate: moment(MainParser.getCurrentDate()).endOf('day').toDate(), // with "now" today itself would be locked
+				showWeekNumbers: true,
+				endDate: Stats.DatePickerTo,
+				startDate: Stats.DatePickerFrom,
+				onSelect: async (start, end) => {
+					const now = MainParser.getCurrentDate();
 
-				Stats.DatePickerObj = new Litepicker({
-					element: $('#StatsDatePicker')[0], // jQuery also finds the button in a pop-out window
-					format: i18n('Date'),
-					lang: i18n('Local'), // BCP 47 tag of the UI language (file codes like 'dk' or 'nb_NO' are no valid locales)
-					singleMode: false,
-					maxDate: MainParser.getCurrentDateTime(),
-					showWeekNumbers: true,
-					endDate: Stats.DatePickerTo,
-					startDate: Stats.DatePickerFrom,
-					resetButton: true,
-					onSelect: async function (start, end) {
-						const now = MainParser.getCurrentDate();
+					if (end.toDateString() === now.toDateString()) {
+						// end is today: use "now" as a Date - the stored keys are Dates and IndexedDB
+						// sorts numbers before Dates, so a number here returned an empty range
+						end = now;
+					}
+					else {
+						// otherwise take the end of the day
+						end.setHours(23, 59, 59, 999);
+					}
 
-						if (end.getDate() === now.getDate() && end.getMonth() === now.getMonth() && end.getYear() === now.getYear()) {
-							// end is today: use "now" as a Date - the stored keys are Dates and IndexedDB
-							// sorts numbers before Dates, so a number here returned an empty range
-							end = now;
-						}
-						else {
-							// otherwise take the end of the day
-							end.setHours(23, 59, 59, 999);
-						}
+					Stats.DatePickerFrom = start;
+					Stats.DatePickerTo = end;
 
-						Stats.DatePickerFrom = start;
-						Stats.DatePickerTo = end;
+					$('#StatsDatePicker').text(Stats.formatRange());
 
-						$('#StatsDatePicker').text(`${Stats.formatRange()}`);
-
-						return await Stats.updateCharts();
-					},
-				});
-			}
-			else {
-				Stats.DatePickerObj = null;
-			}
+					return await Stats.updateCharts();
+				},
+			});
 		});
 	},
 

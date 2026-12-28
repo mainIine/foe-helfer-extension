@@ -10,6 +10,10 @@
 - Historische Verbündete: Aufgelöste Verbündete verschwinden sofort aus der Übersicht und zählen beim Gebäude nicht mehr mit
 - Statistik: PNG, Tabelle und CSV sind jetzt gut sichtbare Buttons in der Leiste oben, die Tabelle ist wieder lesbar
 - Statistik: Buttons und Diagramm reagieren auch im ausgelagerten Fenster
+- Statistik: Zeitraum lässt sich auch im ausgelagerten Fenster wählen, der heutige Tag ist immer dabei
+- Statistik: Schmal gezogenes ausgelagertes Fenster schneidet die Buttons nicht mehr ab
+- Gildengefechte: Kalender im Snapshot-Log markiert den gewählten Zeitraum
+- Kalender: Anzahl der Tage steht beim Auswählen in deiner Sprache
 
 ---
 
