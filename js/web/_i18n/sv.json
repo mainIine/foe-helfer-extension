@@ -639,7 +639,7 @@
     "Boxes.EventCockpit.Tip.MotivateEnough": "Det räcker för uppgiften.",
     "Boxes.EventCockpit.Tip.MotivateMissing": "Därefter saknas fortfarande __missing__, nästa spelare är ledig igen om __time__.",
     "Boxes.EventCockpit.Tip.MotivateMissingNoNext": "Därefter saknas fortfarande __missing__ – nya vänner eller en titt i grannskapet hjälper.",
-    "Boxes.EventCockpit.Tip.Negotiation": "Tips: starta förhandlingen, så visar rutan __box__ dig i varje runda vad du bör erbjuda.",
+    "Boxes.EventCockpit.Tip.Negotiation": "Tips: starta förhandlingen, så visar rutan __box__ dig i varje omgång vad du bör erbjuda.",
     "Boxes.EventCockpit.Tip.NoDuration": "Ingen av dem erbjuder en produktion på __time__.",
     "Boxes.EventCockpit.Tip.NoWorkshops": "Tips: du har ingen produktionsbyggnad från __era__, du kan bygga en från byggmenyn.",
     "Boxes.EventCockpit.Tip.NoWorkshopsAny": "Tips: du har ingen produktionsbyggnad, du kan bygga en från byggmenyn.",
