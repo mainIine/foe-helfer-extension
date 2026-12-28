@@ -580,7 +580,7 @@ let Stats = {
 				$('#StatsDatePicker').text(`${Stats.formatRange()}`);
 
 				Stats.DatePickerObj = new Litepicker({
-					element: document.getElementById('StatsDatePicker'),
+					element: $('#StatsDatePicker')[0], // jQuery also finds the button in a pop-out window
 					format: i18n('Date'),
 					lang: i18n('Local'), // BCP 47 tag of the UI language (file codes like 'dk' or 'nb_NO' are no valid locales)
 					singleMode: false,
