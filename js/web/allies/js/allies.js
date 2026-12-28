@@ -125,6 +125,22 @@ let Allies = {
 
 
 	/**
+	 * Removes a disbanded ally from the list and from the building it was assigned to.
+	 *
+	 * @param {number} id Unique ally instance id
+	 */
+	removeAlly: (id) => {
+		const ally = Allies.allyList?.[id];
+		if (!ally) return;
+
+		if (ally.mapEntityId) Allies.updateAlly({ ...ally, mapEntityId: undefined });
+
+		delete Allies.allyList[id];
+		Allies.updateAllyList();
+	},
+
+
+	/**
 	 * Stores the static ally meta data (from the `allies` metadata file).
 	 *
 	 * @param {Object[]} raw Ally meta objects, each with an `id` property
@@ -1065,6 +1081,13 @@ FoEproxy.addHandler('AllyService', 'updateAlly', (data) => {
 
 FoEproxy.addHandler('AllyService', 'addAlly', (data) => {
 	Allies.addAlly(data.responseData);
+});
+
+// the server only confirms the disbanding, the id of the ally is in the request
+FoEproxy.addHandler('AllyService', 'disband', (data, postData) => {
+	if (data.responseData?.__class__ === 'Error') return;
+
+	Allies.removeAlly(postData[0]?.requestData?.[0]);
 });
 
 // fragments of allies live in the inventory
