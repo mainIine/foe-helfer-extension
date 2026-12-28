@@ -544,7 +544,21 @@ let Allies = {
 					<div class="xp-bar"><span style="width:${Math.min(100, r.fragmentsAmount * 100 / r.fragmentsNeeded)}%"></span></div>`;
 			}
 
-			html += `<tr class="${rowClasses.join(' ')}" data-search="${searchText}">
+			const allyBoosts = Allies.boostsArray(r.allyBoosts);
+			const boostValue = (b) => allyBoosts.find(x => x.type === b.type && x.feature === b.feature)?.value;
+
+			html += `<tr class="${rowClasses.join(' ')}" data-search="${searchText}" ${r.allyId ? HTML.ExportRow({
+				[i18n('Boxes.AllyList.Ally')]: r.allyName || '',
+				[i18n('Boxes.AllyList.Rarity')]: r.allyRarity ? i18n('Boxes.Productions.AllyRarity.' + r.allyRarity) : '',
+				[i18n('Boxes.AllyList.Level')]: r.allyLevel || '',
+				...Object.fromEntries(boostList.map(b => [Productions.GetTypeName(b.feature === 'all' ? b.type : `${b.type}-${b.feature}`), boostValue(b) || 0])),
+				[i18n('Boxes.AllyList.XPMissing')]: statsById[roomId]?.missing ?? '',
+				[i18n('Boxes.AllyList.BoostGain')]: statsById[roomId]?.gain ?? '',
+				[i18n('Boxes.Productions.fragments')]: r.fragmentsAmount || '',
+				[i18n('Boxes.AllyList.Building')]: r.buildingName || '',
+				Ally_ID: r.allyId,
+				Building_ID: r.buildingMeta || '',
+			}) : ''}>
 					<td style="white-space:nowrap">
 						${Allies.portrait(r.allyId)}
 						${Allies.rarityStars(r.allyRarity)}
@@ -578,12 +592,8 @@ let Allies = {
 				html += `<td class="ally-chips">${Allies.boosts(r.allyBoosts || [])}</td>`;
 			}
 			else {
-				const allyBoosts = Allies.boostsArray(r.allyBoosts);
-
-				for (let b of boostList) {
-					let boost = allyBoosts.find(x => x.type === b.type && x.feature === b.feature);
-
-					html += `<td data-number="${(boost ? boost.value : 0)}">${(boost ? boost.value : '-')}</td>`;
+				for (const b of boostList) {
+					html += `<td data-number="${boostValue(b) ?? 0}">${boostValue(b) ?? '-'}</td>`;
 				}
 			}
 
@@ -1019,6 +1029,7 @@ let Allies = {
 		h.push(`<p><label><input id="allyListAutoOpen" type="checkbox" ${(autoOpen === true) ? ' checked="checked"' : ''} />${i18n('Boxes.Settings.Autostart')}</label></p>`);
 		h.push(`<p><label><input id="allyLevelUpBox" type="checkbox" ${Settings.GetSetting('ShowAllyLevelUpBox') === true ? ' checked="checked"' : ''} />${i18n('Boxes.AllyLevelUp.Setting')}</label></p>`);
 		h.push(`<p><button onclick="Allies.SaveSettings()" id="save-bghelper-settings" class="btn" style="width:100%">${i18n('Boxes.Settings.Save')}</button></p>`);
+		h.push('<hr>' + HTML.ExportButtons('#AllyListTable', 'Allies'));
 
 		$('#AllyListSettingsBox').html(h.join(''));
 	},

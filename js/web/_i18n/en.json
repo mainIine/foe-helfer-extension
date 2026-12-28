@@ -98,6 +98,7 @@
     "Boxes.AllyList.Building": "Building",
     "Boxes.AllyList.Efficiency": "Boost / 100 scrolls",
     "Boxes.AllyList.Level": "Level",
+    "Boxes.AllyList.Rarity": "Rarity",
     "Boxes.AllyList.LevelUpReady": "ready!",
     "Boxes.AllyList.MaxLevel": "Max",
     "Boxes.AllyList.Search": "Search name/building",
