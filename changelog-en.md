@@ -8,6 +8,9 @@
 - Guild Battlegrounds: export of the snapshot log with every single entry (cog of the box)
 - Efficiency rating: the export contains the ID of the building
 - Stock alarm: message when goods, treasury goods or units run low and when currencies are almost full, also on your phone if you like (Push Hub or 🔔 in the statistics)
+- Event Cockpit: can be moved into its own window
+- Event Cockpit: tips for many more tasks, e.g. building, collecting and donating goods, buying Forge Points, spending tavern silver, armies and negotiations
+- Event Cockpit: tips first name what is already in your inventory, and the kit that finishes many productions at once
 - GB Goods Planner: buildings are sorted by era, the matching one first, then by goods
 - GB Goods Planner: buildings already moved to another era are listed on top in green
 - GB Goods Planner: rows can be marked with a click
@@ -26,6 +29,8 @@
 - Statistics: a narrow pop-out window no longer cuts off the buttons
 - Guild Battlegrounds: the calendar in the snapshot log marks the selected date range
 - Calendar: the number of days is shown in your language while selecting
+- Event Cockpit: the tip for spending Forge Points first names the GBs whose level is furthest along
+- Pop-out windows: copying to the clipboard works
 - GB Goods Planner: opened and closed eras stay that way, even after reloading the game
 
 ---
