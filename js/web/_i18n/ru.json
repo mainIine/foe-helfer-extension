@@ -231,7 +231,7 @@
     "Boxes.BlueGalaxy.FP": "СО",
     "Boxes.BlueGalaxy.Fragments": "Фрагменты",
     "Boxes.BlueGalaxy.Goods": "Товары",
-    "Boxes.BlueGalaxy.GoodsPerFP": "1 СО равен__goods__товарам",
+    "Boxes.BlueGalaxy.GoodsPerFP": "1 СО равен __goods__ товарам",
     "Boxes.BlueGalaxy.GoodsValue": "Стоимость 1 товара текущей эпохи (в СО)",
     "Boxes.BlueGalaxy.NextGoods": "Товары следующей эпохи",
     "Boxes.BlueGalaxy.NextGoodsValue": "Ценность 1 товара следующей эпохи (в СО)",

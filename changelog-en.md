@@ -33,6 +33,8 @@
 - Event Cockpit: the tip for spending Forge Points first names the GBs whose level is furthest along
 - Pop-out windows: copying to the clipboard works
 - GB Goods Planner: opened and closed eras stay that way, even after reloading the game
+- GB Goods Planner: the “Days” column is fully visible in Spanish and French, too
+- Blue Galaxy: collected buildings no longer return to the list after half an hour
 
 ---
 

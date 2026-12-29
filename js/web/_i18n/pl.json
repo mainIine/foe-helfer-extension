@@ -286,7 +286,7 @@
     "Boxes.Calculator.TTForderCosts": "__nettoreward__ x __forderfactor__% = __costs__",
     "Boxes.Calculator.TTForderFPStockLow": "UWAGA: Posiadasz za mało PR w inwentarzu!<br>Masz __fpstock__ z __costs__ PR<br>To jest __tooless__ PR za mało",
     "Boxes.Calculator.TTForderNegativeProfit": "Miejsce nie jest zabezpieczone. Należy wpłacić __fpcount__ dodatkowych PR w celu zabezpieczenia.<br>Całkowita wpłata: __totalfp__ PR",
-    "Boxes.Calculator.TTLevelWarning": "Dodanie__fpcount__ PR nie mieści się!<br>Maksymalna możliwa wpłata: __totalfp__ PR",
+    "Boxes.Calculator.TTLevelWarning": "Dodanie __fpcount__ PR nie mieści się!<br>Maksymalna możliwa wpłata: __totalfp__ PR",
     "Boxes.Calculator.TTLoss": "__nettoreward__ X __arcfactor__%= __bruttoreward__<br>Koszt: __costs__ - Miejsce zablokowane: __safe__<br>Strata = __costs__  - __bruttoreward__  = __loss__",
     "Boxes.Calculator.TTLossSelf": "__nettoreward__ X __arcfactor__% = __bruttoreward__<br>Wpłata: __paid__<br>Strata = __paid__ - __bruttoreward__ = __loss__",
     "Boxes.Calculator.TTPaidTooLess": "Wpłaciłeś __paid__ PR zamiast __topay__ PR. To jest __tooless__ PR za mało.",

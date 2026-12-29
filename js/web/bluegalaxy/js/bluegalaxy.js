@@ -169,8 +169,7 @@ const BlueGalaxy = {
 		const showBGNextGoods = JSON.parse(localStorage.getItem('showBGNextGoods') || 'true');
 		const showBGPreferred = JSON.parse(localStorage.getItem('showBGPreferred') || 'false');
 		const MaxBgList = parseInt(localStorage.getItem('MaxBgList') || 50);
-		// a building that needs longer than this has just been collected
-		const MaxTime = 23.5 * 3600;
+		const IsCollectable = BlueGalaxy.CollectableCheck();
 
 		let Buildings = [];
 
@@ -257,7 +256,7 @@ const BlueGalaxy = {
 				}
 			}
 
-			const preferred = showBGPreferred && CityEntity.state.times.in < MaxTime && BlueGalaxy.Preferred.includes(BlueGalaxy.PreferredKey(CityEntity));
+			const preferred = showBGPreferred && IsCollectable(CityEntity) && BlueGalaxy.Preferred.includes(BlueGalaxy.PreferredKey(CityEntity));
 
 			if (preferred || GoodsSum > 0 || NextGoodsSum > 0 || FP > 0 || FragmentAmount > 0 || OlderGoodsSum > 0) {
 				Buildings.push({
@@ -282,8 +281,8 @@ const BlueGalaxy = {
 		}
 
 		if (BlueGalaxy.DoubleCollections > 0) {
-			// Hide everything above 23h
-			Buildings = Buildings.filter(b => b.preferred || ((b.FP > 0 || b.Goods > 0 || b.NextGoods > 0 || b.GuildGoods > 0 || b.FragmentAmount > 0) && b.In < MaxTime));
+			// Hide everything already collected
+			Buildings = Buildings.filter(b => b.preferred || ((b.FP > 0 || b.Goods > 0 || b.NextGoods > 0 || b.GuildGoods > 0 || b.FragmentAmount > 0) && IsCollectable(b.building)));
 		}
 
 		Buildings.sort((a, b) => {
@@ -441,6 +440,26 @@ const BlueGalaxy = {
 		} else {
 			$('#hidden-blue-galaxy-count').hide();
 		}
+	},
+
+
+	/**
+	 * Creates the check whether a building can still be collected with the current
+	 * charges. A daily production collected after the Blue Galaxy is only done again
+	 * after the Blue Galaxy itself, so such a building stays away until then. While the
+	 * Blue Galaxy waits to be collected, only what was collected within the last half
+	 * hour is left out.
+	 *
+	 * @returns {function(Object): boolean} Check for a building from MainParser.CityBuildingsData.
+	 */
+	CollectableCheck: () => {
+		const now = MainParser.getCurrentDateTime() / 1000;
+		const galaxy = Object.values(MainParser.CityBuildingsData).find(building => building.entityId === 'X_OceanicFuture_Landmark3');
+		const galaxyAt = galaxy?.state.name === 'producing' ? galaxy.state.times.at : 0;
+		// half an hour of tolerance: buildings collected right before the Blue Galaxy count as collected, too
+		const limit = (galaxyAt > now ? galaxyAt : now + 24 * 3600) - 1800;
+
+		return ({ state: { times } }) => times.in === 0 || times.at <= now || times.at < limit;
 	},
 
 

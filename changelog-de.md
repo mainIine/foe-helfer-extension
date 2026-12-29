@@ -33,6 +33,8 @@
 - Event-Cockpit: Tipp zum Ausgeben von Forge-Punkten nennt zuerst die LGs, deren Stufe am weitesten ist
 - Ausgelagerte Fenster: Kopieren in die Zwischenablage funktioniert
 - LG-Güterplaner: Auf- und zugeklappte Zeitalter bleiben auch nach dem Neuladen des Spiels so
+- LG-Güterplaner: Spalte „Tage“ ist auch auf Spanisch und Französisch ganz zu sehen
+- Blaue Galaxie: Eingesammelte Gebäude tauchen nicht mehr nach einer halben Stunde wieder in der Liste auf
 
 ---
 

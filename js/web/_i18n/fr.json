@@ -2206,7 +2206,7 @@
     "Boxes.findGB.minLvl": "Niv min.",
     "Boxes.findGB.selectGB": "Sélectionner le GM",
     "Boxes.idleGame.ActiveTasks": "Tâches de collecte actives",
-    "Boxes.idleGame.AlertSetText": "Minuterie réglée pour __hours__ heures et__minutes__ minutes",
+    "Boxes.idleGame.AlertSetText": "Minuterie réglée pour __hours__ heures et __minutes__ minutes",
     "Boxes.idleGame.AlertText": "Le minuteur est écoulé",
     "Boxes.idleGame.B": "Milliard",
     "Boxes.idleGame.BuildingUpgrades": "Coûts de mise à niveau des bâtiments",

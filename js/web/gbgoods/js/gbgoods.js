@@ -1156,8 +1156,8 @@ let GBGoods = {
 			}).join('\n');
 
 			return `<span class="${possible ? 'text-success' : 'text-danger'}" title="${HTML.i18nTooltip(title)}">`
-				+ steps.map(step => `${GBGoods.Format(step.amount)}× ${kits[step.kit].name} <span class="gbg-arrow">${kits[step.kit].arrow}</span>`)
-					.join(`, ${i18n('Boxes.GBGoods.Then')} `)
+				+ steps.map((step, i) => `<span class="gbg-step">${i > 0 ? `${i18n('Boxes.GBGoods.Then')} ` : ''}${GBGoods.Format(step.amount)}× ${kits[step.kit].name} <span class="gbg-arrow">${kits[step.kit].arrow}</span>${i < steps.length - 1 ? ',' : ''}</span>`)
+					.join(' ')
 				+ '</span>';
 		};
 

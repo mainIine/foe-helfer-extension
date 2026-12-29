@@ -90,6 +90,10 @@
 #gbGoods .gbg-route {
 	display: block;
 	font-weight: bold;
+}
+
+/* a route only breaks between its steps, long kit names would widen the table otherwise */
+#gbGoods .gbg-step {
 	white-space: nowrap;
 }
 
