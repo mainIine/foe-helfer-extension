@@ -825,6 +825,7 @@
     "Boxes.GBGoods.MadeFromPart": "__count__ av dem lages av: __items__",
     "Boxes.GBGoods.MadeFromTT": "Ligger ikke slik i inventaret ennå, men lages av disse gjenstandene. Et utvalgssett teller for hver bygning det tilbyr.",
     "Boxes.GBGoods.Missing": "__amount__ mangler",
+    "Boxes.GBGoods.MovedTT": "Grønn: bygninger i byen din som allerede er flyttet til en annen tidsalder og leverer disse varene",
     "Boxes.GBGoods.NoCandidates": "Ingen bygning gir varer fra denne tidsalderen.",
     "Boxes.GBGoods.NoDemand": "Ikke noe behov",
     "Boxes.GBGoods.NoGBs": "Det står ingen storslått bygning i byen din. Velg «Alle tidsaldre» for å sammenligne bygninger likevel.",

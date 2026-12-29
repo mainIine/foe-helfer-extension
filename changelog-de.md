@@ -11,6 +11,9 @@
 - Event-Cockpit: Lässt sich in ein eigenes Fenster auslagern
 - Event-Cockpit: Tipps für viele weitere Aufgaben, z. B. Gebäude errichten, Güter sammeln und spenden, Forge-Punkte kaufen, Tavernensilber ausgeben, Armeen und Verhandlungen
 - Event-Cockpit: Tipps nennen zuerst, was schon in deinem Inventar liegt, und das Kit, das viele Produktionen auf einmal fertig macht
+- LG-Güterplaner: Gebäude sind nach Zeitalter sortiert, das passende zuerst, dann nach Gütern
+- LG-Güterplaner: Bereits umgestellte Gebäude stehen grün oben in der Liste
+- LG-Güterplaner: Zeilen lassen sich per Klick markieren
 
 **Bugfixes**
 
@@ -28,6 +31,7 @@
 - Kalender: Anzahl der Tage steht beim Auswählen in deiner Sprache
 - Event-Cockpit: Tipp zum Ausgeben von Forge-Punkten nennt zuerst die LGs, deren Stufe am weitesten ist
 - Ausgelagerte Fenster: Kopieren in die Zwischenablage funktioniert
+- LG-Güterplaner: Auf- und zugeklappte Zeitalter bleiben auch nach dem Neuladen des Spiels so
 
 ---
 

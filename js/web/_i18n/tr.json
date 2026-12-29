@@ -825,6 +825,7 @@
     "Boxes.GBGoods.MadeFromPart": "__count__ tanesi şunlardan oluşturulur: __items__",
     "Boxes.GBGoods.MadeFromTT": "Envanterinizde henüz bu haliyle yok, bu eşyalardan oluşturulur. Bir seçim kiti, sunduğu her bina için sayılır.",
     "Boxes.GBGoods.Missing": "__amount__ eksik",
+    "Boxes.GBGoods.MovedTT": "Yeşil: şehrinizde çağı zaten değiştirilmiş ve bu ürünleri üreten binalar",
     "Boxes.GBGoods.NoCandidates": "Hiçbir bina bu çağın ürünlerini üretmiyor.",
     "Boxes.GBGoods.NoDemand": "İhtiyaç yok",
     "Boxes.GBGoods.NoGBs": "Şehrinizde Devasa Bina yok. Yine de binaları karşılaştırmak için “Tüm çağlar”ı seçin.",

@@ -825,6 +825,7 @@
     "Boxes.GBGoods.MadeFromPart": "__count__ z nich zrobiono z: __items__",
     "Boxes.GBGoods.MadeFromTT": "Nie ma tego jeszcze w twoim ekwipunku w tej postaci, ale jest to przedmiot złożony z tych przedmiotów. Zestaw do wyboru obejmuje każdy oferowany w nim budynek.",
     "Boxes.GBGoods.Missing": "brakuje __amount__",
+    "Boxes.GBGoods.MovedTT": "Zielony: budynki w twoim mieście już przeniesione do innej epoki, które produkują te towary",
     "Boxes.GBGoods.NoCandidates": "Żaden budynek nie dostarcza towarów z tej epoki.",
     "Boxes.GBGoods.NoDemand": "Brak zapotrzebowania",
     "Boxes.GBGoods.NoGBs": "W twoim mieście nie ma żadnej Perły Architektury. Wybierz „Wszystkie epoki”, aby mimo to porównać budynki.",

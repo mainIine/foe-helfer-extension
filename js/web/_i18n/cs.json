@@ -825,6 +825,7 @@
     "Boxes.GBGoods.MadeFromPart": "Z toho __count__ vznikne z: __items__",
     "Boxes.GBGoods.MadeFromTT": "V inventáři zatím v této podobě není, vznikne teprve z těchto předmětů. Výběrová sada se počítá u každé budovy, kterou nabízí.",
     "Boxes.GBGoods.Missing": "Chybí __amount__",
+    "Boxes.GBGoods.MovedTT": "Zeleně: budovy vašeho města, které už byly převedeny do jiného věku a vyrábějí toto zboží",
     "Boxes.GBGoods.NoCandidates": "Žádná budova nevyrábí zboží tohoto věku.",
     "Boxes.GBGoods.NoDemand": "Bez potřeby",
     "Boxes.GBGoods.NoGBs": "Ve vašem městě nestojí žádná velkolepá budova. Vyberte „Všechny věky“, abyste budovy přesto porovnali.",

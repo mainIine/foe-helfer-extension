@@ -825,6 +825,7 @@
     "Boxes.GBGoods.MadeFromPart": "__count__ di questi si ottengono da: __items__",
     "Boxes.GBGoods.MadeFromTT": "Non è ancora così nell'inventario: si ottiene da questi oggetti. Un kit di selezione conta per ogni edificio che offre.",
     "Boxes.GBGoods.Missing": "Ne mancano __amount__",
+    "Boxes.GBGoods.MovedTT": "Verde: edifici della tua città già spostati in un'altra era che producono questi beni",
     "Boxes.GBGoods.NoCandidates": "Nessun edificio produce beni di quest'era.",
     "Boxes.GBGoods.NoDemand": "Nessun fabbisogno",
     "Boxes.GBGoods.NoGBs": "Nella tua città non c'è nessun Grande Edificio. Seleziona “Tutte le ere” per confrontare comunque gli edifici.",

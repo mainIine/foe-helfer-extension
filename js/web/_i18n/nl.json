@@ -825,6 +825,7 @@
     "Boxes.GBGoods.MadeFromPart": "Daarvan __count__ uit: __items__",
     "Boxes.GBGoods.MadeFromTT": "Ligt nog niet zo in je inventaris, maar ontstaat pas uit deze items. Een selectiekit telt mee bij elk gebouw dat hij aanbiedt.",
     "Boxes.GBGoods.Missing": "Er ontbreken __amount__",
+    "Boxes.GBGoods.MovedTT": "Groen: al omgezette gebouwen in je stad die deze goederen leveren",
     "Boxes.GBGoods.NoCandidates": "Geen enkel gebouw levert goederen van dit tijdperk.",
     "Boxes.GBGoods.NoDemand": "Geen behoefte",
     "Boxes.GBGoods.NoGBs": "Er staat geen Groots Gebouw in je stad. Kies “Alle tijdperken” om toch gebouwen te vergelijken.",

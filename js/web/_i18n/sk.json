@@ -825,6 +825,7 @@
     "Boxes.GBGoods.MadeFromPart": "Z toho __count__ vznikne až z: __items__",
     "Boxes.GBGoods.MadeFromTT": "Takto ešte nie je vo vašom inventári, vznikne až z týchto predmetov. Výberová sada sa počíta pri každej budove, ktorú ponúka.",
     "Boxes.GBGoods.Missing": "Chýba __amount__",
+    "Boxes.GBGoods.MovedTT": "Zelená: už presunuté budovy vášho mesta, ktoré vyrábajú tento tovar",
     "Boxes.GBGoods.NoCandidates": "Žiadna budova nevyrába tovar tejto éry.",
     "Boxes.GBGoods.NoDemand": "Bez potreby",
     "Boxes.GBGoods.NoGBs": "Vo vašom meste nestojí žiadna Veľkolepá budova. Ak chcete budovy aj tak porovnať, vyberte „Všetky éry“.",

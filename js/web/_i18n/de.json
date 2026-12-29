@@ -930,6 +930,7 @@
     "Boxes.GBGoods.MadeFrom": "Entsteht erst aus: __items__",
     "Boxes.GBGoods.MadeFromPart": "Davon __count__ erst aus: __items__",
     "Boxes.GBGoods.MadeFromTT": "Liegt so noch nicht im Inventar, sondern entsteht erst aus diesen Gegenständen. Ein Auswahl-Kit zählt bei jedem Gebäude, das es anbietet.",
+    "Boxes.GBGoods.MovedTT": "Grün: bereits umgestellte Gebäude deiner Stadt, die diese Güter liefern",
     "Boxes.GBGoods.Missing": "Es fehlen __amount__",
     "Boxes.GBGoods.NoCandidates": "Kein Gebäude liefert Güter dieses Zeitalters.",
     "Boxes.GBGoods.NoDemand": "Kein Bedarf",

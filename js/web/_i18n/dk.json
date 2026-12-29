@@ -825,6 +825,7 @@
     "Boxes.GBGoods.MadeFromPart": "Heraf laves __count__ af: __items__",
     "Boxes.GBGoods.MadeFromTT": "Ligger ikke sådan i dit inventar endnu, men laves af disse genstande. Et valgsæt tæller for hver bygning, det tilbyder.",
     "Boxes.GBGoods.Missing": "__amount__ mangler",
+    "Boxes.GBGoods.MovedTT": "Grøn: bygninger i din by, der allerede er flyttet til en anden tidsalder og leverer disse varer",
     "Boxes.GBGoods.NoCandidates": "Ingen bygning giver varer fra denne tidsalder.",
     "Boxes.GBGoods.NoDemand": "Intet behov",
     "Boxes.GBGoods.NoGBs": "Der står ingen storslået bygning i din by. Vælg “Alle tidsaldre” for alligevel at sammenligne bygninger.",

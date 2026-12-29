@@ -825,6 +825,7 @@
     "Boxes.GBGoods.MadeFromPart": "うち__count__個の作成元：__items__",
     "Boxes.GBGoods.MadeFromTT": "まだこの形ではインベントリになく、これらのアイテムから作ります。セレクションキットは、選べるすべての建物で数えられます。",
     "Boxes.GBGoods.Missing": "__amount__不足",
+    "Boxes.GBGoods.MovedTT": "緑：すでに時代を変えた、この物資を生産するあなたの都市の建物",
     "Boxes.GBGoods.NoCandidates": "この時代の物資を生産する建物はありません。",
     "Boxes.GBGoods.NoDemand": "必要なし",
     "Boxes.GBGoods.NoGBs": "あなたの都市に大建築物がありません。それでも建物を比較するには「すべての時代」を選んでください。",
