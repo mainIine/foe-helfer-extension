@@ -110,10 +110,10 @@ let GBGoods = {
 	/** @type {number} number of level unlocks per great building the demand covers */
 	Horizon: 1,
 
-	/** @type {string} order of the inventory buildings: 'perDay' or 'perTile' */
+	/** @type {string} order of the buildings standing in the same era: 'perDay' or 'perTile' */
 	SortBy: 'perDay',
 
-	/** @type {Object<string, boolean>} era id => card body visible (unset: open while goods are missing) */
+	/** @type {Object<string, boolean>} era id => card body visible, remembered once the player toggles it (unset: open while goods are missing) */
 	Expanded: {},
 
 	/** @type {Object<string, boolean>} era id => all inventory buildings listed */
@@ -214,6 +214,7 @@ let GBGoods = {
 				.on('click', '.gbg-header', (e) => {
 					const card = $(e.currentTarget).closest('.gbg-card');
 					GBGoods.Expanded[card.data('era')] = !card.hasClass('open');
+					GBGoods.SaveOptions();
 					GBGoods.Render();
 				})
 				.on('click', '.gbg-more', (e) => {
@@ -229,7 +230,8 @@ let GBGoods = {
 
 
 	/**
-	 * Restores the remembered display options, unknown values are ignored.
+	 * Restores the remembered display options and the opened and closed eras,
+	 * unknown values are ignored.
 	 */
 	LoadOptions: () => {
 		let saved = {};
@@ -244,6 +246,18 @@ let GBGoods = {
 		for (const [option, values] of Object.entries(GBGoods.Options)) {
 			if (values.includes(saved[option])) GBGoods[option] = saved[option];
 		}
+
+		GBGoods.Expanded = Object.fromEntries(Object.entries(saved.Expanded || {}).filter(([, open]) => typeof open === 'boolean'));
+	},
+
+
+	/**
+	 * Remembers the display options and which eras the player opened or closed.
+	 */
+	SaveOptions: () => {
+		localStorage.setItem('GBGoodsSettings', JSON.stringify(
+			Object.fromEntries([...Object.keys(GBGoods.Options), 'Expanded'].map(key => [key, GBGoods[key]]))
+		));
 	},
 
 
@@ -254,13 +268,7 @@ let GBGoods = {
 	 */
 	SetOption: (option, value) => {
 		GBGoods[option] = value;
-		localStorage.setItem('GBGoodsSettings', JSON.stringify(
-			Object.fromEntries(Object.keys(GBGoods.Options).map(key => [key, GBGoods[key]]))
-		));
-
-		// the era list changes with the filter and the demand, so the manual toggles no longer fit
-		if (option !== 'SortBy') GBGoods.Expanded = {};
-
+		GBGoods.SaveOptions();
 		GBGoods.Render();
 	},
 
@@ -651,16 +659,19 @@ let GBGoods = {
 	/**
 	 * Ranks buildings by the goods of an era they yield. Every building counts in
 	 * the era it yields the most of these goods in (buildings producing goods of
-	 * the previous or next era stand one era off). A building of the city only
-	 * counts where it would yield more of these goods than it does where it stands.
+	 * the previous or next era stand one era off), with equal yields in the era
+	 * closest to the goods. A building of the city only counts where it would yield
+	 * more of these goods than it does where it stands. The list is grouped by the
+	 * era the buildings have to stand in, starting with the era of the goods.
 	 * @param {number} eraId era id of the goods
 	 * @param {{entityId: string, stock: number, made: (Object[]|undefined), ids: (Array|undefined), remaining: (number[]|undefined), fromEra: (number|undefined), standing: (Object|undefined)}[]} sources
 	 *        buildings from the inventory (see InventoryBuildings, with made) and of the city (see MovableCityBuildings, with ids, remaining, fromEra and standing)
 	 * @param {Object<string, {stock: number}>} kits kit stock (see KitInfo)
-	 * @returns {GBGoodsCandidate[]} best first
+	 * @returns {GBGoodsCandidate[]} sorted by era (the era of the goods first, then the closest ones), best first within each era
 	 */
 	Candidates: (eraId, sources, kits) => {
 		const noKits = { steps: [], total: 0, possible: true, alternative: null };
+		const distance = (buildingEra) => Math.abs(buildingEra - eraId);
 		const candidates = [];
 
 		for (const { entityId, stock, made = [], ids = [], remaining = [], fromEra, standing = {} } of sources) {
@@ -676,7 +687,8 @@ let GBGoods = {
 				if (perDay < 1 || (inCity && (buildingEra === fromEra || perDay <= yieldsNow))) continue;
 
 				const route = (yields.changeable ? GBGoods.KitRoute(buildingEra, kits, fromEra) : noKits);
-				if (best === null || perDay > best.perDay || (perDay === best.perDay && route.total < best.kits.total)) {
+				if (best === null || perDay > best.perDay
+					|| (perDay === best.perDay && (distance(buildingEra) - distance(best.buildingEra) || route.total - best.kits.total) < 0)) {
 					best = { perDay: perDay, buildingEra: buildingEra, kits: route, goods: goods };
 				}
 			}
@@ -710,7 +722,11 @@ let GBGoods = {
 
 		const key = GBGoods.SortBy;
 
-		return candidates.sort((a, b) => (b[key] - a[key]) || (a.kits.total - b.kits.total) || a.name.localeCompare(b.name));
+		return candidates.sort((a, b) => (distance(a.buildingEra) - distance(b.buildingEra))
+			|| (a.buildingEra - b.buildingEra)
+			|| (b[key] - a[key])
+			|| (a.kits.total - b.kits.total)
+			|| a.name.localeCompare(b.name));
 	},
 
 
@@ -781,7 +797,7 @@ let GBGoods = {
 	 * of the city with the buildings already moved for these goods, and the ranked
 	 * buildings.
 	 * @param {GBGoodsEra} era
-	 * @param {GBGoodsCandidate[]} candidates buildings yielding goods of the era, best first
+	 * @param {GBGoodsCandidate[]} candidates buildings yielding goods of the era, in the order of Candidates
 	 * @param {Object<string, {stock: number, name: string, icon: string}>} kits see KitInfo
 	 * @param {number} production goods of the era the city yields per day
 	 * @param {Object[]} working buildings of the city standing in another era than the player's that yield goods of the era (see MovableCityBuildings)
@@ -878,10 +894,11 @@ let GBGoods = {
 
 
 	/**
-	 * Renders the ranked buildings of an era as a table. Only the best ones are
-	 * listed until "show more" is clicked.
+	 * Renders the ranked buildings of an era as a table, with a line between the
+	 * eras the buildings have to stand in. Only the first ones are listed until
+	 * "show more" is clicked.
 	 * @param {GBGoodsEra} era
-	 * @param {GBGoodsCandidate[]} candidates best first
+	 * @param {GBGoodsCandidate[]} candidates in the order of Candidates
 	 * @param {Object<string, {stock: number, name: string, icon: string}>} kits see KitInfo
 	 * @returns {string} HTML
 	 */
@@ -907,7 +924,11 @@ let GBGoods = {
 		if (withDays) h.push(`<th class="text-right" title="${HTML.i18nTooltip(i18n('Boxes.GBGoods.ColDaysTT'))}">${i18n('Boxes.GBGoods.ColDays')}</th>`);
 		h.push('</tr></thead><tbody>');
 
-		for (const candidate of rows) {
+		for (const [index, candidate] of rows.entries()) {
+			const rowClasses = [];
+			if (candidate.fromEra !== null) rowClasses.push('gbg-city');
+			if (index > 0 && rows[index - 1].buildingEra !== candidate.buildingEra) rowClasses.push('gbg-divider');
+
 			const average = (candidate.random ? `<span class="gbg-muted" title="${HTML.i18nTooltip(i18n('Boxes.GBGoods.AverageTT'))}">Ø </span>` : '');
 			const others = Object.entries(candidate.others)
 				.map(([eraId, amount]) => `+ ${GBGoods.Format(Math.round(amount))} ${GBGoods.EraName(Number(eraId))}`)
@@ -925,7 +946,7 @@ let GBGoods = {
 					+ (yieldsThere !== '' ? ', ' + HTML.i18nReplacer(i18n('Boxes.GBGoods.InCityYields'), { goods: yieldsThere }) : '');
 			}
 
-			h.push(`<tr${candidate.fromEra !== null ? ' class="gbg-city"' : ''}>`);
+			h.push(`<tr class="${rowClasses.join(' ')}">`);
 			if (withEyes) h.push(`<td class="gbg-eye-cell">${GBGoods.MarkerButton(candidate.ids)}</td>`);
 			h.push(`<td class="gbg-icon-cell"><img class="gbg-building-icon" loading="lazy" src="${candidate.icon}" alt=""></td>`);
 			h.push(`<td class="gbg-building fh-tooltip game-cursor" data-meta_id="${candidate.entityId}" data-era="${eraName}" data-callback_tt="Tooltips.buildingTT">`);
