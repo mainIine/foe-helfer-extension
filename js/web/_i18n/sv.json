@@ -814,6 +814,7 @@
     "Boxes.GBGoods.MadeFromPart": "__count__ av dem skapas av: __items__",
     "Boxes.GBGoods.MadeFromTT": "Finns inte så här i ditt inventarie än, utan skapas av de här föremålen. Ett väljarkit räknas för varje byggnad det erbjuder.",
     "Boxes.GBGoods.Missing": "__amount__ saknas",
+    "Boxes.GBGoods.MovedTT": "Grönt: byggnader i din stad som redan flyttats till en annan era och ger detta gods",
     "Boxes.GBGoods.NoCandidates": "Ingen byggnad ger gods från den här eran.",
     "Boxes.GBGoods.NoDemand": "Inget behov",
     "Boxes.GBGoods.NoGBs": "Det finns ingen Mäktig byggnad i din stad. Välj ”Alla eror” för att jämföra byggnader ändå.",

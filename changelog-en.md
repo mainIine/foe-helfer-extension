@@ -9,6 +9,8 @@
 - Efficiency rating: the export contains the ID of the building
 - Stock alarm: message when goods, treasury goods or units run low and when currencies are almost full, also on your phone if you like (Push Hub or 🔔 in the statistics)
 - GB Goods Planner: buildings are sorted by era, the matching one first, then by goods
+- GB Goods Planner: buildings already moved to another era are listed on top in green
+- GB Goods Planner: rows can be marked with a click
 
 **Bugfixes**
 

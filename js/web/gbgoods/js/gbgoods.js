@@ -89,6 +89,7 @@
  * @property {Object<string, number>} others goods of other eras the building yields in that era, per era id
  * @property {GBGoodsKitRoute} kits kits needed to bring the building to that era
  * @property {string} limited hint for time or collection limited buildings, '' otherwise
+ * @property {boolean} done true for buildings of the city already moved for these goods (see GBGoods.MovedBuildings)
  */
 
 /**
@@ -115,6 +116,9 @@ let GBGoods = {
 
 	/** @type {Object<string, boolean>} era id => card body visible, remembered once the player toggles it (unset: open while goods are missing) */
 	Expanded: {},
+
+	/** @type {Object<string, boolean>} row key (see RowKey) => row marked by the player, remembered */
+	Marked: {},
 
 	/** @type {Object<string, boolean>} era id => all inventory buildings listed */
 	ShowAll: {},
@@ -221,6 +225,15 @@ let GBGoods = {
 					const eraId = $(e.currentTarget).closest('.gbg-card').data('era');
 					GBGoods.ShowAll[eraId] = !GBGoods.ShowAll[eraId];
 					GBGoods.Render();
+				})
+				.on('click', '.gbg-table tbody tr', (e) => {
+					// the eye of a row marks the buildings in the city instead
+					if ($(e.target).closest('.gbg-show').length > 0) return;
+
+					const row = $(e.currentTarget).toggleClass('highlight-row');
+					if (row.hasClass('highlight-row')) GBGoods.Marked[row.data('row')] = true;
+					else delete GBGoods.Marked[row.data('row')];
+					GBGoods.SaveOptions();
 				}),
 			$('<div />').attr('id', 'gbGoodsBottombar')
 		);
@@ -230,8 +243,8 @@ let GBGoods = {
 
 
 	/**
-	 * Restores the remembered display options and the opened and closed eras,
-	 * unknown values are ignored.
+	 * Restores the remembered display options, the opened and closed eras and the
+	 * marked rows, unknown values are ignored.
 	 */
 	LoadOptions: () => {
 		let saved = {};
@@ -247,16 +260,19 @@ let GBGoods = {
 			if (values.includes(saved[option])) GBGoods[option] = saved[option];
 		}
 
-		GBGoods.Expanded = Object.fromEntries(Object.entries(saved.Expanded || {}).filter(([, open]) => typeof open === 'boolean'));
+		for (const flags of ['Expanded', 'Marked']) {
+			GBGoods[flags] = Object.fromEntries(Object.entries(saved[flags] || {}).filter(([, value]) => typeof value === 'boolean'));
+		}
 	},
 
 
 	/**
-	 * Remembers the display options and which eras the player opened or closed.
+	 * Remembers the display options, which eras the player opened or closed and the
+	 * marked rows.
 	 */
 	SaveOptions: () => {
 		localStorage.setItem('GBGoodsSettings', JSON.stringify(
-			Object.fromEntries([...Object.keys(GBGoods.Options), 'Expanded'].map(key => [key, GBGoods[key]]))
+			Object.fromEntries([...Object.keys(GBGoods.Options), 'Expanded', 'Marked'].map(key => [key, GBGoods[key]]))
 		));
 	},
 
@@ -694,40 +710,100 @@ let GBGoods = {
 			}
 			if (best === null) continue;
 
-			const meta = MainParser.CityEntities[entityId];
-			const size = CityBuildings.setSize(meta);
-			const tiles = (size.width * size.length) || 1;
-
 			candidates.push({
-				entityId: entityId,
-				name: meta.name,
-				icon: GBGoods.BuildingIcon(meta),
+				...GBGoods.BuildingRow(eraId, entityId, best.buildingEra, best.goods),
 				stock: stock,
 				made: made,
 				ids: ids,
 				remaining: remaining,
 				fromEra: (inCity ? fromEra : null),
 				standing: standing,
-				size: { label: `${size.length}x${size.width}`, tiles: tiles },
-				perDay: best.perDay,
-				perTile: best.perDay / tiles,
 				gain: best.perDay - yieldsNow,
-				random: yields.random,
-				buildingEra: best.buildingEra,
-				others: Object.fromEntries(Object.entries(best.goods).filter(([id, amount]) => Number(id) !== eraId && amount >= 1)),
 				kits: best.kits,
-				limited: GBGoods.LimitedHint(meta)
+				done: false
 			});
 		}
 
+		return GBGoods.SortRows(eraId, candidates);
+	},
+
+
+	/**
+	 * Buildings of the city already moved to another era than the player's that
+	 * yield goods of an era where they stand, as rows for the table of that era.
+	 * @param {number} eraId era id of the goods
+	 * @param {Object[]} city buildings of the city (see MovableCityBuildings)
+	 * @returns {GBGoodsCandidate[]} in the order of Candidates
+	 */
+	MovedBuildings: (eraId, city) => GBGoods.SortRows(eraId, city
+		.filter(building => building.shifted && building.standing[eraId] >= 1)
+		.map(({ entityId, stock, ids, remaining, fromEra, standing }) => ({
+			...GBGoods.BuildingRow(eraId, entityId, fromEra, standing),
+			stock: stock,
+			made: [],
+			ids: ids,
+			remaining: remaining,
+			fromEra: fromEra,
+			standing: standing,
+			gain: standing[eraId],
+			kits: GBGoods.KitRoute(fromEra, {}, fromEra),
+			done: true
+		}))),
+
+
+	/**
+	 * The part of a table row that only depends on the building and the era it stands in.
+	 * @param {number} eraId era id of the goods
+	 * @param {string} entityId city entity id of the building
+	 * @param {number} buildingEra era id the building stands in or has to stand in
+	 * @param {Object<string, number>} goods goods per day the building yields in that era, per era id of the goods
+	 * @returns {Object} see GBGoodsCandidate
+	 */
+	BuildingRow: (eraId, entityId, buildingEra, goods) => {
+		const meta = MainParser.CityEntities[entityId];
+		const size = CityBuildings.setSize(meta);
+		const tiles = (size.width * size.length) || 1;
+
+		return {
+			entityId: entityId,
+			name: meta.name,
+			icon: GBGoods.BuildingIcon(meta),
+			size: { label: `${size.length}x${size.width}`, tiles: tiles },
+			perDay: goods[eraId],
+			perTile: goods[eraId] / tiles,
+			random: GBGoods.BuildingYields(entityId).random,
+			buildingEra: buildingEra,
+			others: Object.fromEntries(Object.entries(goods).filter(([id, amount]) => Number(id) !== eraId && amount >= 1)),
+			limited: GBGoods.LimitedHint(meta)
+		};
+	},
+
+
+	/**
+	 * Sorts table rows by the era the buildings (have to) stand in, the era of the
+	 * goods first, then the closest ones, and within an era by the selected order.
+	 * @param {number} eraId era id of the goods
+	 * @param {GBGoodsCandidate[]} rows
+	 * @returns {GBGoodsCandidate[]} the same array
+	 */
+	SortRows: (eraId, rows) => {
 		const key = GBGoods.SortBy;
 
-		return candidates.sort((a, b) => (distance(a.buildingEra) - distance(b.buildingEra))
+		return rows.sort((a, b) => (Math.abs(a.buildingEra - eraId) - Math.abs(b.buildingEra - eraId))
 			|| (a.buildingEra - b.buildingEra)
 			|| (b[key] - a[key])
 			|| (a.kits.total - b.kits.total)
 			|| a.name.localeCompare(b.name));
 	},
+
+
+	/**
+	 * Key a marked row is remembered under.
+	 * @param {number} eraId era id of the goods
+	 * @param {GBGoodsCandidate} candidate
+	 * @returns {string}
+	 */
+	RowKey: (eraId, candidate) => [eraId, candidate.entityId, candidate.fromEra ?? '', candidate.done ? 'done' : ''].join('|'),
 
 
 	/**
@@ -782,7 +858,7 @@ let GBGoods = {
 				GBGoods.Candidates(era.eraId, sources, kits),
 				kits,
 				production[era.eraId] || 0,
-				city.filter(building => building.shifted && building.standing[era.eraId] >= 1)
+				GBGoods.MovedBuildings(era.eraId, city)
 			)).join('')
 			: `<div class="no-data"><em>${i18n(GBGoods.EraFilter === 'missing' ? 'Boxes.GBGoods.NothingMissing' : 'Boxes.GBGoods.NoGBs')}</em></div>`
 		).scrollTop(scroll);
@@ -794,16 +870,16 @@ let GBGoods = {
 	/**
 	 * Renders one era as a card: clickable header with the goods stock and the
 	 * state of the demand, below it the great buildings, the current production
-	 * of the city with the buildings already moved for these goods, and the ranked
-	 * buildings.
+	 * of the city, and the buildings: the ones already moved for these goods, then
+	 * the ranked ones.
 	 * @param {GBGoodsEra} era
 	 * @param {GBGoodsCandidate[]} candidates buildings yielding goods of the era, in the order of Candidates
 	 * @param {Object<string, {stock: number, name: string, icon: string}>} kits see KitInfo
 	 * @param {number} production goods of the era the city yields per day
-	 * @param {Object[]} working buildings of the city standing in another era than the player's that yield goods of the era (see MovableCityBuildings)
+	 * @param {GBGoodsCandidate[]} moved buildings already moved for these goods (see MovedBuildings)
 	 * @returns {string} HTML
 	 */
-	BuildCard: (era, candidates, kits, production, working) => {
+	BuildCard: (era, candidates, kits, production, moved) => {
 		const expanded = GBGoods.Expanded[era.eraId] ?? (era.missing > 0);
 		const h = [];
 
@@ -827,13 +903,11 @@ let GBGoods = {
 			h.push('<div class="gbg-body">');
 			h.push(era.gbs.map(gb => GBGoods.BuildGBLine(gb)).join(''));
 			h.push(`<div class="gbg-production">${HTML.i18nReplacer(i18n('Boxes.GBGoods.CityProduction'), { amount: GBGoods.Format(Math.round(production)) })}`);
-			if (working.length > 0) {
-				h.push(' ' + i18n('Boxes.GBGoods.Working') + ' ' + working.map(building =>
-					`${GBGoods.MarkerButton(building.ids)}${building.stock}× ${HTML.escapeHtml(MainParser.CityEntities[building.entityId].name)} (${GBGoods.Format(Math.round(building.standing[era.eraId] * building.stock))})`
-				).join(', '));
+			if (moved.length > 0) {
+				h.push(` ${i18n('Boxes.GBGoods.Working')} ${GBGoods.Format(Math.round(moved.reduce((sum, row) => sum + row.perDay * row.stock, 0)))}`);
 			}
 			h.push('</div>');
-			h.push(GBGoods.BuildCandidateTable(era, candidates, kits));
+			h.push(GBGoods.BuildCandidateTable(era, candidates, kits, moved));
 			h.push('</div>');
 		}
 
@@ -894,28 +968,30 @@ let GBGoods = {
 
 
 	/**
-	 * Renders the ranked buildings of an era as a table, with a line between the
-	 * eras the buildings have to stand in. Only the first ones are listed until
-	 * "show more" is clicked.
+	 * Renders the buildings of an era as a table, with a line between the eras the
+	 * buildings have to stand in: in green and always complete the ones already
+	 * moved for these goods, below them the ranked ones, of which only the first
+	 * are listed until "show more" is clicked. A click on a row marks it.
 	 * @param {GBGoodsEra} era
 	 * @param {GBGoodsCandidate[]} candidates in the order of Candidates
 	 * @param {Object<string, {stock: number, name: string, icon: string}>} kits see KitInfo
+	 * @param {GBGoodsCandidate[]} moved buildings already moved for these goods (see MovedBuildings)
 	 * @returns {string} HTML
 	 */
-	BuildCandidateTable: (era, candidates, kits) => {
-		if (candidates.length === 0) {
+	BuildCandidateTable: (era, candidates, kits, moved) => {
+		if (candidates.length === 0 && moved.length === 0) {
 			return `<div class="gbg-none"><em>${i18n('Boxes.GBGoods.NoCandidates')}</em></div>`;
 		}
 
 		const showAll = !!GBGoods.ShowAll[era.eraId];
-		const rows = (showAll ? candidates : candidates.slice(0, GBGoods.TopCount));
+		const rows = [...moved, ...(showAll ? candidates : candidates.slice(0, GBGoods.TopCount))];
 		const withDays = (era.missing > 0);
 		// a column of eyes in front of the icons once a listed building stands in the city
 		const withEyes = rows.some(candidate => candidate.ids.length > 0);
 		const h = [];
 
 		h.push('<table class="foe-table gbg-table"><thead><tr>');
-		h.push(`<th colspan="${withEyes ? 3 : 2}" title="${HTML.i18nTooltip(i18n('Boxes.GBGoods.ColBuildingTT'))}">${i18n('Boxes.GBGoods.ColBuilding')}</th>`);
+		h.push(`<th colspan="${withEyes ? 3 : 2}" title="${HTML.i18nTooltip(`${i18n('Boxes.GBGoods.ColBuildingTT')}\n${i18n('Boxes.GBGoods.MovedTT')}`)}">${i18n('Boxes.GBGoods.ColBuilding')}</th>`);
 		h.push(`<th class="text-center">${i18n('Boxes.GBGoods.ColSize')}</th>`);
 		h.push(`<th class="text-center">${i18n('Boxes.GBGoods.ColCount')}</th>`);
 		h.push(`<th class="text-right">${i18n('Boxes.GBGoods.ColPerDay')}</th>`);
@@ -925,9 +1001,12 @@ let GBGoods = {
 		h.push('</tr></thead><tbody>');
 
 		for (const [index, candidate] of rows.entries()) {
-			const rowClasses = [];
-			if (candidate.fromEra !== null) rowClasses.push('gbg-city');
-			if (index > 0 && rows[index - 1].buildingEra !== candidate.buildingEra) rowClasses.push('gbg-divider');
+			const rowKey = GBGoods.RowKey(era.eraId, candidate);
+			const previous = rows[index - 1];
+			const rowClasses = ['game-cursor'];
+			if (candidate.done) rowClasses.push('bg-green');
+			if (previous && (previous.buildingEra !== candidate.buildingEra || previous.done !== candidate.done)) rowClasses.push('gbg-divider');
+			if (GBGoods.Marked[rowKey]) rowClasses.push('highlight-row');
 
 			const average = (candidate.random ? `<span class="gbg-muted" title="${HTML.i18nTooltip(i18n('Boxes.GBGoods.AverageTT'))}">Ø </span>` : '');
 			const others = Object.entries(candidate.others)
@@ -943,17 +1022,17 @@ let GBGoods = {
 					.join(', ');
 
 				inCity = HTML.i18nReplacer(i18n('Boxes.GBGoods.InCity'), { era: GBGoods.EraName(candidate.fromEra) })
-					+ (yieldsThere !== '' ? ', ' + HTML.i18nReplacer(i18n('Boxes.GBGoods.InCityYields'), { goods: yieldsThere }) : '');
+					+ (yieldsThere !== '' && !candidate.done ? ', ' + HTML.i18nReplacer(i18n('Boxes.GBGoods.InCityYields'), { goods: yieldsThere }) : '');
 			}
 
-			h.push(`<tr class="${rowClasses.join(' ')}">`);
+			h.push(`<tr class="${rowClasses.join(' ')}" data-row="${rowKey}">`);
 			if (withEyes) h.push(`<td class="gbg-eye-cell">${GBGoods.MarkerButton(candidate.ids)}</td>`);
 			h.push(`<td class="gbg-icon-cell"><img class="gbg-building-icon" loading="lazy" src="${candidate.icon}" alt=""></td>`);
 			h.push(`<td class="gbg-building fh-tooltip game-cursor" data-meta_id="${candidate.entityId}" data-era="${eraName}" data-callback_tt="Tooltips.buildingTT">`);
 			h.push(`<span class="gbg-building-name">${HTML.escapeHtml(candidate.name)}</span>`);
 			h.push(GBGoods.LimitedBadge(candidate));
 			// buildings yielding goods of the previous or next era stand one era off
-			if (candidate.buildingEra !== era.eraId) {
+			if (candidate.buildingEra !== era.eraId && !candidate.done) {
 				h.push(`<span class="gbg-other-era text-warning">${HTML.i18nReplacer(i18n('Boxes.GBGoods.BuildingEra'), { era: GBGoods.EraName(candidate.buildingEra) })}</span>`);
 			}
 			if (others !== '') h.push(`<span class="gbg-others">${others}</span>`);
@@ -964,7 +1043,9 @@ let GBGoods = {
 			h.push(`<td class="text-center">${GBGoods.Format(candidate.stock)}</td>`);
 			h.push(`<td class="text-right gbg-per-day">${average}${GBGoods.Format(Math.round(candidate.perDay))}</td>`);
 			h.push(`<td class="text-right">${GBGoods.Format(Math.round(candidate.perTile * 10) / 10)}</td>`);
-			h.push(`<td>${GBGoods.KitsCell(candidate.kits, kits)}</td>`);
+			h.push(`<td>${candidate.done
+				? `<span class="text-success" title="${HTML.i18nTooltip(i18n('Boxes.GBGoods.MovedTT'))}">✓</span>`
+				: GBGoods.KitsCell(candidate.kits, kits)}</td>`);
 			if (withDays) h.push(`<td class="text-right">${GBGoods.Format(Math.ceil(era.missing / candidate.gain))}</td>`);
 			h.push('</tr>');
 		}
