@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Ingen FP-produksjoner er ferdige",
     "Boxes.BlueGalaxy.OlderGoods": "Varer fra tidligere tidsaldre",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Verdi av 1 vare fra tidligere tidsaldre (i FP)",
+    "Boxes.BlueGalaxy.Preferred": "Vis foretrukne bygninger øverst",
+    "Boxes.BlueGalaxy.PreferredTT": "Disse bygningene står øverst på listen til du har samlet dem inn – også om andre gir mer.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Denne verdien brukes til å rangere bygninger som produserer varer. Hvor mange FP er én vare verdt for deg?",
     "Boxes.BlueGalaxy.Title": "Blå galakse-hjelper",
     "Boxes.BonusService.aid_goods": "Gjenværende hjelp med varer fra Våpenhviletårnet",

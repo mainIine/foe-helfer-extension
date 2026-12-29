@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Nejsou ukončeny žádné výroby BV",
     "Boxes.BlueGalaxy.OlderGoods": "Zboží ze starších věků",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Hodnota 1 zboží ze starších věků (v BV)",
+    "Boxes.BlueGalaxy.Preferred": "Zobrazit preferované budovy nahoře",
+    "Boxes.BlueGalaxy.PreferredTT": "Tyto budovy zůstávají na začátku seznamu, dokud je nesesbíráte – i když jiné vynesou více.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Tato hodnota se používá pro hodnocení budov vyrábějících zboží. Jakou hodnotu má 1ks zboží v BV?",
     "Boxes.BlueGalaxy.Title": "Pomocník pro Modrou galaxii",
     "Boxes.BonusService.aid_goods": "Zbývá pomocníků pro Věž smíru",

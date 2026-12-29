@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "ยังไม่มีผลผลิต FP ที่เสร็จแล้ว",
     "Boxes.BlueGalaxy.OlderGoods": "สินค้าจากยุคก่อนหน้า",
     "Boxes.BlueGalaxy.OlderGoodsValue": "มูลค่าของสินค้ายุคก่อนหน้า 1 ชิ้น (เป็น FP)",
+    "Boxes.BlueGalaxy.Preferred": "แสดงอาคารที่ต้องการไว้บนสุด",
+    "Boxes.BlueGalaxy.PreferredTT": "อาคารเหล่านี้จะอยู่บนสุดของรายการจนกว่าคุณจะเก็บเกี่ยว แม้อาคารอื่นจะให้ผลผลิตมากกว่า",
     "Boxes.BlueGalaxy.TTGoodsValue": "ค่านี้ใช้จัดอันดับอาคารที่ผลิตสินค้า สำหรับคุณ สินค้า 1 ชิ้นมีค่ากี่ FP?",
     "Boxes.BlueGalaxy.Title": "ตัวช่วยกาแล็กซีสีน้ำเงิน",
     "Boxes.BonusService.aid_goods": "หอสงบศึก: จำนวนความช่วยเหลือที่ได้สินค้าที่เหลืออยู่",

@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Não há produções de PF finalizadas",
     "Boxes.BlueGalaxy.OlderGoods": "Bens de eras anteriores",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Valor de 1 bem de eras anteriores (em PF)",
+    "Boxes.BlueGalaxy.Preferred": "Mostrar edifícios preferidos no topo",
+    "Boxes.BlueGalaxy.PreferredTT": "Estes edifícios ficam no topo da lista até você coletá-los, mesmo que outros rendam mais.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Este valor é usado para classificar edifícios que produzem bens. Quantos PF vale um bem para você?",
     "Boxes.BlueGalaxy.Title": "Ajuda Galáxia Azul",
     "Boxes.BonusService.aid_goods": "Quantidade de Ajudas da Torre da Trégua sobrando",

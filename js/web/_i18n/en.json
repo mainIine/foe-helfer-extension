@@ -234,6 +234,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "There are no finished FP productions",
     "Boxes.BlueGalaxy.OlderGoods": "Goods from earlier ages",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Rating value of 1 good from prior ages (in FP)",
+    "Boxes.BlueGalaxy.Preferred": "Show preferred buildings on top",
+    "Boxes.BlueGalaxy.PreferredTT": "These buildings stay at the top of the list until you have collected them – even if others yield more.",
     "Boxes.BlueGalaxy.TTGoodsValue": "This value is used for ranking buildings producing goods. How many FP is one good worth to you?",
     "Boxes.BlueGalaxy.Title": "Blue Galaxy Helper",
     "Boxes.BonusService.aid_goods": "Amount of Aides from Truce Tower left",

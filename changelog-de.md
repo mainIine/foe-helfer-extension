@@ -14,6 +14,7 @@
 - LG-Güterplaner: Gebäude sind nach Zeitalter sortiert, das passende zuerst, dann nach Gütern
 - LG-Güterplaner: Bereits umgestellte Gebäude stehen grün oben in der Liste
 - LG-Güterplaner: Zeilen lassen sich per Klick markieren
+- Blaue Galaxie: Bevorzugte Gebäude auswählen, sie stehen dann ganz oben (Zahnrad der Box)
 
 **Bugfixes**
 

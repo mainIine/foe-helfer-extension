@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Valmiita FP-tuotantoja ei ole",
     "Boxes.BlueGalaxy.OlderGoods": "Aiempien aikakausien tavarat",
     "Boxes.BlueGalaxy.OlderGoodsValue": "1 aiemman aikakauden tavaran arvo (FP:nä)",
+    "Boxes.BlueGalaxy.Preferred": "Näytä suosikkirakennukset ylimpänä",
+    "Boxes.BlueGalaxy.PreferredTT": "Nämä rakennukset pysyvät luettelon kärjessä, kunnes olet kerännyt ne – vaikka muut tuottaisivat enemmän.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Tätä arvoa käytetään tavaroita tuottavien rakennusten arvioinnissa. Montako FP:tä yksi tavara on sinulle arvoinen?",
     "Boxes.BlueGalaxy.Title": "Sininen galaksi -apuri",
     "Boxes.BonusService.aid_goods": "Aselevon tornin jäljellä olevat avustukset tavaroilla",

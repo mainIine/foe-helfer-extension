@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Tamamlanmış FP üretimi yok",
     "Boxes.BlueGalaxy.OlderGoods": "Önceki çağların ürünleri",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Önceki çağlara ait 1 ürünün değeri (FP cinsinden)",
+    "Boxes.BlueGalaxy.Preferred": "Tercih edilen binaları en üstte göster",
+    "Boxes.BlueGalaxy.PreferredTT": "Bu binalar, diğerleri daha fazla verse bile, siz toplayana kadar listenin en üstünde kalır.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Bu değer, ürün üreten binaları değerlendirmek için kullanılır. Bir ürün sizin için kaç FP değerinde?",
     "Boxes.BlueGalaxy.Title": "Mavi Galaksi Yardımcısı",
     "Boxes.BonusService.aid_goods": "Ateşkes Kulesi: kalan ürünlü yardım sayısı",

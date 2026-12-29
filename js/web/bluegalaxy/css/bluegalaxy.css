@@ -106,6 +106,29 @@
     max-width: 60px;
 }
 
+/* choice of the preferred buildings */
+#bluegalaxySettingsBox #BGPreferredSearch {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#bluegalaxySettingsBox #BGPreferredList {
+    max-height: 190px;
+    margin-top: 4px;
+    overflow: hidden auto;
+}
+
+#bluegalaxySettingsBox #BGPreferredList label {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 2px 0;
+}
+
+#bluegalaxySettingsBox #BGPreferredList small {
+    opacity: 0.7;
+}
+
 #bluegalaxy table th.icon span {
     display: inline-block;
     min-width: 30px;

@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "完了したFPの生産はありません",
     "Boxes.BlueGalaxy.OlderGoods": "以前の時代の物資",
     "Boxes.BlueGalaxy.OlderGoodsValue": "以前の時代の物資1個の評価値（FP換算）",
+    "Boxes.BlueGalaxy.Preferred": "優先する建物を一番上に表示",
+    "Boxes.BlueGalaxy.PreferredTT": "これらの建物は、ほかの建物の方が多く産出する場合でも、回収するまでリストの一番上に表示されます。",
     "Boxes.BlueGalaxy.TTGoodsValue": "この値は、物資を生産する建物の評価に使われます。あなたにとって物資1個は何FPの価値がありますか？",
     "Boxes.BlueGalaxy.Title": "ブルーギャラクシー ヘルパー",
     "Boxes.BonusService.aid_goods": "休戦の塔：物資による支援の残り回数",

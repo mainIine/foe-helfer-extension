@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Er zijn geen FP producties die klaar zijn",
     "Boxes.BlueGalaxy.OlderGoods": "Goederen uit een vroeger tijdperk",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Beoordelingswaarde van 1 grondstof uit een vroeger tijdperk (in FP)",
+    "Boxes.BlueGalaxy.Preferred": "Voorkeursgebouwen bovenaan tonen",
+    "Boxes.BlueGalaxy.PreferredTT": "Deze gebouwen staan bovenaan de lijst tot je ze hebt verzameld – ook als andere meer opleveren.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Deze waarde wordt gebruikt voor het rangschikken van gebouwen die grondstoffen produceren. Hoeveel FP is een grondstof waard voor jou?",
     "Boxes.BlueGalaxy.Title": "Blauwe Melkweg hulp",
     "Boxes.BonusService.aid_goods": "Aantal keer Helpen over uit Truce Tower",

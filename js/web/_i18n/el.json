@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Δεν έχουν ολοκληρωθεί οι παραγωγές FP",
     "Boxes.BlueGalaxy.OlderGoods": "Αγαθά από προηγούμενες εποχές",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Αξία 1 αγαθού από προηγούμενες εποχές (σε FP)",
+    "Boxes.BlueGalaxy.Preferred": "Εμφάνιση προτιμώμενων κτιρίων στην κορυφή",
+    "Boxes.BlueGalaxy.PreferredTT": "Αυτά τα κτίρια μένουν στην κορυφή της λίστας μέχρι να τα συλλέξετε – ακόμη κι αν άλλα αποδίδουν περισσότερα.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Αυτή η τιμή χρησιμοποιείται για την κατάταξη κτιρίων που παράγουν αγαθά. Πόσα FP αξίζει 1 αγαθό για εσάς;",
     "Boxes.BlueGalaxy.Title": "Βοηθός Μπλε Γαλαξία",
     "Boxes.BonusService.aid_goods": "Υπόλοιπο Βοηθειών από τον Πύργο Ανακωχής",

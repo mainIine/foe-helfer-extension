@@ -234,6 +234,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Es sind keine FP Produktionen fertig",
     "Boxes.BlueGalaxy.OlderGoods": "Güter aus früheren Zeitaltern",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Bewertung Güter aus früheren Zeitaltern in FP",
+    "Boxes.BlueGalaxy.Preferred": "Bevorzugte Gebäude oben anzeigen",
+    "Boxes.BlueGalaxy.PreferredTT": "Diese Gebäude stehen ganz oben in der Liste, bis du sie eingesammelt hast – auch wenn andere mehr abwerfen.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Dieser Wert dient zur Bewertung von Gebäuden, die Güter produzieren. Wieviele FP ist dir ein Gut wert?",
     "Boxes.BlueGalaxy.Title": "Blaue Galaxie Helfer",
     "Boxes.BonusService.aid_goods": "Friedensturm: übrige Hilfen mit Gütern",

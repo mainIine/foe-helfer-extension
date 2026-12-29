@@ -14,6 +14,7 @@
 - GB Goods Planner: buildings are sorted by era, the matching one first, then by goods
 - GB Goods Planner: buildings already moved to another era are listed on top in green
 - GB Goods Planner: rows can be marked with a click
+- Blue Galaxy: choose preferred buildings to keep them on top of the list (cog of the box)
 
 **Bugfixes**
 

@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Nie sú ukončené žiadne produkcie na BV",
     "Boxes.BlueGalaxy.OlderGoods": "Tovar z predchádzajúcich ér",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Hodnota 1 tovaru z predchádzajúcich ér (v BV)",
+    "Boxes.BlueGalaxy.Preferred": "Zobraziť preferované budovy hore",
+    "Boxes.BlueGalaxy.PreferredTT": "Tieto budovy zostávajú na začiatku zoznamu, kým ich nezozbierate – aj keď iné prinesú viac.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Táto hodnota sa využíva na hodnotenie budov, ktoré vyrábajú tovary. Koľko BV je hodné 1 ks tovaru?",
     "Boxes.BlueGalaxy.Title": "Pomocník Modrej Galaxie",
     "Boxes.BonusService.aid_goods": "Počet zostávajúcich podpor z veže prímeria",

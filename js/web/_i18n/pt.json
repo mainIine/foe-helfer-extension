@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Não existe nenhuma produção de PF acabada",
     "Boxes.BlueGalaxy.OlderGoods": "Mercadorias de eras anteriores",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Valor de avaliação de 1 bem de eras anteriores (em PF)",
+    "Boxes.BlueGalaxy.Preferred": "Mostrar edifícios preferidos no topo",
+    "Boxes.BlueGalaxy.PreferredTT": "Estes edifícios ficam no topo da lista até os recolheres, mesmo que outros rendam mais.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Este valor é utilizado para classificar os edifícios que produzem mercadorias. Quantos PFs é que uma mercadoria vale para si?",
     "Boxes.BlueGalaxy.Title": "Ajudante da Galáxia Azul",
     "Boxes.BonusService.aid_goods": "Número de ajudas da Torre do Armistício restantes",

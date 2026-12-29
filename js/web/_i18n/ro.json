@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Nu există producții PF terminate",
     "Boxes.BlueGalaxy.OlderGoods": "Bunuri din ere anterioare",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Valoarea unui bun din erele anterioare (în PF)",
+    "Boxes.BlueGalaxy.Preferred": "Afișează sus clădirile preferate",
+    "Boxes.BlueGalaxy.PreferredTT": "Aceste clădiri rămân în capul listei până când le colectați, chiar dacă altele aduc mai mult.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Această valoare este utilizată pentru clasarea clădirilor care produc bunuri. Câte PF valorează pentru dvs. un bun?",
     "Boxes.BlueGalaxy.Title": "Ajutor pentru Galaxia Albastră",
     "Boxes.BonusService.aid_goods": "Ajutoare din Turnul de Armistițiu rămase",

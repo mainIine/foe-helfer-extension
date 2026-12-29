@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Нет завершенных производств СО",
     "Boxes.BlueGalaxy.OlderGoods": "Товары предыдущих эпох",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Стоимость одного товара предыдущих эпох",
+    "Boxes.BlueGalaxy.Preferred": "Показывать избранные здания сверху",
+    "Boxes.BlueGalaxy.PreferredTT": "Эти здания остаются вверху списка, пока вы не соберёте с них продукцию, даже если другие приносят больше.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Это значение используется для выявления коэффициента зданий, производящих товары. Какова примерная стоимость 1 товара в СО?",
     "Boxes.BlueGalaxy.Title": "Синяя Галактика",
     "Boxes.BonusService.aid_goods": "Остаток количества помощи Башни перемирия",

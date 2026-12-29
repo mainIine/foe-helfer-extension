@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Aucune production de PF terminée",
     "Boxes.BlueGalaxy.OlderGoods": "Ressources des âges précédents",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Valeur de 1 ressources d'un âge inférieur (en PF)",
+    "Boxes.BlueGalaxy.Preferred": "Afficher les bâtiments préférés en haut",
+    "Boxes.BlueGalaxy.PreferredTT": "Ces bâtiments restent en haut de la liste jusqu'à ce que vous les ayez récoltés, même si d'autres rapportent plus.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Cette valeur est utilisée pour classer les bâtiments produisant des ressources. Combien de PF vaut une ressource pour vous ?",
     "Boxes.BlueGalaxy.Title": "Aide Galaxie Bleue",
     "Boxes.BonusService.aid_goods": "Nombre d'aides restantes de la Tour de la Trêve",

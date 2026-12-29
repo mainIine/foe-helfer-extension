@@ -51,6 +51,8 @@ const BlueGalaxy = {
 	// only such a box may close itself again when the charges run out
 	AutoOpened: false,
 	sort: JSON.parse(localStorage.getItem('BlueGalaxySorting') || '{"col":null,"order":null}'),
+	// keys of the preferred buildings (see PreferredKey)
+	Preferred: JSON.parse(localStorage.getItem('BlueGalaxyPreferred') || '[]'),
 
 
 	/**
@@ -114,7 +116,11 @@ const BlueGalaxy = {
 			});
 
 			// all other settings: save and recalculate immediately on click/change
-			$('#bluegalaxy').on('change', '#bluegalaxySettingsBox input:not(.bg-goods-value)', () => BlueGalaxy.SaveSettings());
+			$('#bluegalaxy').on('change', '#bluegalaxySettingsBox > p input:not(.bg-goods-value)', () => BlueGalaxy.SaveSettings());
+
+			// preferred buildings in the settings: filter the list while typing, save every tick
+			$('#bluegalaxy').on('input', '#BGPreferredSearch', (e) => BlueGalaxy.FilterPreferredList(e.currentTarget));
+			$('#bluegalaxy').on('change', '#BGPreferredList input', (e) => BlueGalaxy.SetPreferred(e.currentTarget.value, e.currentTarget.checked));
 
 			// A building should be marked in the city, fall back to the city map box if unsupported
 			$('#bluegalaxy').on('click', '.foe-table .show-entity', async function () {
@@ -161,7 +167,10 @@ const BlueGalaxy = {
 		const Boosted = (amount, percent, perGood = false) => amount + (perGood ? Math.round(amount / 5 * percent / 100) * 5 : Math.round(amount * percent / 100));
 		const showBGFragments = JSON.parse(localStorage.getItem('showBGFragments') || 'true');
 		const showBGNextGoods = JSON.parse(localStorage.getItem('showBGNextGoods') || 'true');
+		const showBGPreferred = JSON.parse(localStorage.getItem('showBGPreferred') || 'false');
 		const MaxBgList = parseInt(localStorage.getItem('MaxBgList') || 50);
+		// a building that needs longer than this has just been collected
+		const MaxTime = 23.5 * 3600;
 
 		let Buildings = [];
 
@@ -248,9 +257,12 @@ const BlueGalaxy = {
 				}
 			}
 
-			if (GoodsSum > 0 || NextGoodsSum > 0 || FP > 0 || FragmentAmount > 0 || OlderGoodsSum > 0) {
+			const preferred = showBGPreferred && CityEntity.state.times.in < MaxTime && BlueGalaxy.Preferred.includes(BlueGalaxy.PreferredKey(CityEntity));
+
+			if (preferred || GoodsSum > 0 || NextGoodsSum > 0 || FP > 0 || FragmentAmount > 0 || OlderGoodsSum > 0) {
 				Buildings.push({
 					building: CityEntity,
+					preferred: preferred,
 					ID: CityEntity.id,
 					EntityID: CityEntity.entityId,
 					name: CityEntity.name,
@@ -271,10 +283,13 @@ const BlueGalaxy = {
 
 		if (BlueGalaxy.DoubleCollections > 0) {
 			// Hide everything above 23h
-			Buildings = Buildings.filter(b => (b.FP > 0 || b.Goods > 0 || b.NextGoods > 0 || b.GuildGoods > 0 || b.FragmentAmount > 0) && b.In < 23.5 * 3600);
+			Buildings = Buildings.filter(b => b.preferred || ((b.FP > 0 || b.Goods > 0 || b.NextGoods > 0 || b.GuildGoods > 0 || b.FragmentAmount > 0) && b.In < MaxTime));
 		}
 
 		Buildings.sort((a, b) => {
+			// the preferred buildings stay on top in every sorting
+			if (a.preferred !== b.preferred) return b.preferred - a.preferred;
+
 			const { col, order } = BlueGalaxy.sort;
 
 			if (!col) return b.CombinedValue - a.CombinedValue;
@@ -321,13 +336,14 @@ const BlueGalaxy = {
 			'</thead>');
 		table.push('<tbody class="bg-group">');
 
-		for (let i = 0; i < MaxBgList && i < Buildings.length; i++) {
-			const b = Buildings[i];
+		const rowCount = Math.max(MaxBgList, Buildings.filter(b => b.preferred).length);
+
+		for (const b of Buildings.slice(0, rowCount)) {
 			const isPolivated = b.building.state.isPolivated;
 
-			table.push('<tr class="vertical-middle">');
+			table.push(`<tr class="vertical-middle${b.preferred ? ' bg-green' : ''}">`);
 			table.push(`<td>${isPolivated !== undefined ? (isPolivated ? '<span class="text-bright">★</span>' : '☆') : ''}</td>`);
-			table.push(`<td class="fh-tooltip" data-meta_id="${b.EntityID}" data-text="${b.name.replace(/[. -]/g, '')}" data-callback_tt="BlueGalaxy.BuildingImageTT">${b.name}</td>`);
+			table.push(`<td class="fh-tooltip" data-meta_id="${b.EntityID}" data-text="${b.name.replace(/[. -]/g, '')}" data-callback_tt="BlueGalaxy.BuildingImageTT">${b.preferred ? '📌 ' : ''}${b.name}</td>`);
 
 			if (showBGFragments) {
 				// showBuildingItems may return false, indexing it then yields undefined
@@ -429,12 +445,85 @@ const BlueGalaxy = {
 
 
 	/**
+	 * Key a preferred building is remembered under. Buildings of the same kind standing
+	 * in the same era share it, so the choice survives moving or rebuilding them.
+	 *
+	 * @param {Object} building - Building from MainParser.CityBuildingsData.
+	 * @returns {string} The key.
+	 */
+	PreferredKey: (building) => `${building.entityId}|${building.eraName}`,
+
+
+	/**
+	 * Adds a building to the preferred ones or removes it, and refreshes the list.
+	 *
+	 * @param {string} key - See PreferredKey.
+	 * @param {boolean} preferred - True adds the building, false removes it.
+	 */
+	SetPreferred: (key, preferred) => {
+		BlueGalaxy.Preferred = BlueGalaxy.Preferred.filter(entry => entry !== key);
+		if (preferred) BlueGalaxy.Preferred.push(key);
+
+		localStorage.setItem('BlueGalaxyPreferred', JSON.stringify(BlueGalaxy.Preferred));
+		BlueGalaxy.CalcBody();
+	},
+
+
+	/**
+	 * Renders the search field and the checkboxes to choose the preferred buildings:
+	 * every producing building of the city once per era, the chosen ones first.
+	 *
+	 * @returns {string} HTML
+	 */
+	PreferredPicker: () => {
+		const groups = {};
+
+		for (const building of Object.values(MainParser.CityBuildingsData)) {
+			const key = BlueGalaxy.PreferredKey(building);
+			const chosen = BlueGalaxy.Preferred.includes(key);
+
+			if (['main_building', 'greatbuilding', 'off_grid'].includes(building.type) || !(building.state.production || chosen)) continue;
+
+			const eraId = Technologies.Eras[building.eraName] || 0;
+			groups[key] ??= { key, chosen, name: building.name, eraId, era: (eraId > 0 ? i18n(`Eras.${eraId}`) : ''), count: 0 };
+			groups[key].count++;
+		}
+
+		const rows = Object.values(groups)
+			.sort((a, b) => (b.chosen - a.chosen) || a.name.localeCompare(b.name) || (a.eraId - b.eraId))
+			.map(({ key, chosen, name, era, count }) =>
+				`<label><input type="checkbox" value="${key}"${chosen ? ' checked' : ''}> <span>${count > 1 ? `${count}× ` : ''}${HTML.escapeHtml(name)} <small>${era}</small></span></label>`);
+
+		return `<input type="text" id="BGPreferredSearch" autocomplete="off" placeholder="${HTML.i18nTooltip(i18n('Boxes.CitySearch.Placeholder'))}">
+				<div id="BGPreferredList">${rows.join('')}</div>
+				<em class="no-match" style="display:none">${i18n('Boxes.CitySearch.NoMatch')}</em>`;
+	},
+
+
+	/**
+	 * Only shows the buildings whose name or era contains the text of the search field.
+	 *
+	 * @param {HTMLInputElement} input - The search field.
+	 */
+	FilterPreferredList: (input) => {
+		const term = input.value.trim().toLowerCase();
+		const labels = $(input).siblings('#BGPreferredList').children();
+		const matches = labels.filter((i, label) => label.textContent.toLowerCase().includes(term));
+
+		labels.not(matches).hide();
+		matches.show();
+		$(input).siblings('.no-match').toggle(matches.length === 0);
+	},
+
+
+	/**
 	 * Renders the settings box content.
 	 */
 	ShowSettings: () => {
 		const autoOpen = Settings.GetSetting('ShowBlueGalaxyHelper');
 		const showBGFragments = JSON.parse(localStorage.getItem('showBGFragments') || 'true');
 		const showBGNextGoods = JSON.parse(localStorage.getItem('showBGNextGoods') || 'true');
+		const showBGPreferred = JSON.parse(localStorage.getItem('showBGPreferred') || 'false');
 		const MaxBgList = localStorage.getItem('MaxBgList') || 50;
 
 		const goodsValueInput = (id, property, label, value) => {
@@ -451,6 +540,8 @@ const BlueGalaxy = {
 		h.push(`<p><input id="autoStartBGHelper" name="autoStartBGHelper" value="1" type="checkbox" ${(autoOpen === true) ? ' checked="checked"' : ''} /> <label for="autoStartBGHelper">${i18n('Boxes.Settings.Autostart')}</label></p>`);
 		h.push(`<p><input id="showBGFragments" name="showBGFragments" value="1" type="checkbox" ${(showBGFragments === true) ? ' checked="checked"' : ''} /> <label for="showBGFragments">${i18n('Boxes.Settings.showBGFragments')}</label></p>`);
 		h.push(`<p><input id="showBGNextGoods" name="showBGNextGoods" value="1" type="checkbox" ${(showBGNextGoods === true) ? ' checked="checked"' : ''} /> <label for="showBGNextGoods">${i18n('Boxes.Settings.showBGNextGoods')}</label></p>`);
+		h.push(`<p title="${HTML.i18nTooltip(i18n('Boxes.BlueGalaxy.PreferredTT'))}"><input id="showBGPreferred" name="showBGPreferred" value="1" type="checkbox" ${(showBGPreferred === true) ? ' checked="checked"' : ''} /> <label for="showBGPreferred">${i18n('Boxes.BlueGalaxy.Preferred')}</label></p>`);
+		h.push(`<div id="BGPreferred"${showBGPreferred ? '' : ' style="display:none"'}>${BlueGalaxy.PreferredPicker()}</div>`);
 
 		$('#bluegalaxySettingsBox').html(h.join(''));
 	},
@@ -464,6 +555,8 @@ const BlueGalaxy = {
 		localStorage.setItem('MaxBgList', Math.max(1, parseInt($('#MaxBgList').val()) || 50));
 		localStorage.setItem('showBGFragments', String($('#showBGFragments').is(':checked')));
 		localStorage.setItem('showBGNextGoods', String($('#showBGNextGoods').is(':checked')));
+		localStorage.setItem('showBGPreferred', String($('#showBGPreferred').is(':checked')));
+		$('#BGPreferred').toggle($('#showBGPreferred').is(':checked'));
 
 		// drop a stored sorting on the now hidden column
 		if (!$('#showBGNextGoods').is(':checked') && BlueGalaxy.sort.col === 'NextGoods') {

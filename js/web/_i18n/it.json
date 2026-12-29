@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Non ci sono altre produzioni di PF completate",
     "Boxes.BlueGalaxy.OlderGoods": "Beni di epoche precedenti",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Valore di valutazione di 1 bene da età precedenti (in FP)",
+    "Boxes.BlueGalaxy.Preferred": "Mostra in alto gli edifici preferiti",
+    "Boxes.BlueGalaxy.PreferredTT": "Questi edifici restano in cima alla lista finché non li hai raccolti, anche se altri rendono di più.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Questo valore è usato per valutare la produzione di beni delle costruzioni. Quanti PF sono una buona produzione per te?",
     "Boxes.BlueGalaxy.Title": "Helper Blue Galaxy",
     "Boxes.BonusService.aid_goods": "Quantità di assisti rimasti dalla Torre della Tregua",

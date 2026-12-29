@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Det finns inga färdiga FP produktioner",
     "Boxes.BlueGalaxy.OlderGoods": "Gods från tidigare eror",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Kursvärde på 1 gods från föregående eror (FP)",
+    "Boxes.BlueGalaxy.Preferred": "Visa föredragna byggnader överst",
+    "Boxes.BlueGalaxy.PreferredTT": "De här byggnaderna ligger överst i listan tills du har samlat in dem – även om andra ger mer.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Detta värde används för att ranka varu-byggnader. Hur många FP är en vara värd för dig?",
     "Boxes.BlueGalaxy.Title": "Den blå galaxen Hjälpreda",
     "Boxes.BonusService.aid_goods": "Återstående antal försök från Vapenvilans torn",

@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Nie ma skończonych produkcji PR",
     "Boxes.BlueGalaxy.OlderGoods": "Towary z poprzedniej epoki",
     "Boxes.BlueGalaxy.OlderGoodsValue": "Wartość 1 towaru z poprzedniej epoki (w PR)",
+    "Boxes.BlueGalaxy.Preferred": "Pokazuj preferowane budynki na górze",
+    "Boxes.BlueGalaxy.PreferredTT": "Te budynki pozostają na górze listy, dopóki ich nie zbierzesz – nawet jeśli inne dają więcej.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Ta wartość jest używana do oceniania budynków produkujących towary. Ile PR jest warty jeden towar dla Ciebie?",
     "Boxes.BlueGalaxy.Title": "Pomocnik Błękitnej Galaktyki",
     "Boxes.BonusService.aid_goods": "Truce Tower: pozostałe towary za wsparcie",

@@ -239,6 +239,8 @@
     "Boxes.BlueGalaxy.NoProductionsDone": "Nincs elkészült FP termelés",
     "Boxes.BlueGalaxy.OlderGoods": "Korábbi korok árui",
     "Boxes.BlueGalaxy.OlderGoodsValue": "1 termék értéke a korábbi korokból (FP-ben)",
+    "Boxes.BlueGalaxy.Preferred": "Előnyben részesített épületek felül",
+    "Boxes.BlueGalaxy.PreferredTT": "Ezek az épületek a lista tetején maradnak, amíg be nem gyűjtöd őket – akkor is, ha mások többet hoznak.",
     "Boxes.BlueGalaxy.TTGoodsValue": "Ezt az értéket az árut előállító épületek rangsorolására használják. Hány FP-t ér egy termék neked?",
     "Boxes.BlueGalaxy.Title": "Kék Galaxis segítő",
     "Boxes.BonusService.aid_goods": "Barátság tornya: maradék segítségek száma",
