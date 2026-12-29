@@ -814,6 +814,7 @@
     "Boxes.GBGoods.MadeFromPart": "Niistä __count__ syntyy näistä: __items__",
     "Boxes.GBGoods.MadeFromTT": "Ei vielä sellaisenaan inventaariossasi, vaan syntyy näistä esineistä. Valintapaketti lasketaan jokaiselle rakennukselle, jota se tarjoaa.",
     "Boxes.GBGoods.Missing": "Puuttuu __amount__",
+    "Boxes.GBGoods.MovedTT": "Vihreä: kaupunkisi rakennukset, jotka on jo siirretty toiselle aikakaudelle ja jotka tuottavat näitä tavaroita",
     "Boxes.GBGoods.NoCandidates": "Mikään rakennus ei tuota tämän aikakauden tavaroita.",
     "Boxes.GBGoods.NoDemand": "Ei tarvetta",
     "Boxes.GBGoods.NoGBs": "Kaupungissasi ei ole suurrakennusta. Valitse ”Kaikki aikakaudet” vertaillaksesi rakennuksia silti.",

@@ -229,6 +229,21 @@
 	white-space: nowrap;
 }
 
+/* buildings of the city already moved for these goods (tr.bg-green) */
+#gbGoods .gbg-table .bg-green .gbg-building-name,
+#gbGoods .gbg-table .bg-green .gbg-in-city {
+	color: var(--success);
+}
+
+/* row marked by a click, the bar also shows on green rows */
+#gbGoods .gbg-table .highlight-row td {
+	background-color: var(--table-bg-highlight);
+}
+
+#gbGoods .gbg-table .highlight-row td:first-child {
+	box-shadow: inset 4px 0 0 0 var(--sunflower);
+}
+
 /* first building of the next era the buildings have to stand in */
 #gbGoods .gbg-table .gbg-divider td {
 	border-top: 2px solid var(--sunflower);
@@ -258,7 +273,7 @@
 	opacity: 0.7;
 }
 
-/* eye that marks the buildings of the city with arrows: own column in front of the icons, inline in the production line */
+/* eye that marks the buildings of the city with arrows: own column in front of the icons */
 #gbGoods .gbg-eye-cell {
 	width: 24px;
 	padding: 1px 0 1px 4px;
@@ -278,15 +293,6 @@
 	width: 20px;
 	height: 20px;
 	vertical-align: middle;
-}
-
-#gbGoods .gbg-production .gbg-show {
-	margin-right: 3px;
-}
-
-#gbGoods .gbg-production .gbg-show img {
-	width: 15px;
-	height: 15px;
 }
 
 /* time left of a time limited building of the city */

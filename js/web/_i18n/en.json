@@ -921,6 +921,7 @@
     "Boxes.GBGoods.MadeFrom": "Made from: __items__",
     "Boxes.GBGoods.MadeFromPart": "__count__ of them made from: __items__",
     "Boxes.GBGoods.MadeFromTT": "Not in your inventory like this yet, it is made from these items. A selection kit counts for every building it offers.",
+    "Boxes.GBGoods.MovedTT": "Green: buildings of your city already moved to another era that yield these goods",
     "Boxes.GBGoods.Missing": "__amount__ missing",
     "Boxes.GBGoods.NoCandidates": "No building yields goods of this era.",
     "Boxes.GBGoods.NoDemand": "No demand",

@@ -814,6 +814,7 @@
     "Boxes.GBGoods.MadeFromPart": "Dont __count__ obtenus à partir de : __items__",
     "Boxes.GBGoods.MadeFromTT": "Il ne figure pas encore dans votre inventaire sous cette forme, mais il est fabriqué à partir de ces objets. Un kit de sélection compte pour chaque bâtiment qu’il permet de construire.",
     "Boxes.GBGoods.Missing": "__amount__ manquant",
+    "Boxes.GBGoods.MovedTT": "Vert : bâtiments de votre ville ayant déjà changé d'ère et qui produisent ces ressources",
     "Boxes.GBGoods.NoCandidates": "Aucun bâtiment ne produit de ressources de cette ère.",
     "Boxes.GBGoods.NoDemand": "Aucun besoin",
     "Boxes.GBGoods.NoGBs": "Il n'y a pas de Grand Monument dans votre ville. Sélectionnez « Toutes les ères» pour comparer les bâtiments malgré tout.",

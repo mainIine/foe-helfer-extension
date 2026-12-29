@@ -814,6 +814,7 @@
     "Boxes.GBGoods.MadeFromPart": "Közülük __count__ ebből jön létre: __items__",
     "Boxes.GBGoods.MadeFromTT": "Ebben a formában még nincs a raktáradban, hanem ezekből a tárgyakból jön létre. Egy választókészlet minden általa kínált épületnél beszámít.",
     "Boxes.GBGoods.Missing": "Hiányzik: __amount__",
+    "Boxes.GBGoods.MovedTT": "Zöld: a városod már átállított épületei, amelyek ezeket az árukat termelik",
     "Boxes.GBGoods.NoCandidates": "Egyetlen épület sem termel ilyen kori árut.",
     "Boxes.GBGoods.NoDemand": "Nincs igény",
     "Boxes.GBGoods.NoGBs": "A városodban nincs nevezetes épület. Válaszd a „Minden kor” lehetőséget, ha mégis össze szeretnéd hasonlítani az épületeket.",

@@ -814,6 +814,7 @@
     "Boxes.GBGoods.MadeFromPart": "__count__ dintre ele se obțin din: __items__",
     "Boxes.GBGoods.MadeFromTT": "Nu se află încă așa în inventarul dvs., ci se obține din aceste articole. Un pachet de selecție contează la fiecare clădire pe care o oferă.",
     "Boxes.GBGoods.Missing": "lipsesc __amount__",
+    "Boxes.GBGoods.MovedTT": "Verde: clădiri din orașul dvs. deja mutate în altă eră, care produc aceste bunuri",
     "Boxes.GBGoods.NoCandidates": "Nicio clădire nu produce bunuri din această eră.",
     "Boxes.GBGoods.NoDemand": "Niciun necesar",
     "Boxes.GBGoods.NoGBs": "În orașul dvs. nu există nicio clădire legendară. Alegeți „Toate erele” pentru a compara totuși clădirile.",
