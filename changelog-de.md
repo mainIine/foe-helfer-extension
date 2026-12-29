@@ -8,6 +8,7 @@
 - Gildengefechte: Snapshot-Log mit jedem einzelnen Eintrag exportieren (Zahnrad der Box)
 - Effizienzbewertung: Der Export enthält die ID des Gebäudes
 - Bestandsalarm: Meldung bei knappen Gütern, Gildengütern und Einheiten und bei fast vollen Währungen, auf Wunsch auch aufs Handy (Push-Zentrale oder 🔔 in der Statistik)
+- LG-Güterplaner: Gebäude sind nach Zeitalter sortiert, das passende zuerst, dann nach Gütern
 
 **Bugfixes**
 
@@ -23,6 +24,7 @@
 - Statistik: Schmal gezogenes ausgelagertes Fenster schneidet die Buttons nicht mehr ab
 - Gildengefechte: Kalender im Snapshot-Log markiert den gewählten Zeitraum
 - Kalender: Anzahl der Tage steht beim Auswählen in deiner Sprache
+- LG-Güterplaner: Auf- und zugeklappte Zeitalter bleiben auch nach dem Neuladen des Spiels so
 
 ---
 

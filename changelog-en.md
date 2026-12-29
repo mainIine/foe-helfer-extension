@@ -8,6 +8,7 @@
 - Guild Battlegrounds: export of the snapshot log with every single entry (cog of the box)
 - Efficiency rating: the export contains the ID of the building
 - Stock alarm: message when goods, treasury goods or units run low and when currencies are almost full, also on your phone if you like (Push Hub or 🔔 in the statistics)
+- GB Goods Planner: buildings are sorted by era, the matching one first, then by goods
 
 **Bugfixes**
 
@@ -23,6 +24,7 @@
 - Statistics: a narrow pop-out window no longer cuts off the buttons
 - Guild Battlegrounds: the calendar in the snapshot log marks the selected date range
 - Calendar: the number of days is shown in your language while selecting
+- GB Goods Planner: opened and closed eras stay that way, even after reloading the game
 
 ---
 
