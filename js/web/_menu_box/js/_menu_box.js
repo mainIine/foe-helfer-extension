@@ -134,6 +134,9 @@ let _menu_box = {
 			}
 		});
 
+		// jQuery UI checks the first icon to learn that they lie side by side, which fails while that one is dragged
+		$('#menu_boxBody').sortable('instance')._isFloating = () => true;
+
 		HiddenRewards.SetCounter();
 		BlueGalaxy.SetCounter();
 	},

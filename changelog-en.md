@@ -38,6 +38,7 @@
 - GB Goods Planner: the “Days” column is fully visible in Spanish and French, too
 - Blue Galaxy: collected buildings no longer return to the list after half an hour
 - Historical Allies: your own allies no longer count for single buildings in other players' cities
+- Menu: moved icons land exactly where you drop them in the bottom bar and the box, too
 
 ---
 

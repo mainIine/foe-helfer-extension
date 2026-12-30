@@ -38,6 +38,7 @@
 - LG-Güterplaner: Spalte „Tage“ ist auch auf Spanisch und Französisch ganz zu sehen
 - Blaue Galaxie: Eingesammelte Gebäude tauchen nicht mehr nach einer halben Stunde wieder in der Liste auf
 - Historische Verbündete: Deine Verbündeten zählen in fremden Städten nicht mehr bei Gebäuden mit
+- Menü: Verschobene Icons landen auch in der unteren Leiste und in der Box genau dort, wo du sie loslässt
 
 ---
 
