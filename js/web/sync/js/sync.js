@@ -39,7 +39,7 @@ IndexDB.getDB().then(() => Sync.Start());
 
 /**
  * Device sync: keeps the collected data of a player (statistics, events, guild data) the
- * same on all devices, stored in the Google Drive of the player (see "Drive" in background.js).
+ * same on all devices, stored in the cloud storage of the player (see "Drive" in background.js).
  *
  * Every device only writes its own files and merges the files of the others into its
  * databases, so no device can overwrite what another one collected. Rows are merged one by
@@ -63,7 +63,12 @@ let Sync = {
 	/** @type {?{connected: boolean, waiting: boolean, error: ?string, device: string, deviceName: string}} answer of background.js */
 	Account: null,
 
-	/** @type {{device: string, deviceName: string, modified: number, size: number}[]} devices with files in the Drive */
+	/** @type {Object<string, string>} storage services on offer: id => brand name, which is the same in every language */
+	Services: {
+		google: 'Google Drive',
+	},
+
+	/** @type {{device: string, deviceName: string, modified: number, size: number}[]} devices with files in the storage */
 	Devices: [],
 
 	/** @type {?string} error code of the last sync, see Boxes.Sync.Error.* */
@@ -84,7 +89,7 @@ let Sync = {
 	/** @type {number} last failed sync (ms) */
 	FailedAt: 0,
 
-	/** @type {?number} timer that waits for the end of the Google login */
+	/** @type {?number} timer that waits for the end of the login */
 	LoginTimer: null,
 
 	/** @type {string[]} localStorage keys holding the last ranking; its timestamp is under the same key plus "Timestamp" */
@@ -843,7 +848,7 @@ let Sync = {
 
 
 	/**
-	 * Opens the Google login in a new tab.
+	 * Opens the login of the storage service in a new tab.
 	 *
 	 * @returns {Promise<void>}
 	 */
@@ -903,7 +908,7 @@ let Sync = {
 	/**
 	 * Ends the sync on this device; the data collected so far stays here.
 	 *
-	 * @param {boolean} wipe also delete the files of all devices in the Drive
+	 * @param {boolean} wipe also delete the files of all devices in the storage
 	 * @returns {Promise<void>}
 	 */
 	Disconnect: async (wipe) => {
@@ -939,12 +944,13 @@ let Sync = {
 				<p>${i18n('Boxes.Sync.Intro')}</p>
 				<p class="sync-hint">${i18n('Boxes.Sync.Privacy')}</p>
 				${error}
-				<button class="btn btn-green sync-connect">${i18n(waiting ? 'Boxes.Sync.ConnectAgain' : 'Boxes.Sync.Connect')}</button>
-				${waiting ? `<p class="sync-hint">${i18n('Boxes.Sync.Waiting')}</p>
+				${waiting ? `<button class="btn btn-green sync-connect">${i18n('Boxes.Sync.ConnectAgain')}</button>
+				<p class="sync-hint">${i18n('Boxes.Sync.Waiting')}</p>
 				<div class="sync-code-row">
 					<input type="text" class="sync-code" placeholder="${i18n('Boxes.Sync.CodeLabel')}" value="${HTML.escapeHtml(typed)}" autocomplete="off">
 					<button class="btn sync-code-send">${i18n('Boxes.Sync.CodeSend')}</button>
-				</div>` : ''}
+				</div>` : `<p>${i18n('Boxes.Sync.Connect')}</p>
+				${Object.entries(Sync.Services).map(([id, name]) => `<button class="btn btn-green sync-connect" data-service="${id}">${name}</button>`).join(' ')}`}
 			</div>`);
 			return;
 		}

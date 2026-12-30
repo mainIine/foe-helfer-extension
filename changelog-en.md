@@ -3,7 +3,7 @@
 ##### 5.1.0.0
 **Update**
 
-- New: Device sync – statistics, guild data, investments, FP Collector and more stay the same on all your devices, stored in your own Google Drive
+- New: Device sync – statistics, guild data, investments, FP Collector and more stay the same on all your devices, stored in your own cloud storage
 - Historical Allies: export of the boost matrix as CSV or JSON (cog of the box)
 - FP Investments: export of the open and the finished levels as CSV or JSON (cog of the box)
 - Guild Battlegrounds: export of the snapshot log with every single entry (cog of the box)

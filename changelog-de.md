@@ -3,7 +3,7 @@
 ##### 5.1.0.0
 **Update**
 
-- Neu: Geräte-Sync – Statistik, Gildendaten, Investitionen, FP-Sammler und mehr bleiben auf allen deinen Geräten gleich, gespeichert in deinem eigenen Google Drive
+- Neu: Geräte-Sync – Statistik, Gildendaten, Investitionen, FP-Sammler und mehr bleiben auf allen deinen Geräten gleich, gespeichert in deinem eigenen Cloud-Speicher
 - Historische Verbündete: Boost-Matrix als CSV oder JSON exportieren (Zahnrad der Box)
 - Investitionen: Offene und abgeschlossene Stufen als CSV oder JSON exportieren (Zahnrad der Box)
 - Gildengefechte: Snapshot-Log mit jedem einzelnen Eintrag exportieren (Zahnrad der Box)
