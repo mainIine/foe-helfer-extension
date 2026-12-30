@@ -16,6 +16,7 @@
 - LG-Güterplaner: Zeilen lassen sich per Klick markieren
 - Blaue Galaxie: Bevorzugte Gebäude auswählen, sie stehen dann ganz oben (Zahnrad der Box)
 - Gebäude-Tooltip: Zeigt den eingezogenen historischen Verbündeten mit Bild, Stufe und Kampfwerten
+- Brett-Belohnungen: Abgeholte Belohnungen bleiben mit ✓ durchgestrichen am Ende der Liste
 
 **Bugfixes**
 

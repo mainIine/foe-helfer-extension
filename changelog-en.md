@@ -16,6 +16,7 @@
 - GB Goods Planner: rows can be marked with a click
 - Blue Galaxy: choose preferred buildings to keep them on top of the list (cog of the box)
 - Building tooltip: shows the Historical Ally living there with picture, level and combat boosts
+- Board Rewards: collected rewards stay at the end of the list, ticked and crossed out
 
 **Bugfixes**
 

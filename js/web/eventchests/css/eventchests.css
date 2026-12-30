@@ -80,10 +80,15 @@
 }
 
 #eventpresentsBody tr.used td {
+    text-decoration: line-through;
     background-color: var(--table-bg-success);
     color: var(--success);
-    font-weight: bold;
     opacity: 0.8
+}
+
+/* the tick of a collected reward is not crossed out with its name */
+#eventpresentsBody .collected {
+    display: inline-block;
 }
 
 #eventpresentsBody tr.hidden {

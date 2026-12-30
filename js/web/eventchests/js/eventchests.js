@@ -126,60 +126,53 @@ let EventPresents = {
         EventPresents.BuildBox();
     },
 
-    BuildBox: () => {
-        let h = [];
 
+    /**
+     * Renders the rewards of the board: the ones still to get in the order of the
+     * game, below them the collected ones, ticked and crossed out. The game keeps
+     * collected and destroyed presents in the list until the board is shuffled.
+     */
+    BuildBox: () => {
         // change when needed!
-        const currencyName1 = 'arthur_event_token_common';
-        const currencyName2 = 'arthur_event_token_rare';
+        const currencies = ['arthur_event_token_common', 'arthur_event_token_rare'];
+        const isUsed = present => present.status.value === 'used';
+        const buildingAsset = id => MainParser.CityEntities[id]?.asset_id;
+        const h = [];
 
         h.push('<table class="foe-table">');
-        for (let present of EventPresents.Presents) {
-            let icon, asset;
-            let frag = "";
+        for (const present of [...EventPresents.Presents].sort((a, b) => isUsed(a) - isUsed(b))) {
+            const { reward, status } = present;
+            if (!reward) continue;
 
-            if (present.status.value !== "used") {
-                h.push(`<tr class="${present.status.value}">`);
+            let asset = reward.iconAssetName;
+            let frag = '';
 
-                if(present.reward.type === "unit") {
-                    asset = present.reward.subType
-                } else if (present.reward.type=="building") {
-                    asset =  MainParser.CityEntities[present.reward.subType].asset_id
-                } else {
-                    asset =  present.reward.iconAssetName
-                }
-                if (asset == "icon_fragment") {
-                    if (present.reward.assembledReward.type=="building")
-                        asset = MainParser.CityEntities[present.reward.assembledReward.subType].asset_id
-                    else
-                        asset = present.reward.assembledReward.iconAssetName
-                    frag = '<span class="fragment">'+srcLinks.icons("icon_tooltip_fragment")+'</span>';
-                }
-                icon = `<img src="${srcLinks.getReward(asset)}" alt="">`;
-
-                h.push('<td class="icon">'+ (icon.search("antiquedealer_flag") === -1 ? icon : '') + frag + '</td>');
-                h.push(`<td>
-                    ${present.reward.name} `);
-
-                    let warning = false;
-
-                    // warning for currency overflow
-                    if (present.reward.subType === (currencyName1) || present.reward.subType === (currencyName2)) {
-                        let currency = present.reward.subType;
-                        let currencyInfo = FHResourcesList.find(x => x.id == currency);
-                        let currencyCapAmount = currencyInfo?.abilities?.resourceCap?.amount || null;
-                        if (currencyCapAmount) {
-                            if (ResourceStock[currency] === (currencyCapAmount-1))
-                                warning = true;
-                        }
-                        h.push(`${(currencyCapAmount ? `&middot; <i ${warning ? ' class="danger"' : ''}>${ResourceStock[currency]}/${currencyCapAmount}</i>` : '')}`);
-                    }
-                    h.push(`${(present.status.value === "visible" ? '<img class="visible" src="' + extUrl + 'css/images/hud/open-eye.png" alt="">' : '')}
-                    </td>`);
-                h.push('</tr>');
+            if (reward.type === 'unit') {
+                asset = reward.subType;
+            } else if (reward.type === 'building') {
+                asset = buildingAsset(reward.subType);
+            } else if (asset === 'icon_fragment') {
+                const assembled = reward.assembledReward;
+                asset = (assembled.type === 'building' ? buildingAsset(assembled.subType) : assembled.iconAssetName);
+                frag = `<span class="fragment">${srcLinks.icons('icon_tooltip_fragment')}</span>`;
             }
-        }
 
+            const icon = `<img src="${srcLinks.getReward(asset)}" alt="">`;
+
+            h.push(`<tr class="${status.value}">`);
+            h.push(`<td class="icon">${icon.includes('antiquedealer_flag') ? '' : icon}${frag}</td>`);
+            h.push(`<td>${isUsed(present) ? '<span class="collected">✓</span> ' : ''}${reward.name} `);
+
+            // stock of the event currency, with a warning one below the cap
+            if (!isUsed(present) && currencies.includes(reward.subType)) {
+                const stock = ResourceStock[reward.subType];
+                const cap = FHResourcesList.find(x => x.id === reward.subType)?.abilities?.resourceCap?.amount;
+                if (cap) h.push(`&middot; <i${stock === cap - 1 ? ' class="danger"' : ''}>${stock}/${cap}</i>`);
+            }
+
+            if (status.value === 'visible') h.push(`<img class="visible" src="${extUrl}css/images/hud/open-eye.png" alt="">`);
+            h.push('</td></tr>');
+        }
         h.push('</table>');
 
         $('#eventpresentsBody').html(h.join(''));
