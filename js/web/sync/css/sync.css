@@ -1,0 +1,53 @@
+/*
+ * **************************************************************************************
+ * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * You may use, distribute and modify this code under the
+ * terms of the AGPL license.
+ *
+ * See file LICENSE.md or go to
+ * https://github.com/mainIine/foe-helfer-extension/blob/master/LICENSE.md
+ * for full license details.
+ *
+ * **************************************************************************************
+ */
+
+#Sync {
+	top: 15%;
+	left: 35%;
+	width: 440px;
+}
+
+#Sync .sync-content {
+	padding: 10px;
+}
+
+#Sync .sync-content p {
+	margin: 0 0 10px;
+}
+
+#Sync .sync-hint {
+	font-size: 12px;
+	color: var(--text-medium);
+}
+
+#Sync .sync-state {
+	font-weight: bold;
+}
+
+#Sync .sync-error {
+	color: var(--sunflower);
+}
+
+#Sync .sync-code-row {
+	display: flex;
+	gap: 6px;
+}
+
+#Sync .sync-code {
+	flex: 1;
+	min-width: 0;
+}
+
+#Sync small {
+	color: var(--text-medium);
+}

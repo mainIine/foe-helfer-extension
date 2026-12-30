@@ -2,7 +2,7 @@
 	"name": "__MSG_appName__",
 	"description": "__MSG_appDesc__",
 	"default_locale": "en",
-	"version": "5.0.4.0",
+	"version": "5.1.0.0",
 	"manifest_version": 3,
 	"permissions": [
 		"alarms",
@@ -82,6 +82,15 @@
 				"vendor/browser-polyfill/browser-polyfill.min.js",
 				"js/web/_languages/js/_languages.js",
 				"js/inject.js"
+			],
+			"run_at": "document_end"
+		},
+		{
+			"matches": [
+				"https://foe-helper.com/sync/*"
+			],
+			"js": [
+				"js/sync-callback.js"
 			],
 			"run_at": "document_end"
 		}

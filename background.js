@@ -627,6 +627,355 @@ alertsDB.version(1).stores({
 	})();
 
 
+	/**
+	 * @typedef DriveAuth
+	 * @type {object}
+	 * @property {string|null} refresh refresh token of the Google account, null = not connected
+	 * @property {string|null} access current access token
+	 * @property {number} expires end of the access token (ms)
+	 * @property {{state: string, verifier: string, at: number}|null} pending login that waits for its code
+	 * @property {string|null} error error code of the last login, see Drive.connect
+	 */
+
+	/**
+	 * Google Drive as storage of the device sync: login and files. The files live in the
+	 * hidden app folder of the player's own Drive (scope drive.appdata), other files of the
+	 * account stay out of reach. The game page only gets file contents, never a token.
+	 *
+	 * The login works without browser.identity, which Safari does not have: Google sends the
+	 * code to foe-helper.com/sync/, where js/sync-callback.js picks it up. Google wants the
+	 * client secret for every token, so api.foe-rechner.de adds it and passes the request on.
+	 */
+	const Drive = (() => {
+		"use strict";
+		const authKey = 'syncAuth';
+		const deviceKey = 'syncDevice';
+		const api = 'https://api.foe-rechner.de/Sync/';
+		const loginUrl = 'https://accounts.google.com/o/oauth2/v2/auth';
+		const filesUrl = 'https://www.googleapis.com/drive/v3/files';
+		const uploadUrl = 'https://www.googleapis.com/upload/drive/v3/files';
+		const scope = 'https://www.googleapis.com/auth/drive.appdata';
+		const loginWindow = 15 * 60 * 1000;
+		const partPattern = /^[a-z0-9-]{1,40}$/;
+		const emptyAuth = { refresh: null, access: null, expires: 0, pending: null, error: null };
+
+		/**
+		 * @param {Uint8Array} bytes
+		 * @returns {string} base64url without padding
+		 */
+		const base64Url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+		/**
+		 * @param {number} length number of random bytes
+		 * @returns {string}
+		 */
+		const randomText = length => base64Url(crypto.getRandomValues(new Uint8Array(length)));
+
+		/**
+		 * @returns {Promise<DriveAuth>}
+		 */
+		const getAuth = async () => ({ ...emptyAuth, ...(await browser.storage.local.get(authKey))[authKey] });
+
+		/**
+		 * @param {Partial<DriveAuth>} changes
+		 * @returns {Promise<DriveAuth>}
+		 */
+		async function setAuth(changes) {
+			const auth = { ...await getAuth(), ...changes };
+			await browser.storage.local.set({ [authKey]: auth });
+			return auth;
+		}
+
+		/**
+		 * name for the device list, e.g. "Safari · iPad"
+		 * @returns {string}
+		 */
+		function deviceName() {
+			const ua = navigator.userAgent,
+				find = list => (list.find(([pattern]) => pattern.test(ua)) || [])[1],
+				browserName = find([[/Edg\//, 'Edge'], [/OPR\//, 'Opera'], [/Firefox\//, 'Firefox'], [/Chrome\//, 'Chrome'], [/Safari\//, 'Safari']]),
+				// an iPad calls itself a Mac, only its touch screen gives it away
+				system = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'iPad'
+					: find([[/iPad/, 'iPad'], [/iPhone/, 'iPhone'], [/Android/, 'Android'], [/Windows/, 'Windows'], [/CrOS/, 'ChromeOS'], [/Macintosh/, 'macOS'], [/Linux/, 'Linux']]);
+
+			return [browserName, system].filter(Boolean).join(' · ') || 'Browser';
+		}
+
+		/**
+		 * @returns {Promise<string>} random id of this browser profile, part of its file names
+		 */
+		async function deviceId() {
+			const stored = (await browser.storage.local.get(deviceKey))[deviceKey];
+			if (stored) return stored;
+
+			const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
+			await browser.storage.local.set({ [deviceKey]: id });
+			return id;
+		}
+
+		/**
+		 * error with a code the game page has a text for
+		 * @param {string} code 'login', 'offline', 'full' or 'drive'
+		 * @param {string} [detail]
+		 * @returns {Error & {code: string}}
+		 */
+		const failure = (code, detail = '') => Object.assign(new Error(detail || code), { code });
+
+		/**
+		 * fetch that reports a missing connection as 'offline'
+		 * @param {string} url
+		 * @param {RequestInit} [options]
+		 * @returns {Promise<Response>}
+		 */
+		const request = (url, options) => fetch(url, options).catch(e => { throw failure('offline', String(e.message || e)); });
+
+		/**
+		 * POST to the login relay of foe-helper.com
+		 * @param {'config'|'token'} route
+		 * @param {Object} body
+		 * @returns {Promise<Object>} answer with status OK
+		 */
+		async function relay(route, body) {
+			const response = await request(api + route, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(body),
+				}),
+				json = await response.json().catch(() => ({}));
+
+			// "denied": Google takes the code or the refresh token no longer, only a new login helps
+			if (json.status !== 'OK') throw failure(json.reason === 'denied' ? 'login' : 'offline', json.msg || `HTTP ${response.status}`);
+			return json;
+		}
+
+		/**
+		 * opens the Google login in a new tab
+		 * @returns {Promise<void>}
+		 */
+		async function connect() {
+			const config = await relay('config', {}),
+				verifier = randomText(48),
+				state = randomText(18),
+				challenge = base64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+
+			await setAuth({ pending: { state, verifier, at: Date.now() }, error: null });
+
+			await browser.tabs.create({ url: `${loginUrl}?${new URLSearchParams({
+				client_id: config.client,
+				redirect_uri: config.redirect,
+				response_type: 'code',
+				scope,
+				state,
+				code_challenge: challenge,
+				code_challenge_method: 'S256',
+				// a refresh token only comes with "offline" and a confirmed consent
+				access_type: 'offline',
+				prompt: 'consent',
+			})}` });
+		}
+
+		/**
+		 * finishes the login with the code Google handed out
+		 * @param {string} code
+		 * @param {string} state has to be the one of the login started here
+		 * @returns {Promise<boolean>} true if the account is connected now
+		 */
+		async function finish(code, state) {
+			const { pending } = await getAuth();
+			if (!pending || pending.state !== state || Date.now() - pending.at > loginWindow) return false;
+
+			// a code works only once, so the page and a typed in code must not both use it
+			await setAuth({ pending: null });
+
+			try {
+				const token = await relay('token', { code, verifier: pending.verifier });
+				// the player may untick the permission in the Google dialog
+				if (!token.refresh_token || !String(token.scope || '').includes(scope)) throw failure('login', 'no permission for the app folder');
+
+				await setAuth({ refresh: token.refresh_token, access: token.access_token, expires: Date.now() + token.expires_in * 1000, error: null });
+				return true;
+			}
+			catch (e) {
+				await setAuth({ error: e.code || 'drive' });
+				return false;
+			}
+		}
+
+		/** @type {Promise<string>|null} running refresh, shared by parallel requests */
+		let refreshing = null;
+
+		/**
+		 * @param {boolean} [renew] fetch a new token even if the current one should still work
+		 * @returns {Promise<string>} valid access token
+		 */
+		async function accessToken(renew = false) {
+			const auth = await getAuth();
+			if (!auth.refresh) throw failure('login');
+			if (!renew && auth.access && auth.expires - Date.now() > 60000) return auth.access;
+
+			refreshing ??= relay('token', { refresh: auth.refresh })
+				.then(async token => {
+					await setAuth({ access: token.access_token, expires: Date.now() + token.expires_in * 1000, error: null });
+					return token.access_token;
+				})
+				.catch(async e => {
+					if (e.code === 'login') await setAuth({ refresh: null, access: null, error: 'login' });
+					throw e;
+				})
+				.finally(() => { refreshing = null; });
+
+			return refreshing;
+		}
+
+		/**
+		 * request to the Drive API with the token of the account
+		 * @param {string} url
+		 * @param {RequestInit} [options]
+		 * @returns {Promise<Response>} successful answer
+		 */
+		async function call(url, options = {}) {
+			for (const renew of [false, true]) {
+				const response = await request(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${await accessToken(renew)}` } });
+				if (response.ok) return response;
+				if (response.status === 401 && !renew) continue;
+
+				const reason = (await response.json().catch(() => ({}))).error?.errors?.[0]?.reason || `HTTP ${response.status}`;
+				throw failure(reason === 'storageQuotaExceeded' ? 'full' : 'drive', reason);
+			}
+		}
+
+		/**
+		 * @param {string} server origin of the world
+		 * @param {number} playerId
+		 * @returns {string} start of the file names of a player, e.g. "de12_12345_"
+		 */
+		const prefixOf = (server, playerId) => `${new URL(server).hostname.split('.')[0]}_${playerId}_`;
+
+		/**
+		 * files of a player from all devices, or all files of the helper
+		 * @param {string} [prefix]
+		 * @returns {Promise<{id: string, device: string, deviceName: string, part: string, hash: string, size: number, modified: number}[]>} newest first
+		 */
+		async function list(prefix = '') {
+			const files = [];
+			let page = '';
+
+			do {
+				const json = await (await call(`${filesUrl}?${new URLSearchParams({
+					spaces: 'appDataFolder',
+					fields: 'nextPageToken,files(id,name,md5Checksum,size,modifiedTime,appProperties)',
+					orderBy: 'modifiedTime desc',
+					pageSize: '1000',
+					...(prefix && { q: `name contains '${prefix}'` }),
+					...(page && { pageToken: page }),
+				})}`)).json();
+
+				files.push(...json.files || []);
+				page = json.nextPageToken;
+			} while (page);
+
+			return files.filter(f => f.name.startsWith(prefix)).map(f => {
+				const [, , device = '', part = ''] = f.name.split('_');
+
+				return {
+					id: f.id,
+					device,
+					deviceName: f.appProperties?.device || '',
+					part,
+					hash: f.md5Checksum || f.modifiedTime,
+					size: Number(f.size) || 0,
+					modified: Date.parse(f.modifiedTime),
+				};
+			});
+		}
+
+		/**
+		 * @param {string} id file id
+		 * @returns {Promise<string>} content as base64
+		 */
+		async function download(id) {
+			const bytes = new Uint8Array(await (await call(`${filesUrl}/${encodeURIComponent(id)}?alt=media`)).arrayBuffer());
+			let text = '';
+
+			// in blocks: a call takes only a limited number of arguments
+			for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+			return btoa(text);
+		}
+
+		/**
+		 * writes a file of this device
+		 * @param {string} prefix start of the file name, see prefixOf
+		 * @param {string} part e.g. "main" or "rewards-2026-12"
+		 * @param {string} data content as base64
+		 * @param {string|null} id file to replace, null creates it
+		 * @returns {Promise<{id: string, hash: string}>}
+		 */
+		async function upload(prefix, part, data, id) {
+			if (!partPattern.test(part)) throw failure('drive', 'invalid part');
+
+			const boundary = `foe-helper-${randomText(12)}`,
+				meta = {
+					name: `${prefix}${await deviceId()}_${part}`,
+					appProperties: { device: deviceName() },
+					...(!id && { parents: ['appDataFolder'] }),
+				},
+				body = new Blob([
+					`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n`,
+					`--${boundary}\r\nContent-Type: application/gzip\r\n\r\n`,
+					Uint8Array.from(atob(data), c => c.charCodeAt(0)),
+					`\r\n--${boundary}--`,
+				]),
+				json = await (await call(`${uploadUrl}${id ? '/' + encodeURIComponent(id) : ''}?uploadType=multipart&fields=id,md5Checksum`, {
+					method: id ? 'PATCH' : 'POST',
+					headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+					body,
+				})).json();
+
+			return { id: json.id, hash: json.md5Checksum };
+		}
+
+		/**
+		 * @param {string[]} ids files to delete
+		 * @returns {Promise<void>}
+		 */
+		async function remove(ids) {
+			for (const id of ids) await call(`${filesUrl}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+		}
+
+		/**
+		 * forgets the account on this device
+		 * @param {boolean} wipe also delete everything the helper stored in the Drive
+		 * @returns {Promise<void>}
+		 */
+		async function disconnect(wipe) {
+			if (wipe) await remove((await list()).map(f => f.id));
+			await setAuth(emptyAuth);
+		}
+
+		return {
+			failure,
+			prefixOf,
+			connect,
+			finish,
+			list,
+			download,
+			upload,
+			remove,
+			disconnect,
+			status: async () => {
+				const { refresh, pending, error } = await getAuth();
+				return {
+					connected: !!refresh,
+					waiting: !!pending && Date.now() - pending.at < loginWindow,
+					error,
+					device: await deviceId(),
+					deviceName: deviceName(),
+				};
+			},
+		};
+	})();
+
+
 	const Alerts = (() => {
 		"use strict";
 		const db = alertsDB;
@@ -1275,6 +1624,53 @@ alertsDB.version(1).stores({
 							return APIsuccess({ error: String(e.message || e) });
 						}
 					}
+				}
+				return APIerror('malformed request: unknown "action"');
+			}
+
+			case 'sync': { // type
+				try {
+					switch (request.action) {
+						case 'status': return APIsuccess(await Drive.status()); // action
+
+						case 'connect': { // action
+							await Drive.connect();
+							return APIsuccess(true);
+						}
+
+						case 'code': { // action
+							// from js/sync-callback.js, or typed in by the player as "<state>.<code>"
+							const done = await Drive.finish(String(request.code || ''), String(request.state || ''));
+							// back to the game once the page had the time to say so
+							if (done && sender.id === browser.runtime.id && sender.tab?.id !== undefined) {
+								setTimeout(() => browser.tabs.remove(sender.tab.id).catch(() => {}), 2000);
+							}
+							return APIsuccess(done);
+						}
+
+						case 'disconnect': { // action
+							await Drive.disconnect(request.wipe === true);
+							return APIsuccess(true);
+						}
+					}
+
+					// files per world and player, like the limited alerts-API
+					if (!Number.isInteger(request.playerId)) return APIerror('malformed request: expected "playerId": integer');
+					const prefix = Drive.prefixOf(sender.origin, request.playerId);
+
+					switch (request.action) {
+						case 'list': return APIsuccess(await Drive.list(prefix)); // action
+						case 'download': return APIsuccess(await Drive.download(String(request.id))); // action
+						case 'upload': return APIsuccess(await Drive.upload(prefix, String(request.part), String(request.data), request.id || null)); // action
+
+						case 'remove': { // action
+							await Drive.remove(Array.isArray(request.ids) ? request.ids.map(String) : []);
+							return APIsuccess(true);
+						}
+					}
+				} catch (e) {
+					// the error goes back as data: the box has a text for the code
+					return APIsuccess({ failed: e.code || 'drive', detail: String(e.message || e) });
 				}
 				return APIerror('malformed request: unknown "action"');
 			}
