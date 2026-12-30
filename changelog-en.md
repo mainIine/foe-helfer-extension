@@ -39,6 +39,7 @@
 - Blue Galaxy: collected buildings no longer return to the list after half an hour
 - Historical Allies: your own allies no longer count for single buildings in other players' cities
 - Menu: moved icons land exactly where you drop them in the bottom bar and the box, too
+- News: the first start on a new device only shows the latest announcement instead of all the old ones
 
 ---
 

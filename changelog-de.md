@@ -39,6 +39,7 @@
 - Blaue Galaxie: Eingesammelte Gebäude tauchen nicht mehr nach einer halben Stunde wieder in der Liste auf
 - Historische Verbündete: Deine Verbündeten zählen in fremden Städten nicht mehr bei Gebäuden mit
 - Menü: Verschobene Icons landen auch in der unteren Leiste und in der Box genau dort, wo du sie loslässt
+- Neuigkeiten: Beim ersten Start auf einem neuen Gerät erscheint nur noch die neueste Ankündigung statt aller alten
 
 ---
 
