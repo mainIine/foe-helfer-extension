@@ -853,7 +853,7 @@ let CityBuilder = {
         for (const g of list) {
             h.push(`<tr${g.kept ? ' class="kept"' : ''}>`);
             h.push(`<td><input type="checkbox" data-entity="${g.entityId}"${g.kept ? ' checked' : ''} /></td>`);
-            h.push(`<td class="fh-tooltip" data-callback_tt="Tooltips.buildingTT" data-meta_id="${g.entityId}">${g.count > 1 ? g.count + '&times; ' : ''}${g.name}</td>`);
+            h.push(`<td class="fh-tooltip" data-callback_tt="Tooltips.buildingTT" data-meta_id="${g.entityId}" ${Allies.tooltip(g.ids)}>${g.count > 1 ? g.count + '&times; ' : ''}${g.name}</td>`);
             h.push(`<td class="text-right">${g.h}x${g.w}</td>`);
             h.push(`<td class="text-right">${g.score}</td>`);
             h.push('</tr>');
@@ -964,7 +964,7 @@ let CityBuilder = {
             h.push(`<div class="unplaced-section-body"><table class="foe-table unplaced-table"><tbody>${rows.join('')}</tbody></table></div>`);
             h.push('</div>');
         };
-        const nameCell = (g, withFind) => `<td><span class="fh-tooltip" data-callback_tt="Tooltips.buildingTT" data-meta_id="${g.asset_id}">${g.name}</span>${findIcon(g, withFind)}</td>`;
+        const nameCell = (g, withFind) => `<td><span class="fh-tooltip" data-callback_tt="Tooltips.buildingTT" data-meta_id="${g.asset_id}" ${Allies.tooltip(g.ids)}>${g.name}</span>${findIcon(g, withFind)}</td>`;
 
         let h = [];
 

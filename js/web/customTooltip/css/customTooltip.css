@@ -165,10 +165,30 @@ td:nth-child(3) .HXBuilding .inhabitant {
 .HXBuilding .limited img{
     align-self: flex-start;
 }
+/* ally living in a room: portrait next to name, level and boosts */
+.HXBuilding .allyPortrait {
+    flex-shrink: 0;
+    max-width: 32px;
+    max-height: 36px;
+    padding-right: 6px;
+}
 .HXBuilding .allyName {
     display: flex;
     flex-wrap: wrap;
     column-gap: 0.5em;
+}
+.HXBuilding .allyBoosts {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 10px;
+}
+.HXBuilding .allyBoosts span,
+.HXBuilding .allyExtra {
+    display: flex;
+    align-items: center;
+}
+.HXBuilding .allyExtra {
+    white-space: normal;
 }
 
 #QIActions {

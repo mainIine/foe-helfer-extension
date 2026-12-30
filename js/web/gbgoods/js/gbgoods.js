@@ -1028,7 +1028,7 @@ let GBGoods = {
 			h.push(`<tr class="${rowClasses.join(' ')}" data-row="${rowKey}">`);
 			if (withEyes) h.push(`<td class="gbg-eye-cell">${GBGoods.MarkerButton(candidate.ids)}</td>`);
 			h.push(`<td class="gbg-icon-cell"><img class="gbg-building-icon" loading="lazy" src="${candidate.icon}" alt=""></td>`);
-			h.push(`<td class="gbg-building fh-tooltip game-cursor" data-meta_id="${candidate.entityId}" data-era="${eraName}" data-callback_tt="Tooltips.buildingTT">`);
+			h.push(`<td class="gbg-building fh-tooltip game-cursor" data-meta_id="${candidate.entityId}" data-era="${eraName}" data-callback_tt="Tooltips.buildingTT" ${Allies.tooltip(candidate.ids)}>`);
 			h.push(`<span class="gbg-building-name">${HTML.escapeHtml(candidate.name)}</span>`);
 			h.push(GBGoods.LimitedBadge(candidate));
 			// buildings yielding goods of the previous or next era stand one era off

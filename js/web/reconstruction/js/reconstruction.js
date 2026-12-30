@@ -249,12 +249,17 @@ let reconstruction = {
                         <th class="is-number" data-type="reconstructionSizes"></th>
                     </tr>
                 </thead><tbody class="reconstructionSizes">`
+        // the city buildings behind each card, the tooltip shows the ally living there
+        const cardIds = {};
+        for (const entity of Object.values(MainParser.CityMapData)) {
+            (cardIds[reconstruction.cardKey(entity)] ??= []).push(entity.id);
+        }
         for (let [id,b] of Object.entries(reconstruction.count)) {
             let meta=MainParser.CityEntities[id.split("#")[0]]
             let width = meta.width||meta.components.AllAge.placement.size.x
             let length = meta.length||meta.components.AllAge.placement.size.y
             let road = meta?.components?.AllAge.streetConnectionRequirement?.requiredLevel || meta?.requirements?.street_connection_level || 0
-            h+=`<tr class="reconstructionLine fh-tooltip" data-callback_tt="Tooltips.buildingTT" data-page_id="${id}" data-meta_id="${id.split("#")[0]}" ${b.stored==0 ? ' style="display:none"' : ""}>
+            h+=`<tr class="reconstructionLine fh-tooltip" data-callback_tt="Tooltips.buildingTT" data-page_id="${id}" data-meta_id="${id.split("#")[0]}" ${Allies.tooltip(cardIds[id])} ${b.stored==0 ? ' style="display:none"' : ""}>
                     <td data-text="${helper.str.cleanup(meta.name)}">${meta.name}</td>
                     <td>x${b.stored}</td>
                     <td></td>

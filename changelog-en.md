@@ -15,6 +15,7 @@
 - GB Goods Planner: buildings already moved to another era are listed on top in green
 - GB Goods Planner: rows can be marked with a click
 - Blue Galaxy: choose preferred buildings to keep them on top of the list (cog of the box)
+- Building tooltip: shows the Historical Ally living there with picture, level and combat boosts
 
 **Bugfixes**
 
@@ -35,6 +36,7 @@
 - GB Goods Planner: opened and closed eras stay that way, even after reloading the game
 - GB Goods Planner: the “Days” column is fully visible in Spanish and French, too
 - Blue Galaxy: collected buildings no longer return to the list after half an hour
+- Historical Allies: your own allies no longer count for single buildings in other players' cities
 
 ---
 

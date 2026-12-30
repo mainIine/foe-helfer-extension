@@ -1646,7 +1646,7 @@ let CityBuildings = {
 	 * `CityMap.OtherPlayer.mapData` while visiting another player).
 	 *
 	 * @param {Object[]} [data] - The placed building entities; defaults to the own city map data.
-	 * @param {boolean} [withAllies=true] - Include boosts of attached allies.
+	 * @param {boolean} [withAllies=true] - Include boosts of attached allies (own city only).
 	 * @returns {Object} The processed buildings keyed by building id.
 	 */
 	createBuildings(data = Object.values(MainParser.CityMapData), withAllies = true) {
@@ -1659,7 +1659,8 @@ let CityBuildings = {
 
 			const metaData = Object.values(MainParser.CityEntities).find(x => x.id === building.cityentity_id);
 			const era = Technologies.getEraName(building.cityentity_id, building.level);
-			const newCityEntity = CityBuildings.createBuilding(metaData, era, building, withAllies);
+			// the ids of another player's buildings say nothing about the own allies
+			const newCityEntity = CityBuildings.createBuilding(metaData, era, building, withAllies && ActiveMap !== 'OtherPlayer');
 
 			if (ActiveMap === 'OtherPlayer') {
 				CityMap.OtherPlayer.mapData[building.id] = newCityEntity;

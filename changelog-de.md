@@ -15,6 +15,7 @@
 - LG-Güterplaner: Bereits umgestellte Gebäude stehen grün oben in der Liste
 - LG-Güterplaner: Zeilen lassen sich per Klick markieren
 - Blaue Galaxie: Bevorzugte Gebäude auswählen, sie stehen dann ganz oben (Zahnrad der Box)
+- Gebäude-Tooltip: Zeigt den eingezogenen historischen Verbündeten mit Bild, Stufe und Kampfwerten
 
 **Bugfixes**
 
@@ -35,6 +36,7 @@
 - LG-Güterplaner: Auf- und zugeklappte Zeitalter bleiben auch nach dem Neuladen des Spiels so
 - LG-Güterplaner: Spalte „Tage“ ist auch auf Spanisch und Französisch ganz zu sehen
 - Blaue Galaxie: Eingesammelte Gebäude tauchen nicht mehr nach einer halben Stunde wieder in der Liste auf
+- Historische Verbündete: Deine Verbündeten zählen in fremden Städten nicht mehr bei Gebäuden mit
 
 ---
 

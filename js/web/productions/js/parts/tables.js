@@ -885,6 +885,7 @@ Object.assign(Productions, {
 					name: building?.name || MainParser.CityEntities[MainParser.CityMapData[entry.entityId]?.cityentity_id]?.name || Productions.getBoostOriginName(entry.origin || 'other'),
 					era: (building ? Technologies.Eras[building.eraName] : 0),
 					ally: !!Allies.buildingList?.[building?.id],
+					ids: [building?.id],
 					value: 0,
 					multiplier: 0
 				}
@@ -907,10 +908,10 @@ Object.assign(Productions, {
 		 * @param {Object} source - The source or group of sources.
 		 * @returns {string} HTML of the cell.
 		 */
-		const nameCell = ({ building, name, ally }) => {
+		const nameCell = ({ building, name, ally, ids }) => {
 			if (!building) return `<td data-text="${helper.str.cleanup(name)}">${name}</td>`
 
-			return `<td data-text="${helper.str.cleanup(name)}" class="fh-tooltip${ally ? ' ally' : ''}" data-callback_tt="Tooltips.buildingTT" data-meta_id="${building.entityId}" data-era="${building.eraName === 'AllAge' ? '' : building.eraName}" ${Allies.tooltip(building.id)}>`
+			return `<td data-text="${helper.str.cleanup(name)}" class="fh-tooltip${ally ? ' ally' : ''}" data-callback_tt="Tooltips.buildingTT" data-meta_id="${building.entityId}" data-era="${building.eraName === 'AllAge' ? '' : building.eraName}" ${Allies.tooltip(ids)}>`
 				+ (building.type === 'greatbuilding' ? `<img class="gb-icon" alt="" src="${srcLinks.get('/shared/gui/constructionmenu/icon_greatbuilding.png', true)}"> ` : '')
 				+ `${name}</td>`
 		}
@@ -940,9 +941,10 @@ Object.assign(Productions, {
 
 		for (const source of list) {
 			const building = source.building,
-				group = groups[[source.name, source.era, source.value, source.multiplier].join('|')] ??= { ...source, amount: 0 }
+				group = groups[[source.name, source.era, source.value, source.multiplier].join('|')] ??= { ...source, ids: [], amount: 0 }
 
 			group.amount++
+			group.ids.push(...source.ids)
 			// the group carries the ally marker as soon as one of its buildings has an ally
 			group.ally ||= source.ally
 
