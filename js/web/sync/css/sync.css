@@ -25,6 +25,10 @@
 	margin: 0 0 10px;
 }
 
+#Sync .sync-connect + .sync-hint {
+	margin-top: 10px;
+}
+
 #Sync .sync-hint {
 	font-size: 12px;
 	color: var(--text-medium);
