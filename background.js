@@ -698,7 +698,7 @@ alertsDB.version(1).stores({
 				system = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'iPad'
 					: find([[/iPad/, 'iPad'], [/iPhone/, 'iPhone'], [/Android/, 'Android'], [/Windows/, 'Windows'], [/CrOS/, 'ChromeOS'], [/Macintosh/, 'macOS'], [/Linux/, 'Linux']]);
 
-			return [browserName, system].filter(Boolean).join(' · ') || 'Browser';
+			return [browserName, system].filter(Boolean).join(' \u00b7 ') || 'Browser';
 		}
 
 		/**
