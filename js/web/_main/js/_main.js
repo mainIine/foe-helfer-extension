@@ -511,7 +511,7 @@ GetFights = () =>{
 
 			// besides a new building the response lists every building that gained or lost its road connection
 			for (const building of [data.responseData].flat()) {
-				if (building?.id && building.cityentity_id) map[building.id] = building;
+				if (building?.cityentity_id) map[building.id] = building;
 			}
 
 			if (data.requestMethod === 'removeBuilding') {
