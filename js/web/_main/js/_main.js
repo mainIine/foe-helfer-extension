@@ -492,7 +492,7 @@ GetFights = () =>{
 		CityMap.OtherPlayer.mapData = Object.assign({}, ...data.responseData.city_map.entities.map(x => ({ [x.id]: x })));
 	});
 
-	// move buildings, use self aid kits
+	// move, place and remove buildings, use self aid kits
 	FoEproxy.addHandler('CityMapService', (data, postData) => {
 		if (data.requestMethod === 'moveEntity' || data.requestMethod === 'moveEntities' || data.requestMethod === 'updateEntity') {
 			let Buildings = data.responseData;
@@ -500,44 +500,27 @@ GetFights = () =>{
 			if (Buildings[0]?.player_id != ExtPlayerID) return; // opened another players GB
 			MainParser.UpdateCityMap(data.responseData);
 		}
-		else if (data.requestMethod === 'placeBuilding') {
-			let building = data.responseData[0];
-			if (building && building.id) {
-				if (ActiveMap === "cultural_outpost") {
-					CityMap.CulturalOutpost.data[building.id] = building
-					return
-				}
-				else if (ActiveMap === "era_outpost") {
-					CityMap.EraOutpost.data[building.id] = building
-					return
-				}
-				else if (ActiveMap === "guild_raids") {
-					CityMap.QI.data[building.id] = building
-					return
-				}
+		else if (data.requestMethod === 'placeBuilding' || data.requestMethod === 'removeBuilding') {
+			const outpost = {
+				cultural_outpost: CityMap.CulturalOutpost,
+				era_outpost: CityMap.EraOutpost,
+				guild_raids: CityMap.QI,
+			}[ActiveMap];
+			const map = outpost ? outpost.data : MainParser.CityMapData;
+			if (!map) return;
 
-				MainParser.CityMapData[building.id] = building;
+			// besides a new building the response lists every building that gained or lost its road connection
+			for (const building of [data.responseData].flat()) {
+				if (building?.id && building.cityentity_id) map[building.id] = building;
 			}
-		}
-		else if (data.requestMethod === 'removeBuilding') {
-			let ID = postData[0].requestData[0];
-			if (ActiveMap === "cultural_outpost") {
-				delete CityMap.CulturalOutpost.data[ID];
-				return
+
+			if (data.requestMethod === 'removeBuilding') {
+				const id = postData[0]?.requestData?.[0];
+				delete map[id];
+				if (!outpost) delete MainParser.CityBuildingsData[id];
 			}
-			else if (ActiveMap === "era_outpost") {
-				delete CityMap.EraOutpost.data[ID];
-				return
-			}
-			else if (ActiveMap === "guild_raids") {
-				delete CityMap.QI.data[ID];
-				return
-			}
-			if (ID && MainParser.CityMapData[ID]) {
-				delete MainParser.CityMapData[ID];
-				if (MainParser.CityBuildingsData[ID])
-					delete MainParser.CityBuildingsData[ID];
-			}
+
+			if (outpost) return;
 		}
 		FoEproxy.triggerFoeHelperHandler('CityMapUpdated');
 	});
