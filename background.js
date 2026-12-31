@@ -682,8 +682,8 @@ alertsDB.version(1).stores({
 	 *
 	 * The login works without browser.identity, which Safari does not have: the service sends
 	 * the code to foe-helper.com/sync/, where js/sync-callback.js picks it up. The API knows
-	 * which services are set up. It also adds what Google and Microsoft want for every token
-	 * and an extension cannot keep (client secret, a request without "Origin").
+	 * which services are set up. It also adds the client secret, which Google wants for every
+	 * token and an extension cannot keep.
 	 */
 	const Cloud = (() => {
 		"use strict";
@@ -821,7 +821,7 @@ alertsDB.version(1).stores({
 		 * @returns {Partial<CloudAuth>}
 		 */
 		function loginTokens(json, scope) {
-			if (!json.refresh_token || !String(json.scope || '').toLowerCase().includes(scope.toLowerCase())) throw failure('login', 'no permission for the folder');
+			if (!json.refresh_token || !String(json.scope || '').includes(scope)) throw failure('login', 'no permission for the folder');
 			return tokensOf(json);
 		}
 
@@ -855,7 +855,7 @@ alertsDB.version(1).stores({
 		 * request with the access token of the account
 		 * @param {string} url
 		 * @param {RequestInit} options
-		 * @param {(json: Object, status: number) => string} reasonOf reads the reason of an error
+		 * @param {(json: Object) => string} reasonOf reads the reason of an error
 		 * @param {RegExp} full reasons that stand for a full storage
 		 * @returns {Promise<Response>} successful answer
 		 */
@@ -865,7 +865,7 @@ alertsDB.version(1).stores({
 				if (response.ok) return response;
 				if (response.status === 401 && !renew) continue;
 
-				const reason = reasonOf(await response.json().catch(() => ({})), response.status) || `HTTP ${response.status}`;
+				const reason = reasonOf(await response.json().catch(() => ({}))) || `HTTP ${response.status}`;
 				throw failure(full.test(reason) ? 'full' : 'drive', reason);
 			}
 		}
@@ -1051,75 +1051,6 @@ alertsDB.version(1).stores({
 
 
 		/**
-		 * OneDrive: folder of the app under "Apps" (scope Files.ReadWrite.AppFolder, only for
-		 * private Microsoft accounts)
-		 * @returns {CloudService}
-		 */
-		const oneDrive = () => {
-			const loginPage = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize';
-			const driveUrl = 'https://graph.microsoft.com/v1.0/me/drive/';
-			const scope = 'Files.ReadWrite.AppFolder';
-
-			const call = (path, options = {}) => authorized(path.startsWith(driveUrl) ? path : driveUrl + path, options, json => json.error?.code, /quotaLimitReached|insufficientStorage|HTTP 507/),
-				hashOf = f => f.file?.hashes?.quickXorHash || f.cTag;
-
-			return {
-				loginUrl: async ({ config, redirect, state, verifier }) => `${loginPage}?${new URLSearchParams({
-					client_id: config.client,
-					redirect_uri: redirect,
-					response_type: 'code',
-					response_mode: 'query',
-					scope: `${scope} offline_access`,
-					state,
-					code_challenge: await challengeOf(verifier),
-					code_challenge_method: 'S256',
-				})}`,
-
-				exchange: async (code, { verifier }) => loginTokens(await relay('token', { service: 'onedrive', code, verifier }), scope),
-
-				// Microsoft hands out a new refresh token every time, tokensOf keeps it
-				renew: async ({ refresh }) => tokensOf(await relay('token', { service: 'onedrive', refresh })),
-
-				list: async () => {
-					const files = [];
-					let next = 'special/approot/children?$top=200&$select=id,name,size,file,cTag,lastModifiedDateTime';
-
-					while (next) {
-						const json = await (await call(next)).json();
-						files.push(...(json.value || []).filter(f => f.file));
-						next = json['@odata.nextLink'];
-					}
-
-					return files.map(f => ({ id: f.id, name: f.name, hash: hashOf(f), size: f.size, modified: Date.parse(f.lastModifiedDateTime) }));
-				},
-
-				read: async (id) => {
-					const file = await (await call(`items/${encodeURIComponent(id)}`)).json(),
-						// address with its own key: it refuses requests that carry the token as well
-						response = await request(file['@microsoft.graph.downloadUrl']);
-
-					if (!response.ok) throw failure('drive', `HTTP ${response.status}`);
-					return response;
-				},
-
-				write: async (name, bytes, id) => {
-					const json = await (await call(id ? `items/${encodeURIComponent(id)}/content` : `special/approot:/${encodeURIComponent(visibleName(name))}:/content`, {
-						method: 'PUT',
-						headers: { 'Content-Type': 'application/octet-stream' },
-						body: bytes,
-					})).json();
-
-					return { id: json.id, hash: hashOf(json) };
-				},
-
-				remove: async (ids) => {
-					for (const id of ids) await call(`items/${encodeURIComponent(id)}`, { method: 'DELETE' });
-				},
-			};
-		};
-
-
-		/**
 		 * iCloud: private database of the player in the CloudKit container of the helper.
 		 * Apple does not know refresh tokens: every answer brings the key for the next request
 		 * and ends the one before, so the requests go one by one. The login lasts for two weeks
@@ -1279,7 +1210,7 @@ alertsDB.version(1).stores({
 
 
 		/** @type {Object<string, CloudService>} */
-		const services = { google: googleDrive(), dropbox: dropbox(), onedrive: oneDrive(), icloud: iCloud() };
+		const services = { google: googleDrive(), dropbox: dropbox(), icloud: iCloud() };
 
 		/**
 		 * @returns {Promise<{redirect: string, services: Object<string, Object<string, string>>}>} services set up in the API with their public data

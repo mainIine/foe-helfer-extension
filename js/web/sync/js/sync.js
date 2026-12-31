@@ -67,7 +67,6 @@ let Sync = {
 	Services: {
 		google: 'Google Drive',
 		dropbox: 'Dropbox',
-		onedrive: 'OneDrive',
 		icloud: 'iCloud',
 	},
 
