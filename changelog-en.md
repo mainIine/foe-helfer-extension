@@ -42,6 +42,7 @@
 - Menu: moved icons land exactly where you drop them in the bottom bar and the box, too
 - News: the first start on a new device only shows the latest announcement instead of all the old ones
 - Town overview: placing or removing roads instantly changes which buildings count as connected
+- Town overview: buildings at two-lane roads count as connected
 - Settlements: the production per 5 hours is correct right after building, removing and placing roads
 
 ---
