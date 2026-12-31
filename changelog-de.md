@@ -1,14 +1,17 @@
 ## Extension Changelog
 
 ##### 5.1.0.0
+**Neu**
+
+- Geräte-Sync: Statistik, Gildendaten, Investitionen, FP-Sammler und mehr bleiben auf allen deinen Geräten gleich, gespeichert in deinem eigenen Cloud-Speicher
+- Bestandsalarm: Meldung bei knappen Gütern, Gildengütern und Einheiten und bei fast vollen Währungen, auf Wunsch auch aufs Handy (Push-Zentrale oder 🔔 in der Statistik)
+
 **Update**
 
-- Neu: Geräte-Sync – Statistik, Gildendaten, Investitionen, FP-Sammler und mehr bleiben auf allen deinen Geräten gleich, gespeichert in deinem eigenen Cloud-Speicher
 - Historische Verbündete: Boost-Matrix als CSV oder JSON exportieren (Zahnrad der Box)
 - Investitionen: Offene und abgeschlossene Stufen als CSV oder JSON exportieren (Zahnrad der Box)
 - Gildengefechte: Snapshot-Log mit jedem einzelnen Eintrag exportieren (Zahnrad der Box)
 - Effizienzbewertung: Der Export enthält die ID des Gebäudes
-- Bestandsalarm: Meldung bei knappen Gütern, Gildengütern und Einheiten und bei fast vollen Währungen, auf Wunsch auch aufs Handy (Push-Zentrale oder 🔔 in der Statistik)
 - Event-Cockpit: Lässt sich in ein eigenes Fenster auslagern
 - Event-Cockpit: Tipps für viele weitere Aufgaben, z. B. Gebäude errichten, Güter sammeln und spenden, Forge-Punkte kaufen, Tavernensilber ausgeben, Armeen und Verhandlungen
 - Event-Cockpit: Tipps nennen zuerst, was schon in deinem Inventar liegt, und das Kit, das viele Produktionen auf einmal fertig macht

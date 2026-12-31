@@ -1,14 +1,17 @@
 ## Extension Changelog
 
 ##### 5.1.0.0
+**New**
+
+- Device sync: statistics, guild data, investments, FP Collector and more stay the same on all your devices, stored in your own cloud storage
+- Stock alarm: message when goods, treasury goods or units run low and when currencies are almost full, also on your phone if you like (Push Hub or 🔔 in the statistics)
+
 **Update**
 
-- New: Device sync – statistics, guild data, investments, FP Collector and more stay the same on all your devices, stored in your own cloud storage
 - Historical Allies: export of the boost matrix as CSV or JSON (cog of the box)
 - FP Investments: export of the open and the finished levels as CSV or JSON (cog of the box)
 - Guild Battlegrounds: export of the snapshot log with every single entry (cog of the box)
 - Efficiency rating: the export contains the ID of the building
-- Stock alarm: message when goods, treasury goods or units run low and when currencies are almost full, also on your phone if you like (Push Hub or 🔔 in the statistics)
 - Event Cockpit: can be moved into its own window
 - Event Cockpit: tips for many more tasks, e.g. building, collecting and donating goods, buying Forge Points, spending tavern silver, armies and negotiations
 - Event Cockpit: tips first name what is already in your inventory, and the kit that finishes many productions at once
