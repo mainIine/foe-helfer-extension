@@ -120,14 +120,23 @@ let Announcements = {
 
 	/**
 	 * Opens the box with the announcements the player has not dismissed yet
-	 * (after the game start, when enabled in the settings).
+	 * (after the game start, when enabled in the settings). On the first start in a
+	 * browser that is only the latest one, the older ones count as read right away.
+	 *
+	 * @returns {Promise<void>}
 	 */
 	ShowNew: async () => {
 		await ExistenceConfirmed(() => Settings.Preferences !== null);
 		if (!Settings.GetSetting('ShowAnnouncements')) return;
 
+		const list = await Announcements.Load();
+
+		if (list.length > 0 && localStorage.getItem(Announcements.StorageKey) === null) {
+			Announcements.MarkRead(list.slice(1).map(entry => entry['id']));
+		}
+
 		const read = Announcements.ReadIds(),
-			unread = (await Announcements.Load()).filter(entry => !read.includes(entry['id']));
+			unread = list.filter(entry => !read.includes(entry['id']));
 
 		if (unread.length > 0) Announcements.Show(unread);
 	},

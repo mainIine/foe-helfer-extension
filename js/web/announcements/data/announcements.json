@@ -1,5 +1,11 @@
 [
 	{
+		"id": "2026-12-device-sync",
+		"version": "5.1.0.0",
+		"date": "2026-12-30",
+		"docs": "module/sync"
+	},
+	{
 		"id": "2026-12-christmas",
 		"date": "2026-12-01"
 	},

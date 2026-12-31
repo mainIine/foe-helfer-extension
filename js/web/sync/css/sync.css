@@ -1,0 +1,128 @@
+/*
+ * **************************************************************************************
+ * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * You may use, distribute and modify this code under the
+ * terms of the AGPL license.
+ *
+ * See file LICENSE.md or go to
+ * https://github.com/mainIine/foe-helfer-extension/blob/master/LICENSE.md
+ * for full license details.
+ *
+ * **************************************************************************************
+ */
+
+#Sync {
+	top: 15%;
+	left: 35%;
+	width: 440px;
+}
+
+#SyncBody {
+	position: relative;
+}
+
+/* a sync that is done at once does not flash up */
+#Sync .sync-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 100;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	background: var(--black-65);
+	font-weight: bold;
+	animation: sync-fade 0.2s 0.15s both;
+}
+
+#Sync .sync-spinner,
+#Sync .sync-spinner::before,
+#Sync .sync-spinner::after {
+	border-radius: 50%;
+	border: 3px solid transparent;
+	border-top-color: var(--sunflower);
+	animation: sync-spin 2s linear infinite;
+}
+
+#Sync .sync-spinner {
+	position: relative;
+	width: 70px;
+	height: 70px;
+}
+
+#Sync .sync-spinner::before,
+#Sync .sync-spinner::after {
+	content: "";
+	position: absolute;
+	inset: 5px;
+	opacity: 0.7;
+	animation-duration: 3s;
+}
+
+#Sync .sync-spinner::after {
+	inset: 14px;
+	opacity: 0.4;
+	animation-duration: 1.5s;
+}
+
+@keyframes sync-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes sync-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+#Sync .sync-content {
+	padding: 10px;
+}
+
+#Sync .sync-content p {
+	margin: 0 0 10px;
+}
+
+#Sync .sync-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+#Sync .sync-buttons + .sync-hint {
+	margin-top: 10px;
+}
+
+#Sync .sync-buttons + .sync-buttons {
+	margin-top: 14px;
+}
+
+#Sync .sync-hint {
+	font-size: 12px;
+	color: var(--text-medium);
+}
+
+#Sync .sync-state {
+	font-weight: bold;
+}
+
+#Sync .sync-error {
+	color: var(--sunflower);
+}
+
+#Sync .sync-code-row {
+	display: flex;
+	gap: 6px;
+}
+
+#Sync .sync-code {
+	flex: 1;
+	min-width: 0;
+}
+
+#Sync small {
+	color: var(--text-medium);
+}

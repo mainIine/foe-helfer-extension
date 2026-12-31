@@ -30,6 +30,7 @@ let _menu = {
 
 	Items: [
 		//'calculator',
+		'sync',
 		'reminders',
 		'qiSituation',
 		'gbGoods',
@@ -379,6 +380,7 @@ let _menu = {
 		{ id: 'checklist', title: i18n('Menu.Checklist.Title'), description: i18n('Menu.Checklist.Desc') },
 		{ id: 'citySearch', title: i18n('Menu.CitySearch.Title'), description: i18n('Menu.CitySearch.Desc') },
 		{ id: 'gbBonuses', title: i18n('Menu.GBBonuses.Title'), description: i18n('Menu.GBBonuses.Desc') },
+		{ id: 'sync', title: i18n('Menu.Sync.Title'), description: i18n('Menu.Sync.Desc') },
 		{ id: 'gbGoods', title: i18n('Menu.GBGoods.Title'), description: i18n('Menu.GBGoods.Desc') },
 		{ id: 'reminders', title: i18n('Menu.Reminders.Title'), description: i18n('Menu.Reminders.Desc') },
 		{ id: 'qiSituation', title: i18n('Menu.QiSituation.Title'), description: i18n('Menu.QiSituation.Desc') },
@@ -781,6 +783,19 @@ let _menu = {
 
 		let btn_sp = $('<span />').on('click', function () {
 			QiSituation.Show();
+		});
+
+		return btn.append(btn_sp);
+	},
+
+	/**
+	 * Device sync: keeps the collected data the same on all devices
+	 */
+	sync_Btn: () => {
+		let btn = _menu.MakeButton('sync');
+
+		let btn_sp = $('<span />').on('click', function () {
+			Sync.init();
 		});
 
 		return btn.append(btn_sp);

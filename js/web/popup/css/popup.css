@@ -29,6 +29,7 @@ body.foe-helper-popup .window-box.popup-mode {
 	left: 0 !important;
 	width: 100vw !important;
 	height: 100vh !important;
+	min-width: 0 !important; /* a minimum width would cut the box off in a narrower window */
 	max-height: 100vh !important;
 	transform: none !important;
 	margin: 0 !important;
@@ -46,6 +47,7 @@ body.foe-helper-popup .window-box.popup-mode > .window-head {
 
 body.foe-helper-popup .window-box.popup-mode > .window-body {
 	flex: 1 1 auto;
+	width: auto !important; /* boxes with a fixed width would be cut off in a narrower window */
 	height: auto !important;
 	visibility: visible !important;
 	overflow: auto;

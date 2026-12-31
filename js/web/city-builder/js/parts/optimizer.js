@@ -198,9 +198,11 @@ CityBuilder.Optimizer = {
             if (!O.swappable(b)) continue;
             if (!groups.has(b.entityId)) {
                 const p = O.placement(b.entityId);
-                groups.set(b.entityId, { entityId: b.entityId, name: b.name, count: 0, w: p.w, h: p.h, score: O.score(b), kept: kept.has(b.entityId) });
+                groups.set(b.entityId, { entityId: b.entityId, name: b.name, count: 0, ids: [], w: p.w, h: p.h, score: O.score(b), kept: kept.has(b.entityId) });
             }
-            groups.get(b.entityId).count++;
+            const group = groups.get(b.entityId);
+            group.count++;
+            group.ids.push(b.id);
         }
         return [...groups.values()].sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
     },

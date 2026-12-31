@@ -39,13 +39,15 @@ helper.str = {
 	 * @returns {Promise|undefined}
 	 */
 	copyToClipboard: async (textToCopy) => {
-		if (!document.hasFocus()) return;
+		// only the window with the focus may write to the clipboard: the game or a pop-out
+		const win = [window, ...Object.values(Popup.windows).map(entry => entry.win)].find(w => !w.closed && w.document.hasFocus());
+		if (!win) return;
 
-		if (navigator?.clipboard?.writeText) {
-			return navigator.clipboard.writeText(textToCopy);
+		if (win.navigator?.clipboard?.writeText) {
+			return win.navigator.clipboard.writeText(textToCopy);
 		}
 
-		helper.str.copyToClipboardLegacy(textToCopy);
+		helper.str.copyToClipboardLegacy(textToCopy, win.document);
 	},
 
 
@@ -53,13 +55,14 @@ helper.str = {
 	 * Copies a string to the clipboard via a temporary textarea
 	 *
 	 * @param {string} textToCopy Source string
+	 * @param {Document} [doc] document of the window with the focus
 	 */
-	copyToClipboardLegacy: (textToCopy) => {
+	copyToClipboardLegacy: (textToCopy, doc = document) => {
 		const copyFrom = $('<textarea/>').text(textToCopy);
 
-		$('body').append(copyFrom);
+		$(doc.body).append(copyFrom);
 		copyFrom.select();
-		document.execCommand('copy');
+		doc.execCommand('copy');
 		copyFrom.remove();
 	},
 
@@ -232,6 +235,7 @@ let HTML = {
 		'RecurringQuestsBox': 'module/recurring-quests',
 		'Reminders': 'module/reminders',
 		'SettingsBox': 'settings',
+		'Sync': 'module/sync',
 		'UnitOverview': 'module/armies',
 		'WebRequest': 'module/web-requests',
 		'announcementsBox': 'module/announcements',
@@ -1138,7 +1142,79 @@ let HTML = {
 
 
 	/**
-	 * Exports an HTML table as JSON or CSV download
+	 * Calendars created by HTML.DatePicker: CSS ID of the button -> Litepicker
+	 */
+	DatePickers: {},
+
+
+	/**
+	 * Creates the date range picker of a button. Litepicker only knows the main document;
+	 * this calendar opens in the window its button currently lives in, so it also works
+	 * in a pop-out window (Popup forwards the clicks and copies the styles).
+	 *
+	 * @param {string} id CSS ID of the button that opens the calendar
+	 * @param {Object} options Litepicker options without "element"
+	 * @returns {Litepicker|null} null if there is no such button
+	 */
+	DatePicker: (id, options) => {
+		// a re-rendered button gets a new calendar, the old one would stay in the page forever
+		HTML.DatePickers[id]?.destroy();
+		delete HTML.DatePickers[id];
+
+		const element = $('#' + id)[0]; // jQuery also finds elements in a pop-out window
+		if (!element) return null;
+
+		const picker = new Litepicker({ tooltipText: HTML.DayPlurals(options.lang), ...options, element }),
+			show = picker.show;
+
+		picker.show = (trigger) => {
+			const doc = element.ownerDocument,
+				calendar = picker.picker;
+
+			if (calendar.ownerDocument !== doc) {
+				doc.body.append(calendar);
+			}
+
+			show.call(picker, trigger);
+
+			// Litepicker measures with the main window, a pop-out is usually much smaller
+			if (doc !== document) {
+				const { innerWidth, innerHeight } = doc.defaultView,
+					{ left, top, width, height } = calendar.getBoundingClientRect();
+
+				calendar.style.left = Math.max(0, Math.min(left, innerWidth - width)) + 'px';
+				calendar.style.top = Math.max(0, Math.min(top, innerHeight - height)) + 'px';
+			}
+		};
+
+		return HTML.DatePickers[id] = picker;
+	},
+
+
+	/**
+	 * The word "day" in every plural form of a language, without the number
+	 *
+	 * @param {string} locale BCP 47 language tag
+	 * @returns {Object} plural category -> word, e.g. { one: 'Tag', other: 'Tage' }
+	 */
+	DayPlurals: (locale) => {
+		const rules = new Intl.PluralRules(locale),
+			format = new Intl.NumberFormat(locale, { style: 'unit', unit: 'day', unitDisplay: 'long' }),
+			words = {};
+
+		// the numbers up to 31 cover all plural forms of whole numbers
+		for (let days = 1; days <= 31; days++) {
+			words[rules.select(days)] ??= format.formatToParts(days).find(part => part.type === 'unit')?.value;
+		}
+
+		return words;
+	},
+
+
+	/**
+	 * Exports an HTML table as JSON or CSV download: the columns with a data-export
+	 * name, followed by the fields of HTML.ExportRow. Rows without any of them,
+	 * the footer and expanded details are left out.
 	 *
 	 * @param {string|jQuery} Table Table selector or element
 	 * @param {string} Format 'json' or 'csv'
@@ -1149,41 +1225,36 @@ let HTML = {
 
 		$(Table).each(function () {
 			const ColumnNames = [];
-			let index = 0;
+			const findBy = $(this).find('.exportheader th').length > 0 ? '.exportheader th' : 'th';
 
-			const findBy = $(Table).find('.exportheader th').length > 0 ? '.exportheader th' : 'th';
-
-			$(Table).find(findBy).each(function () {
+			$(this).find(findBy).each(function () {
 				const ColumnCount = Number($(this).attr('colspan')) || 1;
 
 				if (ColumnCount === 1) {
-					ColumnNames[index] = $(this).data('export');
-					index++;
+					ColumnNames.push($(this).data('export'));
 				} else {
-					for (let i = 0; i < ColumnCount; i++) {
-						ColumnNames[index] = $(this).data('export' + (i + 1));
-						index++;
-					}
+					for (let i = 1; i <= ColumnCount; i++) ColumnNames.push($(this).data('export' + i));
 				}
 			});
 
 			const DataRows = [];
 
-			$(Table).find('tr').each(function () {
+			$(this).find('tr').not('tfoot tr, .detailview, .detailview tr').each(function () {
 				const CurrentRow = {};
 				let ColumnID = 0;
 
 				$(this).find('td').each(function () {
 					if (ColumnNames[ColumnID]) { // skip if no column name set
 						const Key = ColumnNames[ColumnID];
+						const ExportValue = $(this).attr('exportvalue');
 						let Value;
 
-						if ($(this).attr('exportvalue')) {
-							Value = HTML.ParseFloatNonLocalIfPossible($(this).attr('exportvalue'));
+						if (ExportValue !== undefined) {
+							Value = ExportValue === '' ? '' : HTML.ParseFloatNonLocalIfPossible(ExportValue);
 						} else if ($(this).attr('data-number')) {
 							Value = HTML.ParseFloatNonLocalIfPossible($(this).attr('data-number'));
 						} else {
-							Value = $(this).text();
+							Value = $(this).text().replace(/\s+/g, ' ').trim();
 							if (Value === '-') Value = '0';
 							Value = HTML.ParseFloatLocalIfPossible(Value);
 						}
@@ -1194,6 +1265,8 @@ let HTML = {
 					ColumnID += Number($(this).attr('colspan')) || 1;
 				});
 
+				Object.assign(CurrentRow, $(this).data('exportRow'));
+
 				if (Object.keys(CurrentRow).length > 0) DataRows.push(CurrentRow); // don't push empty rows
 			});
 
@@ -1202,20 +1275,19 @@ let HTML = {
 			if (Format === 'json') {
 				FileContent = JSON.stringify(DataRows);
 			} else if (Format === 'csv') {
-				const ValidColumnNames = ColumnNames.filter(a => a !== undefined);
-				const Rows = [ValidColumnNames.join(';')];
+				const Names = [...new Set([...ColumnNames.filter(a => a !== undefined), ...DataRows.flatMap(Object.keys)].map(String))];
+				// texts with a separator, a quote or a line break would split the row
+				const Cell = (value) => /[";\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+				const Rows = [Names.map(Cell).join(';')];
 
 				for (const DataRow of DataRows) {
-					const CurrentCells = ValidColumnNames.map(Name => {
-						const CurrentCell = DataRow[Name];
-						if (CurrentCell === undefined) return '';
+					Rows.push(Names.map(Name => {
+						const Value = DataRow[Name] ?? '';
 
-						return $.isNumeric(CurrentCell)
-							? Number(CurrentCell).toLocaleString(i18n('Local'), { useGrouping: false })
-							: CurrentCell;
-					});
-
-					Rows.push(CurrentCells.join(';'));
+						return $.isNumeric(Value)
+							? Number(Value).toLocaleString(i18n('Local'), { useGrouping: false })
+							: Cell(String(Value));
+					}).join(';'));
 				}
 
 				FileContent = Rows.join('\r\n');
@@ -1227,6 +1299,30 @@ let HTML = {
 			const BlobData = new Blob(['\uFEFF' + FileContent], { type: 'application/octet-binary;charset=ANSI' });
 			MainParser.ExportFile(BlobData, FileName + '-' + moment().format('YYYY-MM-DD') + '.' + Format);
 		});
+	},
+
+
+	/**
+	 * Attribute of a table row with fields for HTML.ExportTable that the table
+	 * itself does not show, or not in every view.
+	 *
+	 * @param {Object<string, string|number>} fields Column name -> value
+	 * @returns {string} Attribute for the <tr>
+	 */
+	ExportRow: (fields) => `data-export-row="${JSON.stringify(fields).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`,
+
+
+	/**
+	 * CSV and JSON buttons of a table for the settings of its box.
+	 *
+	 * @param {string} selector Selector of the table, without quotes
+	 * @param {string} fileName Base name of the exported file
+	 * @returns {string} HTML
+	 */
+	ExportButtons: (selector, fileName) => {
+		const button = (format) => `<button class="btn" onclick="HTML.ExportTable($('${selector}'),'${format}','${fileName}')" title="${HTML.i18nTooltip(i18n('Boxes.General.Export' + format.toUpperCase()))}">${format.toUpperCase()}</button>`;
+
+		return `<p class="text-left">${i18n('Boxes.General.Export')}: <span class="btn-group">${button('csv')}${button('json')}</span></p>`;
 	},
 
 

@@ -115,6 +115,7 @@ let EventCockpit = {
 			dragdrop: true,
 			minimize: true,
 			resize: true,
+			popout: () => MainParser.PopOut('eventCockpit', 560, 640),
 		});
 
 		// the body is refilled on every refresh, so its buttons are handled by the body itself

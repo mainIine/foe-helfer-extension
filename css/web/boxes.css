@@ -744,6 +744,10 @@ p {
 	filter: hue-rotate(180deg);
 }
 
+[id$=sync-Btn] > span {
+	background-image: url('../../js/web/sync/images/sync.png');
+}
+
 [id$=gbGoods-Btn] > span {
 	background-image: url('../../js/web/gbgoods/images/gbgoods.png');
 }
@@ -2305,8 +2309,9 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .hud-right .menu-placeholder {
-	width: calc(var(--menu-btn-size) + 4px);
-	height: calc(var(--menu-btn-size) + 4px);
+	width: calc(var(--menu-btn-size) + 1px);
+	height: var(--menu-btn-size);
+	margin-bottom: 2px;
 }
 
 .hud-right .hud-btn span.hud-counter {
@@ -2376,11 +2381,13 @@ input[type="range"]::-webkit-slider-thumb {
 	border-top: 9px solid var(--menu-arrow-color);
 }
 
+/* has to take exactly the space of an icon and its margins, or the other icons move into another row while sorting */
 .menu-placeholder {
 	background: var(--black-50);
 	border-radius: 4px;
-	width: calc(var(--menu-btn-size) - 2px);
-	height: calc(var(--menu-btn-size) - 2px);
+	width: 40px;
+	height: 40px;
+	margin: 1px;
 }
 
 #menu_box.window-box {
@@ -2426,15 +2433,12 @@ input[type="range"]::-webkit-slider-thumb {
 	height: calc(100% - 42px);
 }
 
-#menu_box .hud-btn {
-	display: inline-block;
-}
-
+#menu_box .hud-btn,
 #menu_box .menu-placeholder {
 	display: inline-block;
-	width: 45px;
-	height: 45px;
+	vertical-align: top;
 }
+
 .box-buttons {
 	display: flex;
     justify-content: center;

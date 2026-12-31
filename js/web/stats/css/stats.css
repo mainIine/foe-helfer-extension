@@ -26,6 +26,25 @@
 	height: 670px;
 }
 
+#stats .chart-wrap {
+	position: relative;
+}
+
+#stats #statsTable {
+	display: none;
+	position: absolute;
+	inset: 0;
+}
+
+/* the chart keeps its size, so it does not have to be redrawn afterwards */
+#stats .show-table #statsChart {
+	visibility: hidden;
+}
+
+#stats .show-table #statsTable {
+	display: block;
+}
+
 #stats .options {
 	display: flex;
 	flex-direction: row;
@@ -80,6 +99,13 @@
 
 #stats .datepicker {
 	padding-right: 10px;
+	font-size: 85%;
+	text-align: center;
+	white-space: nowrap;
+}
+
+#stats #StatsDatePicker {
+	max-width: none;
 }
 
 #stats .hidden {
@@ -100,49 +126,25 @@
     }
 }
 
-/* Chart data table (toolbox data view) */
+/* Chart data table, looks come from .foe-table */
 #stats .chart-data-table {
 	height: 100%;
 	overflow: auto;
 	user-select: text;
 }
 
-#stats .chart-data-table table {
-	border-spacing: 0;
-	border-collapse: separate;
-	width: 100%;
-	background-color: transparent;
-}
-
-#stats .chart-data-table table thead tr th,
-#stats .chart-data-table table th,
-.thead th {
-	background-color: var(--black-50);
+#stats .chart-data-table th {
 	position: sticky;
 	top: 0;
+}
+
+#stats .chart-data-table th,
+#stats .chart-data-table td {
 	white-space: nowrap;
 }
 
 #stats .sprite-50 {
 	width: 30px;
-}
-
-#stats .chart-data-table table tbody tr:nth-child(odd) {
-	background-color: var(--white-65);
-}
-
-#stats .chart-data-table table tbody tr:hover {
-	background-color: var(--table-bg-hover);
-}
-
-#stats .chart-data-table table tr th,
-#stats .chart-data-table table tr td {
-	padding: 2px 5px;
-}
-
-#stats .chart-data-table table tr td {
-	border-top: 1px solid var(--border-table-top);
-	border-bottom: 1px solid var(--border-table-bottom);
 }
 
 #stats .tabs .horizontal {
@@ -208,44 +210,68 @@
 #stats .tabs ul li.shards a span {
 	background-image: url(../../x_img/shards.png);
 }
-
-#LowStock .options {
-	border: 3px solid transparent;
-	height: 30px;
-	background-color: var(--background-light);
+#stats .tabs ul li.great_buildings a span {
+	background-image: url(../../x_img/blueprint.png);
 }
 
-#LowStock .selected {
-	border-color: var(--limegreen);
+/* stock alarm */
+#LowStock {
+	width: 720px;
 }
-#LowStockID {
-	width: 300px;
-	height: 34px;
-	margin-left: 5px;
+
+#LowStock .stock-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding: 6px;
 }
-#LowStockValue {
-	height: 30px;
-	margin-left: 5px;
-	margin-right: 5px;
-	background-color: var(--background-light);
+
+#LowStock #stock-id {
+	flex: 1;
+	min-width: 180px;
 }
-#LowStockAddBtn {
-	height: 29px;
-    font-size: 18px;
-    margin-left: 5px;
-	font-weight: 900;
+
+#LowStock #stock-value,
+#LowStock .stock-limit {
+	width: 80px;
 }
-.LowStockRemBtn {
-	height: 20px;
-    font-size: 12px;
-    margin-left: 5px;
-	font-weight: 900;
+
+#LowStock input.invalid {
+	outline: 2px solid var(--danger-red);
 }
-.LShighlight {
-	background: var(--background-medium);
-    color: var(--white);
+
+#LowStock .foe-table td {
+	vertical-align: middle;
 }
-#LowStockAlarmsList img {
-    height: 25px;
-    background-color: var(--background-light);
+
+#LowStock .foe-table td:last-child {
+	text-align: right;
+}
+
+#LowStock small,
+#LowStock .stock-hint {
+	color: var(--text-medium);
+}
+
+#LowStock .stock-hint {
+	margin: 0;
+	padding: 6px;
+	font-size: 11px;
+}
+
+#LowStock .stock-dot {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background-color: var(--text-medium);
+}
+
+#LowStock .stock-dot.ok {
+	background-color: var(--success);
+}
+
+#LowStock .stock-dot.hit {
+	background-color: var(--danger-red);
 }

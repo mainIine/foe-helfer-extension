@@ -223,6 +223,9 @@ let Popup = {
 			Tooltips.attach(win);
 		}
 
+		// calendars (HTML.DatePicker) only listen to and are only styled in the main document
+		Popup._attachDatePickers(win.document);
+
 		// jQuery UI widgets cache their document; rebuild them for the new one
 		Popup._rebindUiWidgets(box);
 
@@ -319,6 +322,29 @@ let Popup = {
 				}
 			}
 		}
+	},
+
+
+	/**
+	 * Makes the calendars of HTML.DatePicker usable in a pop-up document:
+	 * copies the styles Litepicker injected into the main page and forwards
+	 * all clicks, because Litepicker opens, selects and closes by listening
+	 * on the main document.
+	 *
+	 * @param doc document of the pop-up window
+	 */
+	_attachDatePickers: (doc) => {
+		for (const style of document.head.querySelectorAll('style')) {
+			if (style.textContent.includes('.litepicker')) {
+				doc.head.append(doc.importNode(style, true));
+			}
+		}
+
+		doc.addEventListener('click', (e) => {
+			for (const picker of Object.values(HTML.DatePickers)) {
+				picker.onClick(e);
+			}
+		}, true);
 	},
 
 

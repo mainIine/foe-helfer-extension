@@ -412,7 +412,7 @@ let Ascended = {
 		for (const id of [ds.base_id, ds.ascended_id]) {
 			if (!MainParser.CityEntities?.[id]) continue;
 
-			const side = await Tooltips.buildingTT({currentTarget: {dataset: {meta_id: id, era: era}}});
+			const side = await Tooltips.buildingTT({currentTarget: {dataset: {id: ds.entity_id, meta_id: id, era: era}}});
 			if (side) {
 				sides.push(`<div class="compare-side${id === ds.ascended_id ? ' is-ascended' : ''}">${side}</div>`);
 			}

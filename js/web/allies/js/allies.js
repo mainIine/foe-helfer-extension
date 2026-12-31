@@ -85,27 +85,17 @@ let Allies = {
 	 * @param {number} [ally.mapEntityId] Id of the map entity the ally is assigned to
 	 */
 	updateAlly: (ally) => {
-		if (ally.mapEntityId) {
-			let list = Allies.buildingList;
+		const list = Allies.buildingList,
+			previous = Allies.allyList[ally.id]?.mapEntityId;
 
-			if (list[ally.mapEntityId]) {
-				list[ally.mapEntityId][ally.id] = ally.id;
-			}
-			else {
-				list[ally.mapEntityId] = { [ally.id]: ally.id };
-			}
+		// moving straight to another building also clears the previous one
+		if (list[previous] && previous !== ally.mapEntityId) {
+			delete list[previous][ally.id];
+
+			if (Object.keys(list[previous]).length === 0) delete list[previous];
 		}
-		else {
-			let mapID = Allies.allyList[ally.id]?.mapEntityId;
 
-			if (mapID) {
-				delete Allies.buildingList[mapID][ally.id];
-
-				if (Object.keys(Allies.buildingList[mapID]).length === 0) {
-					delete Allies.buildingList[mapID];
-				}
-			}
-		}
+		if (ally.mapEntityId) (list[ally.mapEntityId] ??= {})[ally.id] = ally.id;
 
 		Allies.allyList[ally.id] = ally;
 		Allies.updateAllyList();
@@ -120,6 +110,22 @@ let Allies = {
 	 */
 	addAlly: (ally) => {
 		Allies.allyList[ally.id] = ally;
+		Allies.updateAllyList();
+	},
+
+
+	/**
+	 * Removes a disbanded ally from the list and from the building it was assigned to.
+	 *
+	 * @param {number} id Unique ally instance id
+	 */
+	removeAlly: (id) => {
+		const ally = Allies.allyList?.[id];
+		if (!ally) return;
+
+		if (ally.mapEntityId) Allies.updateAlly({ ...ally, mapEntityId: undefined });
+
+		delete Allies.allyList[id];
 		Allies.updateAllyList();
 	},
 
@@ -182,28 +188,57 @@ let Allies = {
 
 
 	/**
+	 * Metadata an ally benefits from: a rarity only lists what it adds, an ally keeps
+	 * everything of all lower rarities as well.
+	 *
+	 * @param {Object} ally Ally (or assembled fragment reward) with `allyId` and `rarity`
+	 * @returns {Object[]} `rarityInfo` entries up to the rarity of the ally, empty when unknown
+	 */
+	rarityInfo: (ally) => {
+		const order = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+		const rankOf = (r) => order.indexOf(r?.value ?? r);
+		const rank = rankOf(ally.rarity);
+		const info = Allies.meta?.[ally.allyId]?.rarityInfo;
+		if (rank < 0 || !info?.some(r => rankOf(r.rarity) === rank)) return [];
+
+		return info
+			.filter(r => rankOf(r.rarity) >= 0 && rankOf(r.rarity) <= rank)
+			.sort((a, b) => rankOf(a.rarity) - rankOf(b.rarity));
+	},
+
+
+	/**
 	 * Boosts of an ally at a given level from the `allies` metadata: per rarity one
-	 * entry per boost with the value for every level. A rarity only lists the boosts
-	 * it adds, an ally keeps the boosts of all lower rarities as well. The new game
-	 * client no longer delivers the boosts with the ally itself (`currentLevel.boosts` is empty).
+	 * entry per boost with the value for every level. The new game client no longer
+	 * delivers the boosts with the ally itself (`currentLevel.boosts` is empty).
 	 *
 	 * @param {Object} ally Ally (or assembled fragment reward) with `allyId` and `rarity`
 	 * @param {number} level Ally level
 	 * @returns {?Object[]} Boost objects with `type`, `value` and `targetedFeature`, null when unknown
 	 */
 	metaBoosts: (ally, level) => {
-		const order = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
-		const rankOf = (r) => order.indexOf(r?.value ?? r);
-		const rank = rankOf(ally.rarity);
-		const info = Allies.meta[ally.allyId]?.rarityInfo;
-		if (rank < 0 || !info?.some(r => rankOf(r.rarity) === rank)) return null;
-
-		const boosts = info
-			.filter(r => rankOf(r.rarity) >= 0 && rankOf(r.rarity) <= rank)
-			.sort((a, b) => rankOf(a.rarity) - rankOf(b.rarity))
-			.flatMap(r => r.rarityBoosts.map(b => b.boost?.[level]).filter(Boolean));
+		const boosts = Allies.rarityInfo(ally).flatMap(r => r.rarityBoosts.map(b => b.boost?.[level]).filter(Boolean));
 		return boosts.length ? boosts : null;
 	},
+
+
+	/**
+	 * What an ally provides at its level besides the boosts: daily production (e.g. science
+	 * allies) and limited effects (legendary allies), with the texts of the game.
+	 *
+	 * @param {Object} ally Ally object
+	 * @returns {{icon: string, text: string}[]} `icon` as HTML, empty list when there is nothing
+	 */
+	extras: (ally) => Allies.rarityInfo(ally).flatMap(r => {
+		const production = r.productionRewardData;
+		const text = production?.names?.[CurrentEra]?.[production.levelAmounts?.[ally.level]];
+		const reward = production?.base?.[CurrentEra];
+
+		return [
+			...(text ? [{ icon: reward ? Tooltips.genericEval({ ...reward, name: text }).icon : '', text }] : []),
+			...(r.limitedBonuses?.[ally.level] || []).map(b => ({ icon: '', text: b.name })),
+		];
+	}),
 
 
 	/**
@@ -247,34 +282,63 @@ let Allies = {
 
 
 	/**
-	 * Builds the `data-allies` attribute for building tooltips.
+	 * Builds the attribute telling the building tooltip which buildings it stands for. The
+	 * ally is looked up when the tooltip opens, so it always shows who lives there now.
+	 * Elements with the building id in `data-id` do not need it. Entity ids are counted per
+	 * player, so buildings of another player get an empty list.
 	 *
-	 * @param {number} id Id of the map entity
-	 * @returns {string} Attribute string, or an empty string if no ally is assigned
+	 * @param {number|number[]} ids Id(s) of the map entities, several for rows grouping equal buildings
+	 * @returns {string} Attribute string
 	 */
-	tooltip: (id) => {
-		if (!Allies.buildingList?.[id]) return '';
-
-		return `data-allies ="${JSON.stringify(Object.values(Allies.buildingList[id]))}"`;
-	},
+	tooltip: (ids) => `data-map_ids="${ActiveMap === 'OtherPlayer' ? '' : [].concat(ids).filter(Boolean).join(',')}"`,
 
 
 	/**
-	 * Returns a flattened copy of an ally, enriched with meta data
-	 * (name, type name) for display purposes.
+	 * Returns the ally currently living in a building of the own city; a building never has more
+	 * than one. For grouped equal buildings it is the one of the first occupied building.
 	 *
-	 * @param {number} id Unique ally instance id
-	 * @returns {Object} Enriched ally object
+	 * @param {(number|string)[]} ids Ids of the map entities
+	 * @param {string} metaId City entity id the buildings must have, guards against foreign ids (e.g. of plans)
+	 * @returns {?Object} Ally object, null when nobody lives there
 	 */
-	getAllieData: (id) => {
-		let ally = structuredClone(Allies.allyList[id]);
+	livingIn: (ids, metaId) => ids
+		.filter(id => MainParser.CityMapData[id]?.cityentity_id === metaId)
+		.flatMap(id => Object.values(Allies.buildingList?.[id] || {}))
+		.map(id => Allies.allyList[id])
+		.find(Boolean) || null,
 
-		ally.rarity = ally.rarity.value;
-		ally.name = Allies.meta[ally.allyId]?.name;
-		ally.typeName = Allies.types[ally.type]?.name;
-		ally.type = Allies.meta[ally.allyId]?.allyType;
 
-		return ally;
+	/**
+	 * Renders the ally room of a building as table row for the building tooltip: portrait,
+	 * name, level and boosts of the ally living there, or the empty room.
+	 *
+	 * @param {Object[]} [rooms] Room definitions of the building (`components.AllAge.ally.rooms`)
+	 * @param {?Object} [ally] Ally living there
+	 * @returns {string} HTML row(s), empty string when the building has no room
+	 */
+	roomRows: (rooms, ally) => {
+		if (!rooms?.length) return '';
+
+		const typeName = (type) => Allies.types?.[type]?.name || type;
+		const rarityName = (rarity) => i18n('Boxes.Productions.AllyRarity.' + rarity);
+
+		if (!ally) {
+			return rooms.map(({ allyType, rarity }) => `<tr><td>${srcLinks.icons('historical_allies_slot_tooltip_icon_empty')}
+				<div>${typeName(allyType)}${rarity?.value ? ` (${rarityName(rarity.value)})` : ''}</div>
+			</td></tr>`).join('');
+		}
+
+		const meta = Allies.meta?.[ally.allyId];
+		const boosts = Allies.boosts(Allies.currentBoosts(ally));
+
+		return `<tr><td class="hasAlly">
+			<img class="allyPortrait" src="${Allies.portraitSrc(ally.allyId)}" alt="">
+			<div>
+				<div class="allyName"><strong>${meta?.name || ally.allyId}</strong><span>${typeName(meta?.allyType || rooms[0].allyType)}, ${rarityName(ally.rarity?.value)}, ${i18n('General.Level')} ${ally.level}</span></div>
+				${boosts ? `<div class="allyBoosts">${boosts}</div>` : ''}
+				${Allies.extras(ally).map(x => `<div class="allyExtra">${x.icon}<span>${x.text}</span></div>`).join('')}
+			</div>
+		</td></tr>`;
 	},
 
 
@@ -528,7 +592,21 @@ let Allies = {
 					<div class="xp-bar"><span style="width:${Math.min(100, r.fragmentsAmount * 100 / r.fragmentsNeeded)}%"></span></div>`;
 			}
 
-			html += `<tr class="${rowClasses.join(' ')}" data-search="${searchText}">
+			const allyBoosts = Allies.boostsArray(r.allyBoosts);
+			const boostValue = (b) => allyBoosts.find(x => x.type === b.type && x.feature === b.feature)?.value;
+
+			html += `<tr class="${rowClasses.join(' ')}" data-search="${searchText}" ${r.allyId ? HTML.ExportRow({
+				[i18n('Boxes.AllyList.Ally')]: r.allyName || '',
+				[i18n('Boxes.AllyList.Rarity')]: r.allyRarity ? i18n('Boxes.Productions.AllyRarity.' + r.allyRarity) : '',
+				[i18n('Boxes.AllyList.Level')]: r.allyLevel || '',
+				...Object.fromEntries(boostList.map(b => [Productions.GetTypeName(b.feature === 'all' ? b.type : `${b.type}-${b.feature}`), boostValue(b) || 0])),
+				[i18n('Boxes.AllyList.XPMissing')]: statsById[roomId]?.missing ?? '',
+				[i18n('Boxes.AllyList.BoostGain')]: statsById[roomId]?.gain ?? '',
+				[i18n('Boxes.Productions.fragments')]: r.fragmentsAmount || '',
+				[i18n('Boxes.AllyList.Building')]: r.buildingName || '',
+				Ally_ID: r.allyId,
+				Building_ID: r.buildingMeta || '',
+			}) : ''}>
 					<td style="white-space:nowrap">
 						${Allies.portrait(r.allyId)}
 						${Allies.rarityStars(r.allyRarity)}
@@ -562,12 +640,8 @@ let Allies = {
 				html += `<td class="ally-chips">${Allies.boosts(r.allyBoosts || [])}</td>`;
 			}
 			else {
-				const allyBoosts = Allies.boostsArray(r.allyBoosts);
-
-				for (let b of boostList) {
-					let boost = allyBoosts.find(x => x.type === b.type && x.feature === b.feature);
-
-					html += `<td data-number="${(boost ? boost.value : 0)}">${(boost ? boost.value : '-')}</td>`;
+				for (const b of boostList) {
+					html += `<td data-number="${boostValue(b) ?? 0}">${boostValue(b) ?? '-'}</td>`;
 				}
 			}
 
@@ -660,6 +734,15 @@ let Allies = {
 
 
 	/**
+	 * Returns the address of the small portrait of an ally.
+	 *
+	 * @param {string} allyId Ally meta id (e.g. "alexander"), also used as the portrait asset name
+	 * @returns {string} Image url
+	 */
+	portraitSrc: (allyId) => srcLinks.get(`/historical_allies/portraits/historical_allies_portrait_ally_${allyId}.png`, true),
+
+
+	/**
 	 * Renders the portrait of an ally as a small image.
 	 * On hover a tooltip with the large artwork is shown.
 	 *
@@ -669,7 +752,7 @@ let Allies = {
 	portrait: (allyId) => {
 		if (!allyId) return '';
 
-		return `<img class="ally-portrait fh-tooltip" data-ally="${allyId}" data-callback_tt="Allies.portraitTT" src="${srcLinks.get(`/historical_allies/portraits/historical_allies_portrait_ally_${allyId}.png`, true)}" alt="">`;
+		return `<img class="ally-portrait fh-tooltip" data-ally="${allyId}" data-callback_tt="Allies.portraitTT" src="${Allies.portraitSrc(allyId)}" alt="">`;
 	},
 
 
@@ -1003,6 +1086,7 @@ let Allies = {
 		h.push(`<p><label><input id="allyListAutoOpen" type="checkbox" ${(autoOpen === true) ? ' checked="checked"' : ''} />${i18n('Boxes.Settings.Autostart')}</label></p>`);
 		h.push(`<p><label><input id="allyLevelUpBox" type="checkbox" ${Settings.GetSetting('ShowAllyLevelUpBox') === true ? ' checked="checked"' : ''} />${i18n('Boxes.AllyLevelUp.Setting')}</label></p>`);
 		h.push(`<p><button onclick="Allies.SaveSettings()" id="save-bghelper-settings" class="btn" style="width:100%">${i18n('Boxes.Settings.Save')}</button></p>`);
+		h.push('<hr>' + HTML.ExportButtons('#AllyListTable', 'Allies'));
 
 		$('#AllyListSettingsBox').html(h.join(''));
 	},
@@ -1065,6 +1149,13 @@ FoEproxy.addHandler('AllyService', 'updateAlly', (data) => {
 
 FoEproxy.addHandler('AllyService', 'addAlly', (data) => {
 	Allies.addAlly(data.responseData);
+});
+
+// the server only confirms the disbanding, the id of the ally is in the request
+FoEproxy.addHandler('AllyService', 'disband', (data, postData) => {
+	if (data.responseData?.__class__ === 'Error') return;
+
+	Allies.removeAlly(postData[0]?.requestData?.[0]);
 });
 
 // fragments of allies live in the inventory

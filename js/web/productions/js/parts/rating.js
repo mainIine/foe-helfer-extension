@@ -727,6 +727,10 @@ Object.assign(Productions, {
 		let ratedBuildings = [];
 		let h = [];
 		let withAllies = Productions.efficiencySettings.showallies;
+		// entity ids are counted per player: the own allies must not show up in another player's city
+		const allyHomes = (ActiveMap !== 'OtherPlayer' && Allies.buildingList) || {};
+		// city buildings behind each row, equal ones share a row
+		const rowIds = new Map();
 		Productions.BuildingsAll = Object.values(CityBuildings.createBuildings(Object.values(MainParser.CityMapData),withAllies));
 		Productions.setChainsAndSets(Productions.BuildingsAll);
 
@@ -758,12 +762,12 @@ Object.assign(Productions, {
 			if (Productions.RatingSkips(building)) continue;
 
 			let compare = building.name;
-			if (Allies.buildingList?.[building.id] && withAllies) {
-				compare += "+" + Object.keys(Allies.buildingList?.[building.id]).join("+");
+			if (allyHomes[building.id] && withAllies) {
+				compare += "+" + Object.keys(allyHomes[building.id]).join("+");
 			}
 
 			const isSameRow = x => x.name === compare && x.isInInventory === building.isInInventory && x.eraName === building.eraName
-				&& (!withAllies || !Allies.buildingList?.[x.id]);
+				&& (!withAllies || !allyHomes[x.id]);
 
 			if (building.isInInventory) {
 				// inventory amount was preset above
@@ -775,8 +779,14 @@ Object.assign(Productions, {
 				buildingCount[eraKey] = (buildingCount[eraKey] || 0) + 1;
 			}
 
-			if (!uniqueBuildings.some(isSameRow)) {
+			const row = uniqueBuildings.find(isSameRow);
+
+			if (row) {
+				rowIds.get(row).push(building.id);
+			}
+			else {
 				uniqueBuildings.push(building);
+				rowIds.set(building, [building.id]);
 				delete Productions.AdditionalSpecialBuildings[building.entityId];
 			}
 
@@ -967,10 +977,10 @@ Object.assign(Productions, {
 				let isLowerStage = !building.highlight && stageInfo !== undefined && stageInfo.stage < (chainMaxStage[stageInfo.family] ?? -1);
 
 				[randomItems,randomUnits] = Productions.showBuildingItems(false, building)
-				h.push(`<tr class="${building.type==='greatbuilding'?'gb ':''}${building.isLimited?'limited ':''}${building.highlight?'additional bg-blue ':''}${building.isInInventory?'inventory-building ':''}${isLowerStage?'chain-lower ':''}size${buildingSize}">`)
+				h.push(`<tr class="${building.type==='greatbuilding'?'gb ':''}${building.isLimited?'limited ':''}${building.highlight?'additional bg-blue ':''}${building.isInInventory?'inventory-building ':''}${isLowerStage?'chain-lower ':''}size${buildingSize}" ${HTML.ExportRow({ Building_ID: building.entityId })}>`)
 				h.push('<td data-number="'+ (building.rating.totalScore * 100) +'" class="text-right">'+Math.round(building.rating.totalScore * 100)+'</td>')
 
-				h.push('<td exportvalue="'+building.name+'" data-text="'+helper.str.cleanup(building.name)+'" class="'+(Allies.buildingList?.[building.id]?"ally" : "") +'"><div class="flex-between"><div>');
+				h.push('<td exportvalue="'+building.name+'" data-text="'+helper.str.cleanup(building.name)+'" class="'+(rowIds.get(building)?.some(id => allyHomes[id]) ? "ally" : "") +'"><div class="flex-between"><div>');
 				if (!building.highlight && !building.isInInventory)
 					h.push('<span class="show-all" data-original-title="'+i18n('Boxes.General.ShowOnMap')+'" data-name="'+building.name+'"><img class="game-cursor" alt="" src="' + extUrl + 'css/images/hud/open-eye.png"></span>');
 
@@ -984,7 +994,7 @@ Object.assign(Productions, {
 					h.push('<img class="gb-icon" alt="" src="' + srcLinks.get('/shared/gui/constructionmenu/icon_greatbuilding.png', true) + '" /> ');
 				}
 
-				h.push('<span data-meta_id="'+building.entityId+'" data-eff="'+building.rating.totalScore * 100+'" data-era="'+(building.eraName==="AllAge"?"":building.eraName)+'" data-callback_tt="Tooltips.buildingTT" class="fh-tooltip" '+ Allies.tooltip(building.id) + '>'+building.name+'</span>')
+				h.push('<span data-meta_id="'+building.entityId+'" data-eff="'+building.rating.totalScore * 100+'" data-era="'+(building.eraName==="AllAge"?"":building.eraName)+'" data-callback_tt="Tooltips.buildingTT" class="fh-tooltip" '+ Allies.tooltip(rowIds.get(building)) + '>'+building.name+'</span>')
 
 				let eraShortName = i18n("Eras."+Technologies.Eras[building.eraName]+".short")
 				if (eraShortName !== "-")
@@ -992,7 +1002,7 @@ Object.assign(Productions, {
 				h.push("</div></td>");
 
 				// show amount in city if > 1
-				let buildingAmount = (Allies.buildingList?.[building.id] && withAllies ? 1 : (buildingCount[Productions.RatingEraCountKey(building)] || 1));
+				let buildingAmount = (allyHomes[building.id] && withAllies ? 1 : (buildingCount[Productions.RatingEraCountKey(building)] || 1));
 				h.push('<td exportvalue="'+buildingAmount+'" data-number="'+buildingAmount+'"><div class="text-right">')
 				if (buildingAmount > 1)
 					h.push('<span data-original-title="'+i18n('Boxes.ProductionsRating.CountTooltip')+'">' + buildingAmount + 'x</span>')
@@ -1990,7 +2000,7 @@ Object.assign(Productions, {
 		for (const row of rows) {
 			const building = row.building;
 
-			h.push('<tr>');
+			h.push(`<tr ${HTML.ExportRow({ Building_ID: building.entityId })}>`);
 			h.push(scoreCell(row, 'now'));
 			h.push(`<td exportvalue="${HTML.i18nTooltip(building.name)}" data-text="${helper.str.cleanup(building.name)}">` +
 				`<span class="show-all" data-original-title="${i18n('Boxes.General.ShowOnMap')}" data-name="${HTML.i18nTooltip(building.name)}"><img class="game-cursor" alt="" src="${extUrl}css/images/hud/open-eye.png"></span>` +
@@ -2072,11 +2082,7 @@ Object.assign(Productions, {
 	 * Displays the settings for the efficiency rating box.
 	 */
 	RSettings: () => {
-		let c = [];
-		c.push(`<p class="text-left">${i18n('Boxes.General.Export')}: <span class="btn-group"><button class="btn" onclick="HTML.ExportTable($('.ratingtable table'),'csv','EfficiencyRating')">CSV</button>`);
-		c.push(`<button class="btn" onclick="HTML.ExportTable($('.ratingtable table'),'json','EfficiencyRating')">JSON</button></span></p>`);
-
-		$('#ProductionsRatingSettingsBox').html(c.join(''));
+		$('#ProductionsRatingSettingsBox').html(HTML.ExportButtons('.ratingtable table', 'EfficiencyRating'));
 	},
 });
 

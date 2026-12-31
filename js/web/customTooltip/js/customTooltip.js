@@ -273,14 +273,15 @@ let Tooltips = {
      * Generates and returns a tooltip HTML string for a building in the game.
      */
     buildingTT: async (e) => {
-        let buildingId = e?.currentTarget?.dataset?.id;
-        let id = e?.currentTarget?.dataset?.meta_id || MainParser?.CityMapData[buildingId]?.cityentity_id;
+        let data = e?.currentTarget?.dataset || {};
+        let id = data.meta_id || MainParser?.CityMapData[data.id]?.cityentity_id;
         if (!id) return;
 
-        let era = e?.currentTarget?.dataset?.era || Technologies.InnoEraNames[MainParser?.CityMapData[buildingId]?.level];
+        let era = data.era || Technologies.InnoEraNames[MainParser?.CityMapData[data.id]?.level];
         let meta = MainParser.CityEntities[id];
-        let allies = JSON.parse(e?.currentTarget?.dataset?.allies || "null");
-        let eff = Math.round(JSON.parse(e?.currentTarget?.dataset?.eff || "null"));
+        // grouped rows stand for several buildings and list their ids in data-map_ids
+        let resident = Allies.livingIn(data.map_ids?.split(",") ?? [data.id], id);
+        let eff = Math.round(JSON.parse(data.eff || "null"));
 
         if (!eff && era) {
             eff = Math.round(100 * Productions.rateBuildings([id], true, era)?.[0]?.rating.totalScore || 0);
@@ -305,7 +306,7 @@ let Tooltips = {
                 <tr><td class="imgContainer"><img alt src="${srcLinks.get("/city/buildings/" + meta.asset_id.replace(/^(\D_)(.*?)/, "$1SS_$2") + ".png", true)}"></td>` +
             `<td style="width:100%; vertical-align:top">`;
 
-        h += await Tooltips.BuildingData(meta, era, allies, eff);
+        h += await Tooltips.BuildingData(meta, era, resident, eff);
         h += "</td></tr></table></div>";
 
         setTimeout(() => {
@@ -355,12 +356,7 @@ let Tooltips = {
     /**
      * Asynchronously processes building metadata and generates a detailed HTML table representation.
      */
-    BuildingData: async (meta, onlyEra = null, allies = null, efficiency = null) => {
-        if (onlyEra && Array.isArray(onlyEra)) {
-            allies = [].concat(onlyEra);
-            onlyEra = null;
-        }
-
+    BuildingData: async (meta, onlyEra = null, resident = null, efficiency = null) => {
         // thousand separator of the helper language
         let numberWithCommas = (x) => {
             if (!x) return "";
@@ -461,7 +457,7 @@ let Tooltips = {
 
         if (meta.components) {
             let levels = meta.components;
-            let era = "", set = "", ally = "", traits = "", motMod = "", polMod = "",
+            let era = "", set = "", traits = "", motMod = "", polMod = "",
                 ifMot = `<span class="ifMot">${srcLinks.icons("when_motivated")}</span>`;
 
             if (levels?.AllAge?.socialInteraction?.interactionType) {
@@ -511,22 +507,7 @@ let Tooltips = {
                 traits += `<tr><td>${srcLinks.icons("icon_unique_building")}${i18n("Boxes.Tooltip.Building.isUnique")} (${Object.values(MainParser.CityMapData).filter(x => MainParser.CityEntities?.[x.cityentity_id]?.components?.AllAge?.cityLimit?.buildingFamily === levels?.AllAge?.cityLimit?.buildingFamily).length + "/" + (MainParser.BuildingFamilyLimits?.[levels.AllAge.cityLimit.buildingFamily] || 1)})</td></tr>`;
             }
 
-            for (let r of levels.AllAge?.ally?.rooms || []) {
-                let allydata = null;
-                for (let a of allies || []) {
-                    allydata = Allies.getAllieData(a);
-                    if (r.allyType === allydata.type && (!r.rarity?.value || r.rarity?.value === allydata.rarity)) break;
-                    allydata = null;
-                }
-                ally += `<tr><td${allydata ? ' class="hasAlly"' : ''}>${srcLinks.icons("historical_allies_slot_tooltip_icon_" + (allydata ? "full" : "empty"))}<div>${Allies.types[r.allyType]?.name + (r.rarity?.value ? (" (" + i18n("Boxes.Productions.AllyRarity." + r.rarity?.value) + ")") : "")}`;
-                if (allydata) {
-                    ally += `<div class="allyName"><span>${Allies.meta[allydata.allyId]?.name}</span><span>(${i18n("Boxes.Productions.AllyRarity." + allydata.rarity)} - ${i18n("General.Level")} ${allydata.level})</span></div>`;
-                    for (let b of Allies.currentBoosts(allydata)) {
-                        ally += `${srcLinks.icons(b.type + feature[b.targetedFeature])} ${b.value + Boosts.percent(b.type)}`;
-                    }
-                }
-                ally += `</div></td></tr>`;
-            }
+            let ally = Allies.roomRows(levels.AllAge?.ally?.rooms, resident);
 
             if (levels.AllAge.eraRequirement?.era && era === "") {
                 era = srcLinks.icons("era") + " " + i18n("Eras." + (Technologies.Eras[levels.AllAge.eraRequirement?.era]));
