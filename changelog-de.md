@@ -41,6 +41,9 @@
 - Historische Verbündete: Deine Verbündeten zählen in fremden Städten nicht mehr bei Gebäuden mit
 - Menü: Verschobene Icons landen auch in der unteren Leiste und in der Box genau dort, wo du sie loslässt
 - Neuigkeiten: Beim ersten Start auf einem neuen Gerät erscheint nur noch die neueste Ankündigung statt aller alten
+- Stadtübersicht: Straßen setzen oder abreißen ändert sofort, welche Gebäude angeschlossen sind
+- Stadtübersicht: Gebäude an zweispurigen Straßen zählen als angeschlossen
+- Siedlungen: Die Produktion pro 5 Stunden stimmt nach Bau, Abriss und neuen Straßen sofort
 
 ---
 

@@ -507,14 +507,15 @@ let CityBuildings = {
 
 	/**
 	 * Checks whether a building is connected to a street (buildings without
-	 * street requirement always count as connected).
+	 * street requirement always count as connected). The server sends the lanes of
+	 * the connected street: 1 or 2, nothing without a connection.
 	 *
 	 * @param {Object} metaData - The city entity meta data.
 	 * @param {Object} data - The placed building entity.
 	 * @returns {boolean}
 	 */
 	setConnection(metaData, data) {
-		return (this.needsStreet(metaData) === 0 || data?.connected === 1);
+		return (this.needsStreet(metaData) === 0 || data?.connected > 0);
 	},
 
 
