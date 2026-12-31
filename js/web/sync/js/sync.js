@@ -39,7 +39,7 @@ IndexDB.getDB().then(() => Sync.Start());
 
 /**
  * Device sync: keeps the collected data of a player (statistics, events, guild data) the
- * same on all devices, stored in the cloud storage of the player (see "Drive" in background.js).
+ * same on all devices, stored in the cloud storage of the player (see "Cloud" in background.js).
  *
  * Every device only writes its own files and merges the files of the others into its
  * databases, so no device can overwrite what another one collected. Rows are merged one by
@@ -60,13 +60,19 @@ let Sync = {
 	/** @type {number} other devices silent for this long are dropped, their data is merged (ms) */
 	StaleAfter: 90 * 24 * 3600 * 1000,
 
-	/** @type {?{connected: boolean, waiting: boolean, error: ?string, device: string, deviceName: string}} answer of background.js */
+	/** @type {?{connected: boolean, service: string, waiting: boolean, error: ?string, device: string, deviceName: string}} answer of background.js */
 	Account: null,
 
-	/** @type {Object<string, string>} storage services on offer: id => brand name, which is the same in every language */
+	/** @type {Object<string, string>} storage services: id => brand name, which is the same in every language */
 	Services: {
 		google: 'Google Drive',
+		dropbox: 'Dropbox',
+		onedrive: 'OneDrive',
+		icloud: 'iCloud',
 	},
+
+	/** @type {?string[]} ids of the services on offer right now, null = not asked yet */
+	Offered: null,
 
 	/** @type {{device: string, deviceName: string, modified: number, size: number}[]} devices with files in the storage */
 	Devices: [],
@@ -309,7 +315,9 @@ let Sync = {
 				console.warn('FoE Helper: sync failed', e);
 				Sync.Error = e.code || 'drive';
 				Sync.FailedAt = Date.now();
-				if (Sync.Error === 'login') Sync.Account = await Sync.Call('status').catch(() => Sync.Account);
+				if (Sync.Error !== 'login') return;
+				Sync.Account = await Sync.Call('status').catch(() => Sync.Account);
+				Sync.Offered ??= await Sync.Call('services').catch(() => null);
 			})
 			.finally(() => {
 				Sync.Running = null;
@@ -816,7 +824,7 @@ let Sync = {
 		HTML.AddCssFile('sync');
 
 		$('#SyncBody')
-			.on('click', '.sync-connect', () => Sync.Connect())
+			.on('click', '.sync-connect', e => Sync.Connect(e.currentTarget.dataset.service))
 			.on('click', '.sync-now', () => Sync.Run())
 			.on('click', '.sync-code-send', () => Sync.SendCode($('#SyncBody .sync-code').val()))
 			.on('click', '.sync-disconnect', () => Sync.Disconnect(false))
@@ -838,6 +846,7 @@ let Sync = {
 			Sync.Account = await Sync.Call('status');
 			if (Sync.Account.connected && !Sync.Devices.length) Sync.SetDevices(await Sync.Call('list'));
 			if (Sync.Account.waiting) Sync.WaitForLogin();
+			if (!Sync.Account.connected) Sync.Offered ??= await Sync.Call('services');
 		}
 		catch (e) {
 			Sync.Error = e.code || 'drive';
@@ -848,16 +857,17 @@ let Sync = {
 
 
 	/**
-	 * Opens the login of the storage service in a new tab.
+	 * Opens the login of a storage service in a new tab.
 	 *
+	 * @param {string} service see Sync.Services
 	 * @returns {Promise<void>}
 	 */
-	Connect: async () => {
+	Connect: async (service) => {
 		Sync.Error = null;
 
 		try {
-			await Sync.Call('connect');
-			Sync.Account.waiting = true;
+			await Sync.Call('connect', { service });
+			Object.assign(Sync.Account, { service, waiting: true });
 			Sync.WaitForLogin();
 		}
 		catch (e) {
@@ -918,13 +928,12 @@ let Sync = {
 			localStorage.removeItem(Sync.StateKey());
 			Sync.Devices = [];
 			Sync.Error = null;
-			Sync.Account = await Sync.Call('status');
 		}
 		catch (e) {
 			Sync.Error = e.code || 'drive';
 		}
 
-		Sync.Render();
+		await Sync.Refresh();
 	},
 
 
@@ -934,7 +943,7 @@ let Sync = {
 	Render: () => {
 		if (!$('#Sync').length) return;
 
-		const { connected, waiting, device } = Sync.Account || {},
+		const { connected, service, waiting, device } = Sync.Account || {},
 			error = Sync.Error ? `<p class="sync-error">${i18n(`Boxes.Sync.Error.${Sync.Error}`)}</p>` : '',
 			ago = time => time ? moment(time).fromNow() : i18n('Boxes.Sync.Never'),
 			typed = $('#SyncBody .sync-code').val() || '';
@@ -944,18 +953,20 @@ let Sync = {
 				<p>${i18n('Boxes.Sync.Intro')}</p>
 				<p class="sync-hint">${i18n('Boxes.Sync.Privacy')}</p>
 				${error}
-				${waiting ? `<button class="btn btn-green sync-connect">${i18n('Boxes.Sync.ConnectAgain')}</button>
-				<p class="sync-hint">${i18n('Boxes.Sync.Waiting')}</p>
+				${Sync.Offered ? `<p>${i18n('Boxes.Sync.Connect')}</p>
+				<div class="sync-services">${Object.keys(Sync.Services).filter(id => Sync.Offered.includes(id))
+					.map(id => `<button class="btn${waiting && id !== service ? '' : ' btn-green'} sync-connect" data-service="${id}">${Sync.Services[id]}</button>`).join('')}</div>` : ''}
+				${waiting ? `<p class="sync-hint">${service === 'icloud' ? `${i18n('Boxes.Sync.StaySignedIn')} ` : ''}${i18n('Boxes.Sync.Waiting')}</p>
 				<div class="sync-code-row">
 					<input type="text" class="sync-code" placeholder="${i18n('Boxes.Sync.CodeLabel')}" value="${HTML.escapeHtml(typed)}" autocomplete="off">
 					<button class="btn sync-code-send">${i18n('Boxes.Sync.CodeSend')}</button>
-				</div>` : `<p>${i18n('Boxes.Sync.Connect')}</p>
-				${Object.entries(Sync.Services).map(([id, name]) => `<button class="btn btn-green sync-connect" data-service="${id}">${name}</button>`).join(' ')}`}
+				</div>` : ''}
 			</div>`);
 			return;
 		}
 
 		$('#SyncBody').html(`<div class="sync-content dark-bg">
+			<p class="sync-hint">${Sync.Services[service]}</p>
 			<p class="sync-state">${Sync.Running ? i18n('Boxes.Sync.Running') : HTML.i18nReplacer(i18n('Boxes.Sync.LastSync'), { time: ago(Sync.State().syncedAt) })}</p>
 			${error}
 			<button class="btn btn-green sync-now"${Sync.Running ? ' disabled' : ''}>${i18n('Boxes.Sync.Now')}</button>

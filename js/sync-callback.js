@@ -12,14 +12,16 @@
  */
 
 /**
- * Runs on foe-helper.com/sync/, where Google sends the player after the login of the device
+ * Runs on foe-helper.com/sync/, where the storage service sends the player after the login of the device
  * sync: hands the code to background.js and tells the page how it went. Without this script
  * (no permission for the site) the page shows the code to type it into the sync box.
  */
 (async () => {
-	const params = new URLSearchParams(location.search),
-		code = params.get('code'),
-		state = params.get('state');
+	const params = new URLSearchParams(location.search || location.hash.slice(1)),
+		// Apple sends a key instead of a code, its "+" may arrive as a space, and it returns no state
+		key = params.get('ckWebAuthToken')?.replace(/ /g, '+'),
+		code = key || params.get('code'),
+		state = key ? 'icloud' : params.get('state');
 
 	if (!code || !state) return;
 

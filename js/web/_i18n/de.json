@@ -1988,7 +1988,7 @@
     "Boxes.Sync.Intro": "Hält Statistik, Gildendaten, Investitionen und mehr auf allen deinen Geräten gleich. Verbinde dazu jedes Gerät mit demselben Cloud-Konto.",
     "Boxes.Sync.Privacy": "Die Daten liegen in einem eigenen Ordner für den Helfer in deinem Cloud-Speicher. Deine übrigen Dateien kann er nicht sehen.",
     "Boxes.Sync.Connect": "Wähle deinen Cloud-Speicher:",
-    "Boxes.Sync.ConnectAgain": "Anmeldung neu starten",
+    "Boxes.Sync.StaySignedIn": "Wähle bei Apple, dass du angemeldet bleiben möchtest, sonst endet die Verbindung nach kurzer Zeit.",
     "Boxes.Sync.Waiting": "Melde dich im neuen Tab an. Zeigt die Seite danach einen Code, füge ihn hier ein:",
     "Boxes.Sync.CodeLabel": "Code",
     "Boxes.Sync.CodeSend": "Verbinden",

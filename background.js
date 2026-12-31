@@ -628,42 +628,90 @@ alertsDB.version(1).stores({
 
 
 	/**
-	 * @typedef DriveAuth
+	 * @typedef CloudAuth
 	 * @type {object}
-	 * @property {string|null} refresh refresh token of the Google account, null = not connected
+	 * @property {string} service id of the storage service, see "services" in Cloud
+	 * @property {Object<string, string>} config public data of the helper's app at the service
+	 * @property {string|null} refresh key of the account that lasts, null = not connected
 	 * @property {string|null} access current access token
 	 * @property {number} expires end of the access token (ms)
-	 * @property {{state: string, verifier: string, at: number}|null} pending login that waits for its code
-	 * @property {string|null} error error code of the last login, see Drive.connect
+	 * @property {CloudLogin|null} pending login that waits for its code
+	 * @property {string|null} error error code of the last login, see "failure" in Cloud
 	 */
 
 	/**
-	 * Google Drive as storage of the device sync: login and files. The files live in the
-	 * hidden app folder of the player's own Drive (scope drive.appdata), other files of the
-	 * account stay out of reach. The game page only gets file contents, never a token.
-	 *
-	 * The login works without browser.identity, which Safari does not have: Google sends the
-	 * code to foe-helper.com/sync/, where js/sync-callback.js picks it up. Google wants the
-	 * client secret for every token, so api.foe-rechner.de adds it and passes the request on.
+	 * @typedef CloudLogin
+	 * @type {object}
+	 * @property {string} service
+	 * @property {Object<string, string>} config
+	 * @property {string} redirect page the service sends the player to after the login
+	 * @property {string} state random text that has to come back with the code
+	 * @property {string} verifier secret of the login (PKCE)
+	 * @property {number} at start of the login (ms)
+	 * @property {number} [tab] tab with the login
 	 */
-	const Drive = (() => {
+
+	/**
+	 * @typedef CloudFile
+	 * @type {object}
+	 * @property {string} id
+	 * @property {string} name "<world>_<player>_<device>_<part>", with "_<device name>.gz" in folders the player can see
+	 * @property {string} [deviceName] name of the device, if the service keeps it outside of the file name
+	 * @property {string} hash changes with the content
+	 * @property {number} size
+	 * @property {number} modified (ms)
+	 */
+
+	/**
+	 * @typedef CloudService
+	 * @type {object}
+	 * @property {(login: CloudLogin) => (string|Promise<string>)} loginUrl address of the login page
+	 * @property {(code: string, login: CloudLogin) => Promise<Partial<CloudAuth>>} exchange swaps the code of a login for the keys of the account
+	 * @property {(auth: CloudAuth) => Promise<Partial<CloudAuth>>} [renew] fetches a new access token
+	 * @property {(prefix: string) => Promise<CloudFile[]>} list files of the helper, may hold more than those with the prefix
+	 * @property {(id: string) => Promise<Response>} read
+	 * @property {(name: {prefix: string, part: string, device: string}, bytes: Uint8Array, id: string|null) => Promise<{id: string, hash: string}>} write creates a file or replaces the one with the id
+	 * @property {(ids: string[]) => Promise<void>} remove
+	 */
+
+	/**
+	 * Cloud storage of the player for the device sync: login and files. The helper only gets
+	 * a folder of its own there, the other files of the account stay out of reach. The game
+	 * page only gets file contents, never a token.
+	 *
+	 * The login works without browser.identity, which Safari does not have: the service sends
+	 * the code to foe-helper.com/sync/, where js/sync-callback.js picks it up. The API knows
+	 * which services are set up. It also adds what Google and Microsoft want for every token
+	 * and an extension cannot keep (client secret, a request without "Origin").
+	 */
+	const Cloud = (() => {
 		"use strict";
 		const authKey = 'syncAuth';
 		const deviceKey = 'syncDevice';
 		const api = 'https://api.foe-rechner.de/Sync/';
-		const loginUrl = 'https://accounts.google.com/o/oauth2/v2/auth';
-		const filesUrl = 'https://www.googleapis.com/drive/v3/files';
-		const uploadUrl = 'https://www.googleapis.com/upload/drive/v3/files';
-		const scope = 'https://www.googleapis.com/auth/drive.appdata';
 		const loginWindow = 15 * 60 * 1000;
 		const partPattern = /^[a-z0-9-]{1,40}$/;
-		const emptyAuth = { refresh: null, access: null, expires: 0, pending: null, error: null };
+		// the player may keep files of their own in the folder, those stay untouched
+		const namePattern = /^[a-z0-9-]+_\d+_[a-z0-9]+_[a-z0-9-]+(_[^_]*)?(\.gz)?$/i;
+		// logins from before the other services came are the ones of Google
+		const emptyAuth = { service: 'google', config: {}, refresh: null, access: null, expires: 0, pending: null, error: null };
+
+		/**
+		 * @param {Uint8Array} bytes
+		 * @returns {string} base64
+		 */
+		function base64(bytes) {
+			let text = '';
+			// in blocks: a call takes only a limited number of arguments
+			for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+			return btoa(text);
+		}
 
 		/**
 		 * @param {Uint8Array} bytes
 		 * @returns {string} base64url without padding
 		 */
-		const base64Url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+		const base64Url = bytes => base64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 		/**
 		 * @param {number} length number of random bytes
@@ -672,13 +720,19 @@ alertsDB.version(1).stores({
 		const randomText = length => base64Url(crypto.getRandomValues(new Uint8Array(length)));
 
 		/**
-		 * @returns {Promise<DriveAuth>}
+		 * @param {string} text
+		 * @returns {Promise<string>} challenge of the login for its verifier (PKCE)
+		 */
+		const challengeOf = async text => base64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
+
+		/**
+		 * @returns {Promise<CloudAuth>}
 		 */
 		const getAuth = async () => ({ ...emptyAuth, ...(await browser.storage.local.get(authKey))[authKey] });
 
 		/**
-		 * @param {Partial<DriveAuth>} changes
-		 * @returns {Promise<DriveAuth>}
+		 * @param {Partial<CloudAuth>} changes
+		 * @returns {Promise<CloudAuth>}
 		 */
 		async function setAuth(changes) {
 			const auth = { ...await getAuth(), ...changes };
@@ -730,75 +784,44 @@ alertsDB.version(1).stores({
 		const request = (url, options) => fetch(url, options).catch(e => { throw failure('offline', String(e.message || e)); });
 
 		/**
+		 * @param {Object} body
+		 * @returns {RequestInit} POST with JSON
+		 */
+		const jsonPost = body => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+		/**
 		 * POST to the login relay of foe-helper.com
 		 * @param {'config'|'token'} route
 		 * @param {Object} body
 		 * @returns {Promise<Object>} answer with status OK
 		 */
 		async function relay(route, body) {
-			const response = await request(api + route, {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify(body),
-				}),
+			const response = await request(api + route, jsonPost(body)),
 				json = await response.json().catch(() => ({}));
 
-			// "denied": Google takes the code or the refresh token no longer, only a new login helps
+			// "denied": the service takes the code or the refresh token no longer, only a new login helps
 			if (json.status !== 'OK') throw failure(json.reason === 'denied' ? 'login' : 'offline', json.msg || `HTTP ${response.status}`);
 			return json;
 		}
 
 		/**
-		 * opens the Google login in a new tab
-		 * @returns {Promise<void>}
+		 * @param {Object} json answer of a token endpoint
+		 * @returns {Partial<CloudAuth>}
 		 */
-		async function connect() {
-			const config = await relay('config', {}),
-				verifier = randomText(48),
-				state = randomText(18),
-				challenge = base64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
-
-			await setAuth({ pending: { state, verifier, at: Date.now() }, error: null });
-
-			await browser.tabs.create({ url: `${loginUrl}?${new URLSearchParams({
-				client_id: config.client,
-				redirect_uri: config.redirect,
-				response_type: 'code',
-				scope,
-				state,
-				code_challenge: challenge,
-				code_challenge_method: 'S256',
-				// a refresh token only comes with "offline" and a confirmed consent
-				access_type: 'offline',
-				prompt: 'consent',
-			})}` });
-		}
+		const tokensOf = json => ({
+			access: json.access_token,
+			expires: Date.now() + json.expires_in * 1000,
+			...(json.refresh_token && { refresh: json.refresh_token }),
+		});
 
 		/**
-		 * finishes the login with the code Google handed out
-		 * @param {string} code
-		 * @param {string} state has to be the one of the login started here
-		 * @returns {Promise<boolean>} true if the account is connected now
+		 * @param {Object} json answer of a token endpoint after the login
+		 * @param {string} scope permission the sync needs, the player may untick it in the login
+		 * @returns {Partial<CloudAuth>}
 		 */
-		async function finish(code, state) {
-			const { pending } = await getAuth();
-			if (!pending || pending.state !== state || Date.now() - pending.at > loginWindow) return false;
-
-			// a code works only once, so the page and a typed in code must not both use it
-			await setAuth({ pending: null });
-
-			try {
-				const token = await relay('token', { code, verifier: pending.verifier });
-				// the player may untick the permission in the Google dialog
-				if (!token.refresh_token || !String(token.scope || '').includes(scope)) throw failure('login', 'no permission for the app folder');
-
-				await setAuth({ refresh: token.refresh_token, access: token.access_token, expires: Date.now() + token.expires_in * 1000, error: null });
-				return true;
-			}
-			catch (e) {
-				await setAuth({ error: e.code || 'drive' });
-				return false;
-			}
+		function loginTokens(json, scope) {
+			if (!json.refresh_token || !String(json.scope || '').toLowerCase().includes(scope.toLowerCase())) throw failure('login', 'no permission for the folder');
+			return tokensOf(json);
 		}
 
 		/** @type {Promise<string>|null} running refresh, shared by parallel requests */
@@ -813,10 +836,10 @@ alertsDB.version(1).stores({
 			if (!auth.refresh) throw failure('login');
 			if (!renew && auth.access && auth.expires - Date.now() > 60000) return auth.access;
 
-			refreshing ??= relay('token', { refresh: auth.refresh })
-				.then(async token => {
-					await setAuth({ access: token.access_token, expires: Date.now() + token.expires_in * 1000, error: null });
-					return token.access_token;
+			refreshing ??= services[auth.service].renew(auth)
+				.then(async tokens => {
+					await setAuth({ ...tokens, error: null });
+					return tokens.access;
 				})
 				.catch(async e => {
 					if (e.code === 'login') await setAuth({ refresh: null, access: null, error: 'login' });
@@ -828,21 +851,479 @@ alertsDB.version(1).stores({
 		}
 
 		/**
-		 * request to the Drive API with the token of the account
+		 * request with the access token of the account
 		 * @param {string} url
-		 * @param {RequestInit} [options]
+		 * @param {RequestInit} options
+		 * @param {(json: Object, status: number) => string} reasonOf reads the reason of an error
+		 * @param {RegExp} full reasons that stand for a full storage
 		 * @returns {Promise<Response>} successful answer
 		 */
-		async function call(url, options = {}) {
+		async function authorized(url, options, reasonOf, full) {
 			for (const renew of [false, true]) {
 				const response = await request(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${await accessToken(renew)}` } });
 				if (response.ok) return response;
 				if (response.status === 401 && !renew) continue;
 
-				const reason = (await response.json().catch(() => ({}))).error?.errors?.[0]?.reason || `HTTP ${response.status}`;
-				throw failure(reason === 'storageQuotaExceeded' ? 'full' : 'drive', reason);
+				const reason = reasonOf(await response.json().catch(() => ({})), response.status) || `HTTP ${response.status}`;
+				throw failure(full.test(reason) ? 'full' : 'drive', reason);
 			}
 		}
+
+		/**
+		 * file name in a folder the player can see
+		 * @param {{prefix: string, part: string, device: string}} name
+		 * @returns {string} e.g. "de12_12345_0a1b2c3d4e5f_main_Safari-iPad.gz"
+		 */
+		const visibleName = ({ prefix, part, device }) => `${prefix}${device}_${part}_${deviceName().replace(' \u00b7 ', '-')}.gz`;
+
+
+		/**
+		 * Google Drive: hidden app folder (scope drive.appdata)
+		 * @returns {CloudService}
+		 */
+		const googleDrive = () => {
+			const loginPage = 'https://accounts.google.com/o/oauth2/v2/auth';
+			const filesUrl = 'https://www.googleapis.com/drive/v3/files';
+			const uploadUrl = 'https://www.googleapis.com/upload/drive/v3/files';
+			const scope = 'https://www.googleapis.com/auth/drive.appdata';
+
+			const call = (url, options = {}) => authorized(url, options, json => json.error?.errors?.[0]?.reason, /^storageQuotaExceeded$/);
+
+			return {
+				loginUrl: async ({ config, redirect, state, verifier }) => `${loginPage}?${new URLSearchParams({
+					client_id: config.client,
+					redirect_uri: redirect,
+					response_type: 'code',
+					scope,
+					state,
+					code_challenge: await challengeOf(verifier),
+					code_challenge_method: 'S256',
+					// a refresh token only comes with "offline" and a confirmed consent
+					access_type: 'offline',
+					prompt: 'consent',
+				})}`,
+
+				exchange: async (code, { verifier }) => loginTokens(await relay('token', { service: 'google', code, verifier }), scope),
+
+				renew: async ({ refresh }) => tokensOf(await relay('token', { service: 'google', refresh })),
+
+				list: async (prefix) => {
+					const files = [];
+					let page = '';
+
+					do {
+						const json = await (await call(`${filesUrl}?${new URLSearchParams({
+							spaces: 'appDataFolder',
+							fields: 'nextPageToken,files(id,name,md5Checksum,size,modifiedTime,appProperties)',
+							pageSize: '1000',
+							...(prefix && { q: `name contains '${prefix}'` }),
+							...(page && { pageToken: page }),
+						})}`)).json();
+
+						files.push(...json.files || []);
+						page = json.nextPageToken;
+					} while (page);
+
+					return files.map(f => ({
+						id: f.id,
+						name: f.name,
+						deviceName: f.appProperties?.device || '',
+						hash: f.md5Checksum || f.modifiedTime,
+						size: Number(f.size) || 0,
+						modified: Date.parse(f.modifiedTime),
+					}));
+				},
+
+				read: id => call(`${filesUrl}/${encodeURIComponent(id)}?alt=media`),
+
+				write: async ({ prefix, part, device }, bytes, id) => {
+					const boundary = `foe-helper-${randomText(12)}`,
+						meta = {
+							name: `${prefix}${device}_${part}`,
+							appProperties: { device: deviceName() },
+							...(!id && { parents: ['appDataFolder'] }),
+						},
+						body = new Blob([
+							`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n`,
+							`--${boundary}\r\nContent-Type: application/gzip\r\n\r\n`,
+							bytes,
+							`\r\n--${boundary}--`,
+						]),
+						json = await (await call(`${uploadUrl}${id ? '/' + encodeURIComponent(id) : ''}?uploadType=multipart&fields=id,md5Checksum`, {
+							method: id ? 'PATCH' : 'POST',
+							headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+							body,
+						})).json();
+
+					return { id: json.id, hash: json.md5Checksum };
+				},
+
+				remove: async (ids) => {
+					for (const id of ids) await call(`${filesUrl}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+				},
+			};
+		};
+
+
+		/**
+		 * Dropbox: folder of the app under "Apps" (access type "App folder"). It works without
+		 * a client secret, so the logins do not pass the API.
+		 * @returns {CloudService}
+		 */
+		const dropbox = () => {
+			const loginPage = 'https://www.dropbox.com/oauth2/authorize';
+			const tokenUrl = 'https://api.dropboxapi.com/oauth2/token';
+			const apiUrl = 'https://api.dropboxapi.com/2/files/';
+			const contentUrl = 'https://content.dropboxapi.com/2/files/';
+
+			/**
+			 * @param {Object<string, string>} fields
+			 * @returns {Promise<Object>}
+			 */
+			async function token(fields) {
+				const response = await request(tokenUrl, { method: 'POST', body: new URLSearchParams(fields) }),
+					json = await response.json().catch(() => ({}));
+
+				if (!response.ok) throw failure(json.error === 'invalid_grant' ? 'login' : 'offline', json.error || `HTTP ${response.status}`);
+				return json;
+			}
+
+			const call = (url, options) => authorized(url, options, json => json.error_summary, /insufficient_space/),
+				rpc = async (route, body) => (await call(apiUrl + route, jsonPost(body))).json();
+
+			return {
+				loginUrl: async ({ config, redirect, state, verifier }) => `${loginPage}?${new URLSearchParams({
+					client_id: config.client,
+					redirect_uri: redirect,
+					response_type: 'code',
+					state,
+					code_challenge: await challengeOf(verifier),
+					code_challenge_method: 'S256',
+					// without it there is no refresh token
+					token_access_type: 'offline',
+				})}`,
+
+				exchange: async (code, { config, redirect, verifier }) => loginTokens(await token({
+					grant_type: 'authorization_code',
+					code,
+					code_verifier: verifier,
+					redirect_uri: redirect,
+					client_id: config.client,
+				}), 'files.content.write'),
+
+				renew: async ({ config, refresh }) => tokensOf(await token({ grant_type: 'refresh_token', refresh_token: refresh, client_id: config.client })),
+
+				list: async () => {
+					const files = [];
+					let json = await rpc('list_folder', { path: '', limit: 1000 });
+
+					for (;;) {
+						files.push(...json.entries.filter(f => f['.tag'] === 'file'));
+						if (!json.has_more) break;
+						json = await rpc('list_folder/continue', { cursor: json.cursor });
+					}
+
+					return files.map(f => ({ id: f.id, name: f.name, hash: f.content_hash, size: f.size, modified: Date.parse(f.server_modified) }));
+				},
+
+				read: id => call(`${contentUrl}download`, { method: 'POST', headers: { 'Dropbox-API-Arg': JSON.stringify({ path: id }) } }),
+
+				write: async (name, bytes, id) => {
+					const json = await (await call(`${contentUrl}upload`, {
+						method: 'POST',
+						headers: {
+							'Content-Type': 'application/octet-stream',
+							// "mute": no notification on the computers of the player
+							'Dropbox-API-Arg': JSON.stringify({ path: id || `/${visibleName(name)}`, mode: 'overwrite', mute: true }),
+						},
+						body: bytes,
+					})).json();
+
+					return { id: json.id, hash: json.content_hash };
+				},
+
+				remove: async (ids) => {
+					for (const id of ids) await rpc('delete_v2', { path: id });
+				},
+			};
+		};
+
+
+		/**
+		 * OneDrive: folder of the app under "Apps" (scope Files.ReadWrite.AppFolder, only for
+		 * private Microsoft accounts)
+		 * @returns {CloudService}
+		 */
+		const oneDrive = () => {
+			const loginPage = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize';
+			const driveUrl = 'https://graph.microsoft.com/v1.0/me/drive/';
+			const scope = 'Files.ReadWrite.AppFolder';
+
+			const call = (path, options = {}) => authorized(path.startsWith(driveUrl) ? path : driveUrl + path, options, json => json.error?.code, /quotaLimitReached|insufficientStorage|HTTP 507/),
+				hashOf = f => f.file?.hashes?.quickXorHash || f.cTag;
+
+			return {
+				loginUrl: async ({ config, redirect, state, verifier }) => `${loginPage}?${new URLSearchParams({
+					client_id: config.client,
+					redirect_uri: redirect,
+					response_type: 'code',
+					response_mode: 'query',
+					scope: `${scope} offline_access`,
+					state,
+					code_challenge: await challengeOf(verifier),
+					code_challenge_method: 'S256',
+				})}`,
+
+				exchange: async (code, { verifier }) => loginTokens(await relay('token', { service: 'onedrive', code, verifier }), scope),
+
+				// Microsoft hands out a new refresh token every time, tokensOf keeps it
+				renew: async ({ refresh }) => tokensOf(await relay('token', { service: 'onedrive', refresh })),
+
+				list: async () => {
+					const files = [];
+					let next = 'special/approot/children?$top=200&$select=id,name,size,file,cTag,lastModifiedDateTime';
+
+					while (next) {
+						const json = await (await call(next)).json();
+						files.push(...(json.value || []).filter(f => f.file));
+						next = json['@odata.nextLink'];
+					}
+
+					return files.map(f => ({ id: f.id, name: f.name, hash: hashOf(f), size: f.size, modified: Date.parse(f.lastModifiedDateTime) }));
+				},
+
+				read: async (id) => {
+					const file = await (await call(`items/${encodeURIComponent(id)}`)).json(),
+						// address with its own key: it refuses requests that carry the token as well
+						response = await request(file['@microsoft.graph.downloadUrl']);
+
+					if (!response.ok) throw failure('drive', `HTTP ${response.status}`);
+					return response;
+				},
+
+				write: async (name, bytes, id) => {
+					const json = await (await call(id ? `items/${encodeURIComponent(id)}/content` : `special/approot:/${encodeURIComponent(visibleName(name))}:/content`, {
+						method: 'PUT',
+						headers: { 'Content-Type': 'application/octet-stream' },
+						body: bytes,
+					})).json();
+
+					return { id: json.id, hash: hashOf(json) };
+				},
+
+				remove: async (ids) => {
+					for (const id of ids) await call(`items/${encodeURIComponent(id)}`, { method: 'DELETE' });
+				},
+			};
+		};
+
+
+		/**
+		 * iCloud: private database of the player in the CloudKit container of the helper.
+		 * Apple does not know refresh tokens: every answer brings the key for the next request
+		 * and ends the one before, so the requests go one by one. The login lasts for two weeks
+		 * if the player chooses to stay signed in, otherwise for half an hour.
+		 * @returns {CloudService}
+		 */
+		const iCloud = () => {
+			const apiUrl = 'https://api.apple-cloudkit.com/database/1/';
+			const recordType = 'SyncFile';
+			const tokenHeader = 'X-Apple-CloudKit-Web-Auth-Token';
+
+			/**
+			 * @param {Object<string, string>} config
+			 * @param {string} key key of the account, empty before the login
+			 * @param {string} path
+			 * @param {Object} [body]
+			 * @returns {Promise<{json: Object, key: string}>} answer and the key for the next request
+			 */
+			async function send(config, key, path, body) {
+				const query = new URLSearchParams({ ckAPIToken: config.token, ...(key && { ckWebAuthToken: key }) }),
+					response = await request(`${apiUrl}${config.container}/${config.environment}/${path}?${query}`, body && jsonPost(body)),
+					json = await response.json().catch(() => ({ serverErrorCode: `HTTP ${response.status}` }));
+
+				return { json, key: response.headers.get(tokenHeader) || json.ckWebAuthToken || key };
+			}
+
+			/**
+			 * @param {Object} json answer, or a single record of it
+			 * @returns {Object} the same one if it is no error
+			 */
+			function checked(json) {
+				const reason = json.serverErrorCode;
+				if (!reason) return json;
+				throw failure(/^AUTHENTICATION_/.test(reason) ? 'login' : reason === 'QUOTA_EXCEEDED' ? 'full' : 'drive', reason);
+			}
+
+			/** @type {Promise<any>} last request */
+			let queue = Promise.resolve();
+
+			/**
+			 * request to the private database of the player
+			 * @param {string} path
+			 * @param {Object} body
+			 * @returns {Promise<Object>}
+			 */
+			const call = (path, body) => queue = queue.catch(() => {}).then(async () => {
+				const { config, refresh } = await getAuth();
+				if (!refresh) throw failure('login');
+
+				const { json, key } = await send(config, refresh, `private/${path}`, body);
+				if (key !== refresh) await setAuth({ refresh: key });
+
+				try {
+					return checked(json);
+				}
+				catch (e) {
+					if (e.code === 'login') await setAuth({ refresh: null, error: 'login' });
+					throw e;
+				}
+			});
+
+			return {
+				loginUrl: async ({ config }) => {
+					const { json } = await send(config, '', 'public/users/caller');
+					if (!json.redirectURL) throw failure('offline', json.serverErrorCode || 'no login page');
+					return json.redirectURL;
+				},
+
+				// the "code" is already the key of the account, the first request replaces it
+				exchange: async (code, { config }) => {
+					const { json, key } = await send(config, code, 'public/users/caller');
+					checked(json);
+					return { refresh: key };
+				},
+
+				list: async () => {
+					const files = [];
+					let marker;
+
+					do {
+						const json = await call('records/query', { query: { recordType }, resultsLimit: 200, ...(marker && { continuationMarker: marker }) });
+						files.push(...json.records || []);
+						marker = json.continuationMarker;
+					} while (marker);
+
+					return files.map(f => ({
+						id: f.recordName,
+						name: f.recordName,
+						deviceName: f.fields.device?.value || '',
+						hash: f.recordChangeTag,
+						size: f.fields.data?.value?.size || 0,
+						modified: f.modified?.timestamp || 0,
+					}));
+				},
+
+				read: async (id) => {
+					const { records } = await call('records/lookup', { records: [{ recordName: id }] }),
+						// "${f}" in the address stands for the file name
+						url = checked(records[0]).fields.data.value.downloadURL.replace('${f}', encodeURIComponent(id)),
+						response = await request(url);
+
+					if (!response.ok) throw failure('drive', `HTTP ${response.status}`);
+					return response;
+				},
+
+				write: async ({ prefix, part, device }, bytes, id) => {
+					const recordName = id || `${prefix}${device}_${part}`,
+						{ tokens } = await call('assets/upload', { tokens: [{ recordType, recordName, fieldName: 'data' }] }),
+						upload = await request(checked(tokens[0]).url, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes }),
+						{ singleFile } = await upload.json().catch(() => ({}));
+
+					if (!singleFile) throw failure('drive', `HTTP ${upload.status}`);
+
+					const { records } = await call('records/modify', { operations: [{
+							operationType: 'forceUpdate',
+							record: { recordType, recordName, fields: { data: { value: singleFile }, device: { value: deviceName() } } },
+						}] });
+
+					return { id: recordName, hash: checked(records[0]).recordChangeTag };
+				},
+
+				remove: async (ids) => {
+					// 200 operations are allowed in one request
+					for (let i = 0; i < ids.length; i += 200) {
+						const { records } = await call('records/modify', { operations: ids.slice(i, i + 200).map(recordName => ({ operationType: 'forceDelete', record: { recordType, recordName } })) });
+						records.forEach(checked);
+					}
+				},
+			};
+		};
+
+
+		/** @type {Object<string, CloudService>} */
+		const services = { google: googleDrive(), dropbox: dropbox(), onedrive: oneDrive(), icloud: iCloud() };
+
+		/**
+		 * @returns {Promise<{redirect: string, services: Object<string, Object<string, string>>}>} services set up in the API with their public data
+		 */
+		async function available() {
+			const { redirect, services: ready, client } = await relay('config', {});
+			// an API that only knows Google has no list
+			return { redirect, services: ready || { google: { client } } };
+		}
+
+		/**
+		 * opens the login of a service in a new tab
+		 * @param {string} service
+		 * @returns {Promise<void>}
+		 */
+		async function connect(service) {
+			const { redirect, services: ready } = await available(),
+				config = ready[service];
+
+			if (!config || !Object.hasOwn(services, service)) throw failure('drive', 'unknown service');
+
+			/** @type {CloudLogin} */
+			const pending = { service, config, redirect, state: randomText(18), verifier: randomText(48), at: Date.now() },
+				url = await services[service].loginUrl(pending);
+
+			await setAuth({ pending, error: null });
+
+			const tab = await browser.tabs.create({ url });
+			// a login without questions may be through already
+			if ((await getAuth()).pending?.state === pending.state) await setAuth({ pending: { ...pending, tab: tab?.id } });
+		}
+
+		/**
+		 * finishes the login with the code the service handed out
+		 * @param {string} code
+		 * @param {string} state has to be the one of the login started here, "icloud" for Apple, which returns none
+		 * @param {number} [tab] tab the code comes from, undefined if the player typed it in
+		 * @returns {Promise<boolean>} true if the account is connected now
+		 */
+		async function finish(code, state, tab) {
+			const { pending } = await getAuth();
+			if (!pending || Date.now() - pending.at > loginWindow) return false;
+
+			// without a state only the tab tells whether the login was started here
+			const known = pending.service === 'icloud' ? state === 'icloud' && (tab === undefined || tab === pending.tab) : state === pending.state;
+			if (!known) return false;
+
+			// a code works only once, so the page and a typed in code must not both use it
+			await setAuth({ pending: null });
+
+			try {
+				const { service, config } = pending;
+				await setAuth({ ...emptyAuth, ...await services[service].exchange(code, pending), service, config });
+				return true;
+			}
+			catch (e) {
+				await setAuth({ error: e.code || 'drive' });
+				return false;
+			}
+		}
+
+		/**
+		 * @returns {Promise<CloudService>} service of the connected account
+		 */
+		const current = async () => services[(await getAuth()).service];
+
+		/**
+		 * @param {string} [prefix]
+		 * @returns {Promise<CloudFile[]>} files of the helper whose names start like this
+		 */
+		const helperFiles = async (prefix = '') => (await (await current()).list(prefix)).filter(f => f.name.startsWith(prefix) && namePattern.test(f.name));
 
 		/**
 		 * @param {string} server origin of the world
@@ -852,40 +1333,14 @@ alertsDB.version(1).stores({
 		const prefixOf = (server, playerId) => `${new URL(server).hostname.split('.')[0]}_${playerId}_`;
 
 		/**
-		 * files of a player from all devices, or all files of the helper
-		 * @param {string} [prefix]
+		 * files of a player from all devices
+		 * @param {string} prefix
 		 * @returns {Promise<{id: string, device: string, deviceName: string, part: string, hash: string, size: number, modified: number}[]>} newest first
 		 */
-		async function list(prefix = '') {
-			const files = [];
-			let page = '';
-
-			do {
-				const json = await (await call(`${filesUrl}?${new URLSearchParams({
-					spaces: 'appDataFolder',
-					fields: 'nextPageToken,files(id,name,md5Checksum,size,modifiedTime,appProperties)',
-					orderBy: 'modifiedTime desc',
-					pageSize: '1000',
-					...(prefix && { q: `name contains '${prefix}'` }),
-					...(page && { pageToken: page }),
-				})}`)).json();
-
-				files.push(...json.files || []);
-				page = json.nextPageToken;
-			} while (page);
-
-			return files.filter(f => f.name.startsWith(prefix)).map(f => {
-				const [, , device = '', part = ''] = f.name.split('_');
-
-				return {
-					id: f.id,
-					device,
-					deviceName: f.appProperties?.device || '',
-					part,
-					hash: f.md5Checksum || f.modifiedTime,
-					size: Number(f.size) || 0,
-					modified: Date.parse(f.modifiedTime),
-				};
+		async function list(prefix) {
+			return (await helperFiles(prefix)).sort((a, b) => b.modified - a.modified).map(({ name, deviceName, ...file }) => {
+				const [, , device, part, label = ''] = name.replace(/\.gz$/, '').split('_');
+				return { ...file, device, deviceName: deviceName || label.replace('-', ' \u00b7 '), part };
 			});
 		}
 
@@ -893,14 +1348,7 @@ alertsDB.version(1).stores({
 		 * @param {string} id file id
 		 * @returns {Promise<string>} content as base64
 		 */
-		async function download(id) {
-			const bytes = new Uint8Array(await (await call(`${filesUrl}/${encodeURIComponent(id)}?alt=media`)).arrayBuffer());
-			let text = '';
-
-			// in blocks: a call takes only a limited number of arguments
-			for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-			return btoa(text);
-		}
+		const download = async id => base64(new Uint8Array(await (await (await current()).read(id)).arrayBuffer()));
 
 		/**
 		 * writes a file of this device
@@ -912,61 +1360,37 @@ alertsDB.version(1).stores({
 		 */
 		async function upload(prefix, part, data, id) {
 			if (!partPattern.test(part)) throw failure('drive', 'invalid part');
-
-			const boundary = `foe-helper-${randomText(12)}`,
-				meta = {
-					name: `${prefix}${await deviceId()}_${part}`,
-					appProperties: { device: deviceName() },
-					...(!id && { parents: ['appDataFolder'] }),
-				},
-				body = new Blob([
-					`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n`,
-					`--${boundary}\r\nContent-Type: application/gzip\r\n\r\n`,
-					Uint8Array.from(atob(data), c => c.charCodeAt(0)),
-					`\r\n--${boundary}--`,
-				]),
-				json = await (await call(`${uploadUrl}${id ? '/' + encodeURIComponent(id) : ''}?uploadType=multipart&fields=id,md5Checksum`, {
-					method: id ? 'PATCH' : 'POST',
-					headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
-					body,
-				})).json();
-
-			return { id: json.id, hash: json.md5Checksum };
-		}
-
-		/**
-		 * @param {string[]} ids files to delete
-		 * @returns {Promise<void>}
-		 */
-		async function remove(ids) {
-			for (const id of ids) await call(`${filesUrl}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+			return (await current()).write({ prefix, part, device: await deviceId() }, Uint8Array.from(atob(data), c => c.charCodeAt(0)), id);
 		}
 
 		/**
 		 * forgets the account on this device
-		 * @param {boolean} wipe also delete everything the helper stored in the Drive
+		 * @param {boolean} wipe also delete everything the helper stored there
 		 * @returns {Promise<void>}
 		 */
 		async function disconnect(wipe) {
-			if (wipe) await remove((await list()).map(f => f.id));
+			if (wipe) await (await current()).remove((await helperFiles()).map(f => f.id));
 			await setAuth(emptyAuth);
 		}
 
 		return {
-			failure,
 			prefixOf,
 			connect,
 			finish,
 			list,
 			download,
 			upload,
-			remove,
+			remove: async ids => (await current()).remove(ids),
 			disconnect,
+			services: async () => Object.keys((await available()).services),
 			status: async () => {
-				const { refresh, pending, error } = await getAuth();
+				const { service, refresh, pending, error } = await getAuth(),
+					waiting = !!pending && Date.now() - pending.at < loginWindow;
+
 				return {
 					connected: !!refresh,
-					waiting: !!pending && Date.now() - pending.at < loginWindow,
+					service: waiting ? pending.service : service,
+					waiting,
 					error,
 					device: await deviceId(),
 					deviceName: deviceName(),
@@ -1631,40 +2055,40 @@ alertsDB.version(1).stores({
 			case 'sync': { // type
 				try {
 					switch (request.action) {
-						case 'status': return APIsuccess(await Drive.status()); // action
+						case 'status': return APIsuccess(await Cloud.status()); // action
+						case 'services': return APIsuccess(await Cloud.services()); // action
 
 						case 'connect': { // action
-							await Drive.connect();
+							await Cloud.connect(String(request.service));
 							return APIsuccess(true);
 						}
 
 						case 'code': { // action
 							// from js/sync-callback.js, or typed in by the player as "<state>.<code>"
-							const done = await Drive.finish(String(request.code || ''), String(request.state || ''));
+							const loginTab = String(sender.url).startsWith('https://foe-helper.com/') ? sender.tab?.id ?? -1 : undefined,
+								done = await Cloud.finish(String(request.code || ''), String(request.state || ''), loginTab);
 							// back to the game once the page had the time to say so
-							if (done && sender.id === browser.runtime.id && sender.tab?.id !== undefined) {
-								setTimeout(() => browser.tabs.remove(sender.tab.id).catch(() => {}), 2000);
-							}
+							if (done && loginTab >= 0) setTimeout(() => browser.tabs.remove(loginTab).catch(() => {}), 2000);
 							return APIsuccess(done);
 						}
 
 						case 'disconnect': { // action
-							await Drive.disconnect(request.wipe === true);
+							await Cloud.disconnect(request.wipe === true);
 							return APIsuccess(true);
 						}
 					}
 
 					// files per world and player, like the limited alerts-API
 					if (!Number.isInteger(request.playerId)) return APIerror('malformed request: expected "playerId": integer');
-					const prefix = Drive.prefixOf(sender.origin, request.playerId);
+					const prefix = Cloud.prefixOf(sender.origin, request.playerId);
 
 					switch (request.action) {
-						case 'list': return APIsuccess(await Drive.list(prefix)); // action
-						case 'download': return APIsuccess(await Drive.download(String(request.id))); // action
-						case 'upload': return APIsuccess(await Drive.upload(prefix, String(request.part), String(request.data), request.id || null)); // action
+						case 'list': return APIsuccess(await Cloud.list(prefix)); // action
+						case 'download': return APIsuccess(await Cloud.download(String(request.id))); // action
+						case 'upload': return APIsuccess(await Cloud.upload(prefix, String(request.part), String(request.data), request.id || null)); // action
 
 						case 'remove': { // action
-							await Drive.remove(Array.isArray(request.ids) ? request.ids.map(String) : []);
+							await Cloud.remove(Array.isArray(request.ids) ? request.ids.map(String) : []);
 							return APIsuccess(true);
 						}
 					}

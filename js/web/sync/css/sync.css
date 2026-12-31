@@ -25,7 +25,13 @@
 	margin: 0 0 10px;
 }
 
-#Sync .sync-connect + .sync-hint {
+#Sync .sync-services {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+#Sync .sync-services + .sync-hint {
 	margin-top: 10px;
 }
 

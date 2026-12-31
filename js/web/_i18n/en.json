@@ -2019,7 +2019,7 @@
     "Boxes.Sync.Intro": "Keeps statistics, guild data, investments and more the same on all your devices. Connect every device with the same cloud account.",
     "Boxes.Sync.Privacy": "The data is stored in a separate folder for the Helper in your cloud storage. It cannot see your other files.",
     "Boxes.Sync.Connect": "Choose your cloud storage:",
-    "Boxes.Sync.ConnectAgain": "Restart the login",
+    "Boxes.Sync.StaySignedIn": "Choose to stay signed in at Apple, otherwise the connection ends after a short time.",
     "Boxes.Sync.Waiting": "Sign in in the new tab. If the page shows a code afterwards, paste it here:",
     "Boxes.Sync.CodeLabel": "Code",
     "Boxes.Sync.CodeSend": "Connect",
