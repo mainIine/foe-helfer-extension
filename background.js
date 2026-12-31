@@ -1124,12 +1124,17 @@ alertsDB.version(1).stores({
 		 * Apple does not know refresh tokens: every answer brings the key for the next request
 		 * and ends the one before, so the requests go one by one. The login lasts for two weeks
 		 * if the player chooses to stay signed in, otherwise for half an hour.
+		 *
+		 * The content is kept in the records themselves: the server for real files (assets) only
+		 * lets pages of Apple read its answers. A record holds 1 MB at most, so a larger file goes
+		 * on in the records "<name>.1", "<name>.2" and so on.
 		 * @returns {CloudService}
 		 */
 		const iCloud = () => {
 			const apiUrl = 'https://api.apple-cloudkit.com/database/1/';
 			const recordType = 'SyncFile';
 			const tokenHeader = 'X-Apple-CloudKit-Web-Auth-Token';
+			const pieceSize = 700000;
 
 			/**
 			 * @param {Object<string, string>} config
@@ -1181,6 +1186,31 @@ alertsDB.version(1).stores({
 				}
 			});
 
+			/**
+			 * @returns {Promise<Object[]>} all records of the player, without their content
+			 */
+			async function records() {
+				const found = [];
+				let marker;
+
+				do {
+					const json = await call('records/query', { query: { recordType }, desiredKeys: ['device'], resultsLimit: 200, ...(marker && { continuationMarker: marker }) });
+					found.push(...json.records || []);
+					marker = json.continuationMarker;
+				} while (marker);
+
+				return found;
+			}
+
+			/**
+			 * @param {string} recordName
+			 * @returns {Promise<{content: Uint8Array, count: number}>} piece of a file, the first one knows how many there are
+			 */
+			async function piece(recordName) {
+				const { fields } = checked((await call('records/lookup', { records: [{ recordName }] })).records[0]);
+				return { content: Uint8Array.from(atob(fields.content.value), c => c.charCodeAt(0)), count: fields.count?.value || 1 };
+			}
+
 			return {
 				loginUrl: async ({ config }) => {
 					const { json } = await send(config, '', 'public/users/caller');
@@ -1195,57 +1225,53 @@ alertsDB.version(1).stores({
 					return { refresh: key };
 				},
 
-				list: async () => {
-					const files = [];
-					let marker;
-
-					do {
-						const json = await call('records/query', { query: { recordType }, resultsLimit: 200, ...(marker && { continuationMarker: marker }) });
-						files.push(...json.records || []);
-						marker = json.continuationMarker;
-					} while (marker);
-
-					return files.map(f => ({
-						id: f.recordName,
-						name: f.recordName,
-						deviceName: f.fields.device?.value || '',
-						hash: f.recordChangeTag,
-						size: f.fields.data?.value?.size || 0,
-						modified: f.modified?.timestamp || 0,
-					}));
-				},
+				// the names of further pieces are no file names, so only the first ones get through
+				list: async () => (await records()).map(({ recordName, fields, recordChangeTag, modified }) => ({
+					id: recordName,
+					name: recordName,
+					deviceName: fields?.device?.value || '',
+					hash: recordChangeTag,
+					size: 0,
+					modified: modified?.timestamp || 0,
+				})),
 
 				read: async (id) => {
-					const { records } = await call('records/lookup', { records: [{ recordName: id }] }),
-						// "${f}" in the address stands for the file name
-						url = checked(records[0]).fields.data.value.downloadURL.replace('${f}', encodeURIComponent(id)),
-						response = await request(url);
+					const { content, count } = await piece(id),
+						pieces = [content];
 
-					if (!response.ok) throw failure('drive', `HTTP ${response.status}`);
-					return response;
+					for (let i = 1; i < count; i++) pieces.push((await piece(`${id}.${i}`)).content);
+					return new Response(new Blob(pieces));
 				},
 
 				write: async ({ prefix, part, device }, bytes, id) => {
-					const recordName = id || `${prefix}${device}_${part}`,
-						{ tokens } = await call('assets/upload', { tokens: [{ recordType, recordName, fieldName: 'data' }] }),
-						upload = await request(checked(tokens[0]).url, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes }),
-						{ singleFile } = await upload.json().catch(() => ({}));
+					const name = id || `${prefix}${device}_${part}`,
+						count = Math.ceil(bytes.length / pieceSize) || 1;
+					let hash;
 
-					if (!singleFile) throw failure('drive', `HTTP ${upload.status}`);
+					// the first piece comes last: its change tells the other devices that the file is complete
+					for (let i = count - 1; i >= 0; i--) {
+						const fields = {
+								content: { value: base64(bytes.subarray(i * pieceSize, (i + 1) * pieceSize)), type: 'BYTES' },
+								count: { value: count, type: 'INT64' },
+								device: { value: deviceName(), type: 'STRING' },
+							},
+							answer = await call('records/modify', { operations: [{ operationType: 'forceUpdate', record: { recordType, recordName: i ? `${name}.${i}` : name, fields } }] });
 
-					const { records } = await call('records/modify', { operations: [{
-							operationType: 'forceUpdate',
-							record: { recordType, recordName, fields: { data: { value: singleFile }, device: { value: deviceName() } } },
-						}] });
+						hash = checked(answer.records[0]).recordChangeTag;
+					}
 
-					return { id: recordName, hash: checked(records[0]).recordChangeTag };
+					return { id: name, hash };
 				},
 
 				remove: async (ids) => {
+					if (!ids.length) return;
+
+					const names = (await records()).map(r => r.recordName).filter(n => ids.includes(n.replace(/\.\d+$/, '')));
+
 					// 200 operations are allowed in one request
-					for (let i = 0; i < ids.length; i += 200) {
-						const { records } = await call('records/modify', { operations: ids.slice(i, i + 200).map(recordName => ({ operationType: 'forceDelete', record: { recordType, recordName } })) });
-						records.forEach(checked);
+					for (let i = 0; i < names.length; i += 200) {
+						const answer = await call('records/modify', { operations: names.slice(i, i + 200).map(recordName => ({ operationType: 'forceDelete', record: { recordType, recordName } })) });
+						answer.records.forEach(checked);
 					}
 				},
 			};
