@@ -993,7 +993,7 @@ let Sync = {
 
 		$('#SyncBody').html(`<div class="sync-content dark-bg">
 			<p class="sync-hint">${Sync.Services[service]}</p>
-			<p class="sync-state">${Sync.Running ? i18n('Boxes.Sync.Running') : HTML.i18nReplacer(i18n('Boxes.Sync.LastSync'), { time: ago(Sync.State().syncedAt) })}</p>
+			<p class="sync-state">${HTML.i18nReplacer(i18n('Boxes.Sync.LastSync'), { time: ago(Sync.State().syncedAt) })}</p>
 			${error}
 			<button class="btn btn-green sync-now"${Sync.Running ? ' disabled' : ''}>${i18n('Boxes.Sync.Now')}</button>
 		</div>
@@ -1012,6 +1012,7 @@ let Sync = {
 				<button class="btn sync-disconnect">${i18n('Boxes.Sync.Disconnect')}</button>
 				<button class="btn btn-delete sync-wipe">${i18n('Boxes.Sync.Wipe')}</button>
 			</div>
-		</div>`);
+		</div>
+		${Sync.Running ? `<div class="sync-overlay" role="status"><span class="sync-spinner"></span>${i18n('Boxes.Sync.Running')}</div>` : ''}`);
 	},
 };

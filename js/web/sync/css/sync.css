@@ -17,6 +17,67 @@
 	width: 440px;
 }
 
+#SyncBody {
+	position: relative;
+}
+
+/* a sync that is done at once does not flash up */
+#Sync .sync-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 100;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	background: var(--black-65);
+	font-weight: bold;
+	animation: sync-fade 0.2s 0.15s both;
+}
+
+#Sync .sync-spinner,
+#Sync .sync-spinner::before,
+#Sync .sync-spinner::after {
+	border-radius: 50%;
+	border: 3px solid transparent;
+	border-top-color: var(--sunflower);
+	animation: sync-spin 2s linear infinite;
+}
+
+#Sync .sync-spinner {
+	position: relative;
+	width: 70px;
+	height: 70px;
+}
+
+#Sync .sync-spinner::before,
+#Sync .sync-spinner::after {
+	content: "";
+	position: absolute;
+	inset: 5px;
+	opacity: 0.7;
+	animation-duration: 3s;
+}
+
+#Sync .sync-spinner::after {
+	inset: 14px;
+	opacity: 0.4;
+	animation-duration: 1.5s;
+}
+
+@keyframes sync-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes sync-fade {
+	from {
+		opacity: 0;
+	}
+}
+
 #Sync .sync-content {
 	padding: 10px;
 }
