@@ -744,6 +744,10 @@ p {
 	filter: hue-rotate(180deg);
 }
 
+[id$=sync-Btn] > span {
+	background-image: url('../../js/web/sync/images/sync.png');
+}
+
 [id$=gbGoods-Btn] > span {
 	background-image: url('../../js/web/gbgoods/images/gbgoods.png');
 }

@@ -906,7 +906,13 @@ let GuildMemberStat = {
 	},
 
 
+	/**
+	 * Clears the message counters of all members, on synced devices as well.
+	 *
+	 * @returns {Promise<void>}
+	 */
 	ResetMessageCounter: async () => {
+		Sync.Forget('forum');
 		await GuildMemberStat.db.forum.clear();
 	},
 
@@ -2350,6 +2356,12 @@ let GuildMemberStat = {
 	},
 
 
+	/**
+	 * Deletes a single activity warning, GEX or GBG result of a member, on synced devices as well.
+	 *
+	 * @param {{player_id: number, content: 'activity'|'gex'|'gbg', data: Object}} delObj
+	 * @returns {Promise<void>}
+	 */
 	DeletePlayerDetail: async (delObj) => {
 
 		if (delObj === undefined || delObj === null)
@@ -2361,6 +2373,7 @@ let GuildMemberStat = {
 
 		switch (content) {
 			case 'activity':
+				Sync.Forget('activity', `${player_id}|${+moment(data.date)}`);
 				await GuildMemberStat.db.activity.where('player_id').equals(player_id).modify(x => {
 					x.warnings = x.warnings.filter(el => {
 						return !(el.activity === data.activity && +moment(el.date) === +moment(data.date))
@@ -2369,9 +2382,11 @@ let GuildMemberStat = {
 
 				break;
 			case 'gex':
+				Sync.Forget('gex', `${player_id}|${data.gexweek}`);
 				await GuildMemberStat.db.gex.where({ player_id: player_id, gexweek: data.gexweek }).delete();
 				break;
 			case 'gbg':
+				Sync.Forget('gbg', `${player_id}|${data.gbgid}`);
 				await GuildMemberStat.db.gbg.where({ player_id: player_id, gbgid: data.gbgid }).delete();
 				break;
 

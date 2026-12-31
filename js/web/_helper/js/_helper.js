@@ -235,6 +235,7 @@ let HTML = {
 		'RecurringQuestsBox': 'module/recurring-quests',
 		'Reminders': 'module/reminders',
 		'SettingsBox': 'settings',
+		'Sync': 'module/sync',
 		'UnitOverview': 'module/armies',
 		'WebRequest': 'module/web-requests',
 		'announcementsBox': 'module/announcements',
