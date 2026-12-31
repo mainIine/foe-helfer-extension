@@ -1,5 +1,17 @@
 ## Extension Changelog
 
+##### 5.1.0.1
+**Bugfixes**
+
+- Datenschutz:
+  - Dein Name und dein Porträt gehen nur noch an foe-helper.com, wenn dein API-Token eingetragen ist
+  - Beim Öffnen eines LGs werden nur noch Kosten, Boni und Belohnungen übertragen, keine Spieler und keine Gilden mehr
+
+- Geräte-Sync:
+  - Andere Browser-Erweiterungen haben keinen Zugriff auf die Daten des Helfers
+
+---
+
 ##### 5.1.0.0
 **Neu**
 

@@ -1,5 +1,17 @@
 ## Extension Changelog
 
+##### 5.1.0.1
+**Bugfixes**
+
+- Privacy:
+  - Your name and portrait only go to foe-helper.com if your API token is entered
+  - Opening a GB only transfers costs, bonuses and rewards, no more players or guilds
+
+- Device sync:
+  - Other browser extensions have no access to the data of the helper
+
+---
+
 ##### 5.1.0.0
 **New**
 

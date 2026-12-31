@@ -192,7 +192,8 @@ GetFights = () =>{
 		MainParser.sendExtMessage({
 			type: 'send2Api',
 			url: `${ApiURL}Worlds/?world=${ExtWorld}`,
-			data: JSON.stringify(data['responseData'])
+			// the server only needs the names of the worlds
+			data: JSON.stringify(data.responseData.map(({ id, name }) => ({ id, name })))
 		});
 	})
 
@@ -1892,27 +1893,18 @@ let MainParser = {
 
 
 	/**
-	 * Update own data (guild change etc)
+	 * Keeps the name and portrait in the player's account on foe-helper.com up to date.
+	 * Without the API token of such an account nothing about the player is sent.
 	 *
-	 * @param d
+	 * @param {{user_name: string, portrait_id: string}} user
 	 */
-	SelfPlayer: (d) => {
-
-		if (Settings.GetSetting('GlobalSend') === false) {
-			return;
-		}
-
-		let data = {
-			player_id: d['player_id'],
-			user_name: d['user_name'],
-			portrait_id: d['portrait_id'],
-			clan_id: d['clan_id'],
-		};
+	SelfPlayer: ({ user_name, portrait_id }) => {
+		if (Settings.GetSetting('GlobalSend') === false || !localStorage.getItem('ApiToken')) return;
 
 		MainParser.sendExtMessage({
 			type: 'send2Api',
-			url: `${ApiURL}SelfPlayer/?player_id=${ExtPlayerID}&guild_id=${ExtGuildID}&world=${ExtWorld}&v=${extVersion}`,
-			data: JSON.stringify(data)
+			url: `${ApiURL}SelfPlayer/?player_id=${ExtPlayerID}&world=${ExtWorld}&v=${extVersion}`,
+			data: JSON.stringify({ user_name, portrait_id })
 		});
 	},
 
@@ -2112,14 +2104,24 @@ let MainParser = {
 	},
 
 
-	SendLGData: (d)=> {
+	/**
+	 * Sends the values of an opened Great Building (costs, bonuses, rewards per rank) for the
+	 * overviews on foe-helper.com. Only the fields listed here leave the browser: neither the
+	 * owner nor the players in the ranking are any of the server's business.
+	 *
+	 * @param {Object} d Rankings, CityMapEntity, Bonus, Era and NextLevelBonuses of the building
+	 */
+	SendLGData: (d) => {
 
-		const dataEntity = d['CityMapEntity']['responseData'][0],
-			meta = MainParser.CityEntities?.[dataEntity['cityentity_id']],
+		const { cityentity_id, type, level, bonus, bonuses, state } = d['CityMapEntity']['responseData'][0],
+			meta = MainParser.CityEntities?.[cityentity_id],
 			realData = {
-				image: srcLinks.get(`/city/buildings/${dataEntity['cityentity_id'].replace('X_', 'X_SS_')}.png`, true),
-				entity: dataEntity,
-				ranking: d['Rankings'],
+				image: srcLinks.get(`/city/buildings/${cityentity_id.replace('X_', 'X_SS_')}.png`, true),
+				entity: {
+					cityentity_id, type, level, bonus, bonuses,
+					state: { forge_points_for_level_up: state?.forge_points_for_level_up, current_product: state?.current_product },
+				},
+				ranking: (Array.isArray(d['Rankings']) ? d['Rankings'] : []).map(({ rank, reward }) => ({ rank, reward })),
 				bonus: d['Bonus'],
 				era: d['Era'],
 				name: meta?.['name'],
