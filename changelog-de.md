@@ -3,50 +3,100 @@
 ##### 5.1.0.0
 **Neu**
 
-- Geräte-Sync: Statistik, Gildendaten, Investitionen, FP-Sammler und mehr bleiben auf allen deinen Geräten gleich, gespeichert in deinem eigenen Cloud-Speicher
-- Bestandsalarm: Meldung bei knappen Gütern, Gildengütern und Einheiten und bei fast vollen Währungen, auf Wunsch auch aufs Handy (Push-Zentrale oder 🔔 in der Statistik)
+- Geräte-Sync:
+  - Statistik, Gildendaten, Investitionen, FP-Sammler und mehr bleiben auf allen deinen Geräten gleich
+  - Gespeichert in deinem eigenen Cloud-Speicher
+
+- Bestandsalarm:
+  - Meldung bei knappen Gütern, Gildengütern und Einheiten und bei fast vollen Währungen
+  - Auf Wunsch auch aufs Handy (Push-Zentrale oder 🔔 in der Statistik)
 
 **Update**
 
-- Historische Verbündete: Boost-Matrix als CSV oder JSON exportieren (Zahnrad der Box)
-- Investitionen: Offene und abgeschlossene Stufen als CSV oder JSON exportieren (Zahnrad der Box)
-- Gildengefechte: Snapshot-Log mit jedem einzelnen Eintrag exportieren (Zahnrad der Box)
-- Effizienzbewertung: Der Export enthält die ID des Gebäudes
-- Event-Cockpit: Lässt sich in ein eigenes Fenster auslagern
-- Event-Cockpit: Tipps für viele weitere Aufgaben, z. B. Gebäude errichten, Güter sammeln und spenden, Forge-Punkte kaufen, Tavernensilber ausgeben, Armeen und Verhandlungen
-- Event-Cockpit: Tipps nennen zuerst, was schon in deinem Inventar liegt, und das Kit, das viele Produktionen auf einmal fertig macht
-- LG-Güterplaner: Gebäude sind nach Zeitalter sortiert, das passende zuerst, dann nach Gütern
-- LG-Güterplaner: Bereits umgestellte Gebäude stehen grün oben in der Liste
-- LG-Güterplaner: Zeilen lassen sich per Klick markieren
-- Blaue Galaxie: Bevorzugte Gebäude auswählen, sie stehen dann ganz oben (Zahnrad der Box)
-- Gebäude-Tooltip: Zeigt den eingezogenen historischen Verbündeten mit Bild, Stufe und Kampfwerten
-- Brett-Belohnungen: Abgeholte Belohnungen bleiben mit ✓ durchgestrichen am Ende der Liste
+- Blaue Galaxie:
+  - Bevorzugte Gebäude auswählen, sie stehen dann ganz oben (Zahnrad der Box)
+
+- Brett-Belohnungen:
+  - Abgeholte Belohnungen bleiben mit ✓ durchgestrichen am Ende der Liste
+
+- Effizienzbewertung:
+  - Der Export enthält die ID des Gebäudes
+
+- Event-Cockpit:
+  - Lässt sich in ein eigenes Fenster auslagern
+  - Tipps für viele weitere Aufgaben, z. B. Gebäude errichten, Güter spenden, Armeen und Verhandlungen
+  - Tipps nennen zuerst, was schon in deinem Inventar liegt
+  - Tipps nennen das Kit, das viele Produktionen auf einmal fertig macht
+
+- Gebäude-Tooltip:
+  - Zeigt den eingezogenen historischen Verbündeten mit Bild, Stufe und Kampfwerten
+
+- Gildengefechte:
+  - Snapshot-Log mit jedem einzelnen Eintrag exportieren (Zahnrad der Box)
+
+- Historische Verbündete:
+  - Boost-Matrix als CSV oder JSON exportieren (Zahnrad der Box)
+
+- Investitionen:
+  - Offene und abgeschlossene Stufen als CSV oder JSON exportieren (Zahnrad der Box)
+
+- LG-Güterplaner:
+  - Gebäude sind nach Zeitalter sortiert, das passende zuerst, dann nach Gütern
+  - Bereits umgestellte Gebäude stehen grün oben in der Liste
+  - Zeilen lassen sich per Klick markieren
 
 **Bugfixes**
 
-- Export: Texte mit Semikolon verschieben die Spalten nicht mehr, Erklärungen unter der Tabelle bleiben draußen
-- Statistik: Delta-Ansicht behält die Farben der Güter, wenn mehrere Zeitalter gewählt sind
-- Statistik: Delta-Ansicht zeigt die Balken am richtigen Tag und sauber gestapelt
-- Stadtübersicht: Entfernte Hindernisse in Siedlungen und Quanten-Invasion verschwinden von der Karte
-- LG-Rechner und LG Fördern: Eigene Gold-Prozente bleiben erhalten, auch mit Mäzen-Bonus (Gold) aus der Forschung
-- Historische Verbündete: Aufgelöste Verbündete verschwinden sofort aus der Übersicht und zählen beim Gebäude nicht mehr mit
-- Statistik: PNG, Tabelle und CSV sind jetzt gut sichtbare Buttons in der Leiste oben, die Tabelle ist wieder lesbar
-- Statistik: Buttons und Diagramm reagieren auch im ausgelagerten Fenster
-- Statistik: Zeitraum lässt sich auch im ausgelagerten Fenster wählen, der heutige Tag ist immer dabei
-- Statistik: Schmal gezogenes ausgelagertes Fenster schneidet die Buttons nicht mehr ab
-- Gildengefechte: Kalender im Snapshot-Log markiert den gewählten Zeitraum
-- Kalender: Anzahl der Tage steht beim Auswählen in deiner Sprache
-- Event-Cockpit: Tipp zum Ausgeben von Forge-Punkten nennt zuerst die LGs, deren Stufe am weitesten ist
-- Ausgelagerte Fenster: Kopieren in die Zwischenablage funktioniert
-- LG-Güterplaner: Auf- und zugeklappte Zeitalter bleiben auch nach dem Neuladen des Spiels so
-- LG-Güterplaner: Spalte „Tage“ ist auch auf Spanisch und Französisch ganz zu sehen
-- Blaue Galaxie: Eingesammelte Gebäude tauchen nicht mehr nach einer halben Stunde wieder in der Liste auf
-- Historische Verbündete: Deine Verbündeten zählen in fremden Städten nicht mehr bei Gebäuden mit
-- Menü: Verschobene Icons landen auch in der unteren Leiste und in der Box genau dort, wo du sie loslässt
-- Neuigkeiten: Beim ersten Start auf einem neuen Gerät erscheint nur noch die neueste Ankündigung statt aller alten
-- Stadtübersicht: Straßen setzen oder abreißen ändert sofort, welche Gebäude angeschlossen sind
-- Stadtübersicht: Gebäude an zweispurigen Straßen zählen als angeschlossen
-- Siedlungen: Die Produktion pro 5 Stunden stimmt nach Bau, Abriss und neuen Straßen sofort
+- Ausgelagerte Fenster:
+  - Kopieren in die Zwischenablage funktioniert
+
+- Blaue Galaxie:
+  - Eingesammelte Gebäude tauchen nicht mehr nach einer halben Stunde wieder in der Liste auf
+
+- Event-Cockpit:
+  - Tipp zum Ausgeben von Forge-Punkten nennt zuerst die LGs, deren Stufe am weitesten ist
+
+- Export:
+  - Texte mit Semikolon verschieben die Spalten nicht mehr, Erklärungen unter der Tabelle bleiben draußen
+
+- Gildengefechte:
+  - Kalender im Snapshot-Log markiert den gewählten Zeitraum
+
+- Historische Verbündete:
+  - Aufgelöste Verbündete verschwinden sofort aus der Übersicht und zählen beim Gebäude nicht mehr mit
+  - Deine Verbündeten zählen in fremden Städten nicht mehr bei Gebäuden mit
+
+- Kalender:
+  - Anzahl der Tage steht beim Auswählen in deiner Sprache
+
+- LG-Güterplaner:
+  - Auf- und zugeklappte Zeitalter bleiben auch nach dem Neuladen des Spiels so
+  - Spalte „Tage“ ist auch auf Spanisch und Französisch ganz zu sehen
+
+- LG-Rechner und LG Fördern:
+  - Eigene Gold-Prozente bleiben erhalten, auch mit Mäzen-Bonus (Gold) aus der Forschung
+
+- Menü:
+  - Verschobene Icons landen auch in der unteren Leiste und in der Box genau dort, wo du sie loslässt
+
+- Neuigkeiten:
+  - Beim ersten Start auf einem neuen Gerät erscheint nur noch die neueste Ankündigung statt aller alten
+
+- Siedlungen:
+  - Die Produktion pro 5 Stunden stimmt nach Bau, Abriss und neuen Straßen sofort
+
+- Stadtübersicht:
+  - Entfernte Hindernisse in Siedlungen und Quanten-Invasion verschwinden von der Karte
+  - Straßen setzen oder abreißen ändert sofort, welche Gebäude angeschlossen sind
+  - Gebäude an zweispurigen Straßen zählen als angeschlossen
+
+- Statistik:
+  - Delta-Ansicht behält die Farben der Güter, wenn mehrere Zeitalter gewählt sind
+  - Delta-Ansicht zeigt die Balken am richtigen Tag und sauber gestapelt
+  - PNG, Tabelle und CSV sind jetzt gut sichtbare Buttons in der Leiste oben, die Tabelle ist wieder lesbar
+  - Buttons und Diagramm reagieren auch im ausgelagerten Fenster
+  - Zeitraum lässt sich auch im ausgelagerten Fenster wählen, der heutige Tag ist immer dabei
+  - Schmal gezogenes ausgelagertes Fenster schneidet die Buttons nicht mehr ab
 
 ---
 

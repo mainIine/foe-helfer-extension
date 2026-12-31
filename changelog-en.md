@@ -3,50 +3,100 @@
 ##### 5.1.0.0
 **New**
 
-- Device sync: statistics, guild data, investments, FP Collector and more stay the same on all your devices, stored in your own cloud storage
-- Stock alarm: message when goods, treasury goods or units run low and when currencies are almost full, also on your phone if you like (Push Hub or 🔔 in the statistics)
+- Device sync:
+  - Statistics, guild data, investments, FP Collector and more stay the same on all your devices
+  - Stored in your own cloud storage
+
+- Stock alarm:
+  - Message when goods, treasury goods or units run low and when currencies are almost full
+  - Also on your phone if you like (Push Hub or 🔔 in the statistics)
 
 **Update**
 
-- Historical Allies: export of the boost matrix as CSV or JSON (cog of the box)
-- FP Investments: export of the open and the finished levels as CSV or JSON (cog of the box)
-- Guild Battlegrounds: export of the snapshot log with every single entry (cog of the box)
-- Efficiency rating: the export contains the ID of the building
-- Event Cockpit: can be moved into its own window
-- Event Cockpit: tips for many more tasks, e.g. building, collecting and donating goods, buying Forge Points, spending tavern silver, armies and negotiations
-- Event Cockpit: tips first name what is already in your inventory, and the kit that finishes many productions at once
-- GB Goods Planner: buildings are sorted by era, the matching one first, then by goods
-- GB Goods Planner: buildings already moved to another era are listed on top in green
-- GB Goods Planner: rows can be marked with a click
-- Blue Galaxy: choose preferred buildings to keep them on top of the list (cog of the box)
-- Building tooltip: shows the Historical Ally living there with picture, level and combat boosts
-- Board Rewards: collected rewards stay at the end of the list, ticked and crossed out
+- Blue Galaxy:
+  - Choose preferred buildings to keep them on top of the list (cog of the box)
+
+- Board Rewards:
+  - Collected rewards stay at the end of the list, ticked and crossed out
+
+- Efficiency rating:
+  - The export contains the ID of the building
+
+- Event Cockpit:
+  - Can be moved into its own window
+  - Tips for many more tasks, e.g. constructing buildings, donating goods, armies and negotiations
+  - Tips first name what is already in your inventory
+  - Tips name the kit that finishes many productions at once
+
+- Building tooltip:
+  - Shows the Historical Ally living there with picture, level and combat boosts
+
+- Guild Battlegrounds:
+  - Export of the snapshot log with every single entry (cog of the box)
+
+- Historical Allies:
+  - Export of the boost matrix as CSV or JSON (cog of the box)
+
+- FP Investments:
+  - Export of the open and the finished levels as CSV or JSON (cog of the box)
+
+- GB Goods Planner:
+  - Buildings are sorted by era, the matching one first, then by goods
+  - Buildings already moved to another era are listed on top in green
+  - Rows can be marked with a click
 
 **Bugfixes**
 
-- Export: texts with a semicolon no longer shift the columns, explanations below the table are left out
-- Statistics: delta view keeps the colors of the goods when several eras are selected
-- Statistics: delta view shows the bars on the right day and stacked correctly
-- Town overview: removed obstacles in settlements and the Quantum Incursion disappear from the map
-- GB Calculator and GB Cost Calc: your own gold tier percentages stay, even with a Contribution Boost (Gold) from research
-- Historical Allies: disbanded allies disappear from the overview right away and no longer count for their building
-- Statistics: PNG, table and CSV are now clearly visible buttons in the bar at the top, the table is readable again
-- Statistics: buttons and chart also respond in the pop-out window
-- Statistics: the date range can also be picked in the pop-out window, today is always selectable
-- Statistics: a narrow pop-out window no longer cuts off the buttons
-- Guild Battlegrounds: the calendar in the snapshot log marks the selected date range
-- Calendar: the number of days is shown in your language while selecting
-- Event Cockpit: the tip for spending Forge Points first names the GBs whose level is furthest along
-- Pop-out windows: copying to the clipboard works
-- GB Goods Planner: opened and closed eras stay that way, even after reloading the game
-- GB Goods Planner: the “Days” column is fully visible in Spanish and French, too
-- Blue Galaxy: collected buildings no longer return to the list after half an hour
-- Historical Allies: your own allies no longer count for single buildings in other players' cities
-- Menu: moved icons land exactly where you drop them in the bottom bar and the box, too
-- News: the first start on a new device only shows the latest announcement instead of all the old ones
-- Town overview: placing or removing roads instantly changes which buildings count as connected
-- Town overview: buildings at two-lane roads count as connected
-- Settlements: the production per 5 hours is correct right after building, removing and placing roads
+- Pop-out windows:
+  - Copying to the clipboard works
+
+- Blue Galaxy:
+  - Collected buildings no longer return to the list after half an hour
+
+- Event Cockpit:
+  - The tip for spending Forge Points first names the GBs whose level is furthest along
+
+- Export:
+  - Texts with a semicolon no longer shift the columns, explanations below the table are left out
+
+- Guild Battlegrounds:
+  - The calendar in the snapshot log marks the selected date range
+
+- Historical Allies:
+  - Disbanded allies disappear from the overview right away and no longer count for their building
+  - Your own allies no longer count for single buildings in other players' cities
+
+- Calendar:
+  - The number of days is shown in your language while selecting
+
+- GB Goods Planner:
+  - Opened and closed eras stay that way, even after reloading the game
+  - The “Days” column is fully visible in Spanish and French, too
+
+- GB Calculator and GB Cost Calc:
+  - Your own gold tier percentages stay, even with a Contribution Boost (Gold) from research
+
+- Menu:
+  - Moved icons land exactly where you drop them in the bottom bar and the box, too
+
+- News:
+  - The first start on a new device only shows the latest announcement instead of all the old ones
+
+- Settlements:
+  - The production per 5 hours is correct right after building, removing and placing roads
+
+- Town overview:
+  - Removed obstacles in settlements and the Quantum Incursion disappear from the map
+  - Placing or removing roads instantly changes which buildings count as connected
+  - Buildings at two-lane roads count as connected
+
+- Statistics:
+  - Delta view keeps the colors of the goods when several eras are selected
+  - Delta view shows the bars on the right day and stacked correctly
+  - PNG, table and CSV are now clearly visible buttons in the bar at the top, the table is readable again
+  - Buttons and chart also respond in the pop-out window
+  - The date range can also be picked in the pop-out window, today is always selectable
+  - A narrow pop-out window no longer cuts off the buttons
 
 ---
 
