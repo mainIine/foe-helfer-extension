@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "Dataene ligger i en særskilt mappe til Helper i dit cloudlager. Dine andre filer kan den ikke se.",
     "Boxes.Sync.Running": "Synkroniserer…",
     "Boxes.Sync.StaySignedIn": "Vælg at forblive logget ind hos Apple, ellers slutter forbindelsen efter kort tid.",
+    "Boxes.Sync.Switch": "Skift til et andet cloudlager (nødvendigt på alle enheder):",
     "Boxes.Sync.ThisDevice": "denne enhed",
     "Boxes.Sync.Title": "Enhedssynkronisering",
     "Boxes.Sync.Waiting": "Log ind i den nye fane. Viser siden bagefter en kode, så indsæt den her:",

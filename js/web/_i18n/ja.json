@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "データはクラウドストレージ内のHelper専用フォルダーに保存されます。Helperがほかのファイルを見ることはできません。",
     "Boxes.Sync.Running": "同期中…",
     "Boxes.Sync.StaySignedIn": "Appleのログイン時に「サインインしたままにする」を選択してください。選択しないと、接続はすぐに切れます。",
+    "Boxes.Sync.Switch": "別のクラウドストレージに切り替え（すべてのデバイスで必要）：",
     "Boxes.Sync.ThisDevice": "このデバイス",
     "Boxes.Sync.Title": "デバイス同期",
     "Boxes.Sync.Waiting": "新しいタブでログインしてください。その後ページにコードが表示されたら、ここに貼り付けてください：",

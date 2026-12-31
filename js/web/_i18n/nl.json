@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "De gegevens staan in een eigen map voor de Helper in je cloudopslag. Je andere bestanden kan hij niet zien.",
     "Boxes.Sync.Running": "Synchroniseren…",
     "Boxes.Sync.StaySignedIn": "Kies bij Apple om aangemeld te blijven, anders eindigt de verbinding na korte tijd.",
+    "Boxes.Sync.Switch": "Overstappen op een andere cloudopslag (nodig op alle apparaten):",
     "Boxes.Sync.ThisDevice": "dit apparaat",
     "Boxes.Sync.Title": "Apparaatsynchronisatie",
     "Boxes.Sync.Waiting": "Meld je aan in het nieuwe tabblad. Toont de pagina daarna een code, plak die dan hier:",

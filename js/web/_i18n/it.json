@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "I dati si trovano in una cartella riservata all'Helper nel tuo spazio cloud. Non può vedere gli altri tuoi file.",
     "Boxes.Sync.Running": "Sincronizzazione…",
     "Boxes.Sync.StaySignedIn": "In Apple scegli di restare collegato, altrimenti la connessione termina dopo poco tempo.",
+    "Boxes.Sync.Switch": "Passa a un altro spazio cloud (necessario su tutti i dispositivi):",
     "Boxes.Sync.ThisDevice": "questo dispositivo",
     "Boxes.Sync.Title": "Sincronizzazione dispositivi",
     "Boxes.Sync.Waiting": "Accedi nella nuova scheda. Se poi la pagina mostra un codice, incollalo qui:",

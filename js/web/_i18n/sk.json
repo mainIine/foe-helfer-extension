@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "Údaje sú uložené v samostatnom priečinku pre Helper vo vašom cloudovom úložisku. Vaše ostatné súbory nevidí.",
     "Boxes.Sync.Running": "Synchronizujem…",
     "Boxes.Sync.StaySignedIn": "Pri prihlásení v Apple zvoľte, že chcete zostať prihlásení, inak sa spojenie čoskoro ukončí.",
+    "Boxes.Sync.Switch": "Prejsť na iné cloudové úložisko (potrebné na všetkých zariadeniach):",
     "Boxes.Sync.ThisDevice": "toto zariadenie",
     "Boxes.Sync.Title": "Synchronizácia zariadení",
     "Boxes.Sync.Waiting": "Prihláste sa na novej karte. Ak stránka potom zobrazí kód, vložte ho sem:",

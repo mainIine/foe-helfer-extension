@@ -25,14 +25,18 @@
 	margin: 0 0 10px;
 }
 
-#Sync .sync-services {
+#Sync .sync-buttons {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
 }
 
-#Sync .sync-services + .sync-hint {
+#Sync .sync-buttons + .sync-hint {
 	margin-top: 10px;
+}
+
+#Sync .sync-buttons + .sync-buttons {
+	margin-top: 14px;
 }
 
 #Sync .sync-hint {

@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "Az adatok a Helper saját mappájában vannak a felhőtárhelyeden. A többi fájlodat nem látja.",
     "Boxes.Sync.Running": "Szinkronizálás…",
     "Boxes.Sync.StaySignedIn": "Az Apple-nél válaszd, hogy bejelentkezve maradsz, különben a kapcsolat rövid időn belül megszűnik.",
+    "Boxes.Sync.Switch": "Váltás másik felhőtárhelyre (minden eszközön szükséges):",
     "Boxes.Sync.ThisDevice": "ez az eszköz",
     "Boxes.Sync.Title": "Eszközszinkron",
     "Boxes.Sync.Waiting": "Jelentkezz be az új lapon. Ha az oldal ezután kódot mutat, illeszd be ide:",

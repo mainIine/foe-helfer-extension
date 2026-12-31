@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "Dane są zapisywane w osobnym folderze dla Helpera w twojej chmurze. Nie widzi on twoich pozostałych plików.",
     "Boxes.Sync.Running": "Synchronizowanie…",
     "Boxes.Sync.StaySignedIn": "Podczas logowania w Apple wybierz pozostanie zalogowanym, inaczej połączenie wkrótce wygaśnie.",
+    "Boxes.Sync.Switch": "Zmień na inną chmurę (konieczne na wszystkich urządzeniach):",
     "Boxes.Sync.ThisDevice": "to urządzenie",
     "Boxes.Sync.Title": "Synchronizacja urządzeń",
     "Boxes.Sync.Waiting": "Zaloguj się w nowej karcie. Jeśli strona pokaże potem kod, wklej go tutaj:",

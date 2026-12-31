@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "Tiedot ovat Helperin omassa kansiossa pilvitallennustilassasi. Se ei näe muita tiedostojasi.",
     "Boxes.Sync.Running": "Synkronoidaan…",
     "Boxes.Sync.StaySignedIn": "Valitse Applella, että pysyt kirjautuneena, muuten yhteys päättyy pian.",
+    "Boxes.Sync.Switch": "Vaihda toiseen pilvitallennustilaan (tehtävä kaikilla laitteilla):",
     "Boxes.Sync.ThisDevice": "tämä laite",
     "Boxes.Sync.Title": "Laitesynkronointi",
     "Boxes.Sync.Waiting": "Kirjaudu uudessa välilehdessä. Jos sivu näyttää sen jälkeen koodin, liitä se tähän:",

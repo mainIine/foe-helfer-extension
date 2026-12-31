@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "Datele se află într-un dosar separat pentru Helper din spațiul dvs. cloud. Celelalte fișiere ale dvs. nu îi sunt vizibile.",
     "Boxes.Sync.Running": "Se sincronizează…",
     "Boxes.Sync.StaySignedIn": "La Apple, alegeți să rămâneți autentificat, altfel conexiunea se încheie după scurt timp.",
+    "Boxes.Sync.Switch": "Treceți la alt spațiu cloud (necesar pe toate dispozitivele):",
     "Boxes.Sync.ThisDevice": "acest dispozitiv",
     "Boxes.Sync.Title": "Sincronizarea dispozitivelor",
     "Boxes.Sync.Waiting": "Autentificați-vă în fila nouă. Dacă pagina afișează apoi un cod, lipiți-l aici:",

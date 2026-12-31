@@ -649,6 +649,7 @@ alertsDB.version(1).stores({
 	 * @property {string} verifier secret of the login (PKCE)
 	 * @property {number} at start of the login (ms)
 	 * @property {number} [tab] tab with the login
+	 * @property {boolean} [used] the code is on its way to the service
 	 */
 
 	/**
@@ -1282,7 +1283,8 @@ alertsDB.version(1).stores({
 
 			const tab = await browser.tabs.create({ url });
 			// a login without questions may be through already
-			if ((await getAuth()).pending?.state === pending.state) await setAuth({ pending: { ...pending, tab: tab?.id } });
+			const now = (await getAuth()).pending;
+			if (now?.state === pending.state) await setAuth({ pending: { ...now, tab: tab?.id } });
 		}
 
 		/**
@@ -1294,14 +1296,15 @@ alertsDB.version(1).stores({
 		 */
 		async function finish(code, state, tab) {
 			const { pending } = await getAuth();
-			if (!pending || Date.now() - pending.at > loginWindow) return false;
+			if (!pending || pending.used || Date.now() - pending.at > loginWindow) return false;
 
 			// without a state only the tab tells whether the login was started here
 			const known = pending.service === 'icloud' ? state === 'icloud' && (tab === undefined || tab === pending.tab) : state === pending.state;
 			if (!known) return false;
 
-			// a code works only once, so the page and a typed in code must not both use it
-			await setAuth({ pending: null });
+			// a code works only once, so the page and a typed in code must not both use it. The login
+			// goes on until the service answered, the box would take a gap in between for its end
+			await setAuth({ pending: { ...pending, used: true } });
 
 			try {
 				const { service, config } = pending;
@@ -1309,7 +1312,8 @@ alertsDB.version(1).stores({
 				return true;
 			}
 			catch (e) {
-				await setAuth({ error: e.code || 'drive' });
+				const now = (await getAuth()).pending;
+				await setAuth({ pending: now?.state === pending.state ? null : now, error: e.code || 'drive' });
 				return false;
 			}
 		}

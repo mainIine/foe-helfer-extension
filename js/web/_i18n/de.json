@@ -1999,6 +1999,7 @@
     "Boxes.Sync.Device": "Gerät",
     "Boxes.Sync.Changed": "Letzte Änderung",
     "Boxes.Sync.ThisDevice": "dieses Gerät",
+    "Boxes.Sync.Switch": "Zu einem anderen Cloud-Speicher wechseln (auf allen Geräten nötig):",
     "Boxes.Sync.Disconnect": "Dieses Gerät trennen",
     "Boxes.Sync.Wipe": "Trennen und Daten in der Cloud löschen",
     "Boxes.Sync.WipeConfirm": "Alle Sync-Daten des Helfers in deinem Cloud-Speicher löschen, für alle Welten und Geräte? Die Daten auf deinen Geräten bleiben erhalten.",

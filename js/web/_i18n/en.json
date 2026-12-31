@@ -2030,6 +2030,7 @@
     "Boxes.Sync.Device": "Device",
     "Boxes.Sync.Changed": "Last change",
     "Boxes.Sync.ThisDevice": "this device",
+    "Boxes.Sync.Switch": "Switch to another cloud storage (needed on all devices):",
     "Boxes.Sync.Disconnect": "Disconnect this device",
     "Boxes.Sync.Wipe": "Disconnect and delete the data in the cloud",
     "Boxes.Sync.WipeConfirm": "Delete all sync data of the Helper in your cloud storage, for all worlds and devices? The data on your devices is kept.",

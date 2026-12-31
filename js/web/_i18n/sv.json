@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "Uppgifterna ligger i en egen mapp för Helper i din molnlagring. Dina andra filer kan den inte se.",
     "Boxes.Sync.Running": "Synkar…",
     "Boxes.Sync.StaySignedIn": "Välj att förbli inloggad hos Apple, annars avslutas anslutningen efter en kort tid.",
+    "Boxes.Sync.Switch": "Byt till en annan molnlagring (krävs på alla enheter):",
     "Boxes.Sync.ThisDevice": "den här enheten",
     "Boxes.Sync.Title": "Enhetssynk",
     "Boxes.Sync.Waiting": "Logga in i den nya fliken. Om sidan sedan visar en kod klistrar du in den här:",

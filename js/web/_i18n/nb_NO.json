@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "Dataene ligger i en egen mappe for Helper i skylagringen din. De andre filene dine kan den ikke se.",
     "Boxes.Sync.Running": "Synkroniserer…",
     "Boxes.Sync.StaySignedIn": "Velg å forbli innlogget hos Apple, ellers avsluttes tilkoblingen etter kort tid.",
+    "Boxes.Sync.Switch": "Bytt til en annen skylagring (nødvendig på alle enheter):",
     "Boxes.Sync.ThisDevice": "denne enheten",
     "Boxes.Sync.Title": "Enhetssynkronisering",
     "Boxes.Sync.Waiting": "Logg inn i den nye fanen. Hvis siden viser en kode etterpå, limer du den inn her:",

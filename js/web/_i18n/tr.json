@@ -2033,6 +2033,7 @@
     "Boxes.Sync.Privacy": "Veriler, bulut depolama alanınızda Helper'a ait ayrı bir klasörde durur. Helper diğer dosyalarınızı göremez.",
     "Boxes.Sync.Running": "Eşitleniyor…",
     "Boxes.Sync.StaySignedIn": "Apple'da oturumunuzun açık kalmasını seçin, aksi takdirde bağlantı kısa süre sonra sona erer.",
+    "Boxes.Sync.Switch": "Başka bir bulut depolama alanına geç (tüm cihazlarda gerekli):",
     "Boxes.Sync.ThisDevice": "bu cihaz",
     "Boxes.Sync.Title": "Cihaz Eşitleme",
     "Boxes.Sync.Waiting": "Yeni sekmede giriş yapın. Sayfa ardından bir kod gösterirse buraya yapıştırın:",

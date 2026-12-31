@@ -825,6 +825,7 @@ let Sync = {
 
 		$('#SyncBody')
 			.on('click', '.sync-connect', e => Sync.Connect(e.currentTarget.dataset.service))
+			.on('click', '.sync-switch', e => Sync.Switch(e.currentTarget.dataset.service))
 			.on('click', '.sync-now', () => Sync.Run())
 			.on('click', '.sync-code-send', () => Sync.SendCode($('#SyncBody .sync-code').val()))
 			.on('click', '.sync-disconnect', () => Sync.Disconnect(false))
@@ -846,13 +847,23 @@ let Sync = {
 			Sync.Account = await Sync.Call('status');
 			if (Sync.Account.connected && !Sync.Devices.length) Sync.SetDevices(await Sync.Call('list'));
 			if (Sync.Account.waiting) Sync.WaitForLogin();
-			if (!Sync.Account.connected) Sync.Offered ??= await Sync.Call('services');
+			if (!Sync.Account.connected) {
+				// a login that failed or ended before the game was loaded
+				Sync.Error ??= Sync.Account.error;
+				Sync.Offered ??= await Sync.Call('services');
+			}
 		}
 		catch (e) {
 			Sync.Error = e.code || 'drive';
 		}
 
 		Sync.Render();
+
+		// here they are only needed for a change of the service, the box does not wait for them
+		if (Sync.Account?.connected && !Sync.Offered) {
+			Sync.Offered = await Sync.Call('services').catch(() => null);
+			Sync.Render();
+		}
 	},
 
 
@@ -875,6 +886,19 @@ let Sync = {
 		}
 
 		Sync.Render();
+	},
+
+
+	/**
+	 * Moves this device to another storage service. The files in the old one stay for the
+	 * devices that still use it.
+	 *
+	 * @param {string} service see Sync.Services
+	 * @returns {Promise<void>}
+	 */
+	Switch: async (service) => {
+		await Sync.Disconnect(false);
+		if (!Sync.Account?.connected) await Sync.Connect(service);
 	},
 
 
@@ -946,16 +970,18 @@ let Sync = {
 		const { connected, service, waiting, device } = Sync.Account || {},
 			error = Sync.Error ? `<p class="sync-error">${i18n(`Boxes.Sync.Error.${Sync.Error}`)}</p>` : '',
 			ago = time => time ? moment(time).fromNow() : i18n('Boxes.Sync.Never'),
-			typed = $('#SyncBody .sync-code').val() || '';
+			typed = $('#SyncBody .sync-code').val() || '',
+			offered = Object.keys(Sync.Services).filter(id => Sync.Offered?.includes(id)),
+			others = offered.filter(id => id !== service),
+			buttons = (ids, css) => `<div class="sync-buttons">${ids.map(id => `<button class="btn ${css(id)}" data-service="${id}">${Sync.Services[id]}</button>`).join('')}</div>`;
 
 		if (!connected) {
 			$('#SyncBody').html(`<div class="sync-content dark-bg">
 				<p>${i18n('Boxes.Sync.Intro')}</p>
 				<p class="sync-hint">${i18n('Boxes.Sync.Privacy')}</p>
 				${error}
-				${Sync.Offered ? `<p>${i18n('Boxes.Sync.Connect')}</p>
-				<div class="sync-services">${Object.keys(Sync.Services).filter(id => Sync.Offered.includes(id))
-					.map(id => `<button class="btn${waiting && id !== service ? '' : ' btn-green'} sync-connect" data-service="${id}">${Sync.Services[id]}</button>`).join('')}</div>` : ''}
+				${offered.length ? `<p>${i18n('Boxes.Sync.Connect')}</p>
+				${buttons(offered, id => `sync-connect${waiting && id !== service ? '' : ' btn-green'}`)}` : ''}
 				${waiting ? `<p class="sync-hint">${service === 'icloud' ? `${i18n('Boxes.Sync.StaySignedIn')} ` : ''}${i18n('Boxes.Sync.Waiting')}</p>
 				<div class="sync-code-row">
 					<input type="text" class="sync-code" placeholder="${i18n('Boxes.Sync.CodeLabel')}" value="${HTML.escapeHtml(typed)}" autocomplete="off">
@@ -980,8 +1006,12 @@ let Sync = {
 		</table>
 		<div class="sync-content dark-bg">
 			<p class="sync-hint">${i18n('Boxes.Sync.Privacy')}</p>
-			<button class="btn sync-disconnect">${i18n('Boxes.Sync.Disconnect')}</button>
-			<button class="btn btn-delete sync-wipe">${i18n('Boxes.Sync.Wipe')}</button>
+			${others.length ? `<p>${i18n('Boxes.Sync.Switch')}</p>
+			${buttons(others, () => 'sync-switch')}` : ''}
+			<div class="sync-buttons">
+				<button class="btn sync-disconnect">${i18n('Boxes.Sync.Disconnect')}</button>
+				<button class="btn btn-delete sync-wipe">${i18n('Boxes.Sync.Wipe')}</button>
+			</div>
 		</div>`);
 	},
 };
