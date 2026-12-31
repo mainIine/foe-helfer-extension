@@ -1771,6 +1771,8 @@ alertsDB.version(1).stores({
 	async function handleWebpageRequests(request, sender) {
 		"use strict";
 		if (!sender.origin) sender.origin = sender.url;
+		// other installed extensions have an id of their own, web pages have none
+		const isForeign = !!sender.id && sender.id !== browser.runtime.id;
 		// remove sender.id if it was just a forwarded message, so it can't run into private API's
 		if (typeof request === 'object' && request.type === 'packed') {
 			delete sender.id;
@@ -1781,6 +1783,9 @@ alertsDB.version(1).stores({
 
 		/** @type {string} */
 		const type = request.type;
+
+		// the cloud storage of the player and the stored login are none of their business
+		if (isForeign && ['sync', 'storeData'].includes(type)) return APIerror('not available for other extensions');
 
 		switch (type) {
 			case 'test': { // type
