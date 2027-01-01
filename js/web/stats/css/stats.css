@@ -50,6 +50,7 @@
 	flex-direction: row;
 	justify-content: space-between;
 	align-items: center;
+	gap: 6px;
 	background-color: var(--black-50);
 	height: 50px;
 	border-bottom: 2px solid var(--border-tab);
@@ -59,8 +60,10 @@
 	margin: 2px 0;
 }
 
+/* long texts have to fit into one row: the dropdown gives way first, then the era buttons */
 #stats .option-era-dropdown {
-	width: 170px;
+	flex: 0 10 170px;
+	min-width: 90px;
 }
 
 #stats .option-era-dropdown .dropdown {
@@ -71,14 +74,30 @@
 	padding: 0.1rem;
 }
 
-#stats .tabs  {
+#stats .option-era-wrap {
+	min-width: 0;
+	white-space: nowrap;
+}
+
+#stats .option-era-wrap .btn-group {
+	max-width: 100%;
+}
+
+#stats .option-era-wrap .btn {
+	min-width: 45px;
+}
+
+#stats .tabs {
+	flex: none;
 	align-self: flex-end;
 	padding: 0 5px;
+	white-space: nowrap;
 }
 
 #stats .option-chart-type-wrap {
-	width: 170px;
+	flex: none;
 	font-size: 85%;
+	white-space: nowrap;
 }
 
 #stats .option-chart-type-wrap span {
@@ -98,6 +117,7 @@
 }
 
 #stats .datepicker {
+	flex: none;
 	padding-right: 10px;
 	font-size: 85%;
 	text-align: center;

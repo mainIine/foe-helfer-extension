@@ -10,6 +10,11 @@
   - Neuer Reiter bei den Belohnungen: alles, was dir Motivieren und Polieren einbringt, auch per „Allen helfen“
   - Mit den Funden vom Saatgut-Tresor, Friedensturm und Regenwald-Projekt
 
+**Bugfixes**
+
+- Statistik:
+  - Die Reiter oben links rutschen in Sprachen mit langen Texten nicht mehr aus der Kopfzeile, z. B. auf Französisch, Polnisch und Griechisch
+
 ---
 
 ##### 5.1.0.1

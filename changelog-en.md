@@ -10,6 +10,11 @@
   - New tab in the rewards: everything motivating and polishing brings you, including "Aid all"
   - With the finds of the Seed Vault, Truce Tower and Rain Forest Project
 
+**Bugfixes**
+
+- Statistics:
+  - The tabs at the top left no longer slip out of the header in languages with long texts, e.g. French, Polish and Greek
+
 ---
 
 ##### 5.1.0.1
