@@ -13,7 +13,7 @@
 **Bugfixes**
 
 - Statistik:
-  - Die Reiter oben links rutschen in Sprachen mit langen Texten nicht mehr aus der Kopfzeile, z. B. auf Französisch, Polnisch und Griechisch
+  - Reiter bleiben auch bei langen Texten in der Kopfzeile, z. B. auf Französisch oder Polnisch
 
 ---
 

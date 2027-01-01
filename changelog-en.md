@@ -13,7 +13,7 @@
 **Bugfixes**
 
 - Statistics:
-  - The tabs at the top left no longer slip out of the header in languages with long texts, e.g. French, Polish and Greek
+  - Tabs stay in the header even with long texts, e.g. in French or Polish
 
 ---
 
