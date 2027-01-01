@@ -10,6 +10,9 @@
 - Device sync:
   - Other browser extensions have no access to the data of the helper
 
+- Menu:
+  - No longer missing after an update of the helper, the note about the new version can be closed again
+
 ---
 
 ##### 5.1.0.0

@@ -10,6 +10,9 @@
 - Geräte-Sync:
   - Andere Browser-Erweiterungen haben keinen Zugriff auf die Daten des Helfers
 
+- Menü:
+  - Fehlt nach einem Update des Helfers nicht mehr, der Hinweis auf die neue Version lässt sich wieder schließen
+
 ---
 
 ##### 5.1.0.0

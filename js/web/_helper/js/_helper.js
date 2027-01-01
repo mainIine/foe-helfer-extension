@@ -1101,7 +1101,8 @@ let HTML = {
 			icon: d.type,
 			hideAfter: d.hideAfter,
 			allowToastClose: d.allowToastClose,
-			position: Settings.GetSetting('NotificationsPosition', true),
+			// null while config.json is still loading (e.g. the update notice during StartUp), $.toast would throw
+			position: Settings.GetSetting('NotificationsPosition', true) || 'bottom-right',
 			extraClass: localStorage.getItem('SelectedMenu') || 'RightBar',
 			stack: localStorage.getItem('NotificationStack') || 4
 		});
