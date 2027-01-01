@@ -22,7 +22,7 @@ FoEproxy.addHandler('TimedSpecialRewardService', 'getTimedSpecial', (data, postD
 	}
 });
 
-// - QI
+// - QI and "Aid all"
 FoEproxy.addHandler('RewardService', 'collectRewardSet', (data, postData) => {
 	const d = data.responseData;
 
@@ -31,7 +31,7 @@ FoEproxy.addHandler('RewardService', 'collectRewardSet', (data, postData) => {
 	if (!Array.isArray(rewards)) return;
 
 	const context = d.context?.toLowerCase() ?? '';
-	const event = context.includes('guild_raids') ? context : null;
+	const event = context.includes('guild_raids') ? context : (/^auto_?aid$/.test(context) ? 'aid' : null);
 
 	for (const reward of rewards) {
 		if (reward.subType !== 'strategy_points') continue;
@@ -43,6 +43,19 @@ FoEproxy.addHandler('RewardService', 'collectRewardSet', (data, postData) => {
 			date: moment(MainParser.getCurrentDate()).format('YYYY-MM-DD')
 		});
 	}
+});
+
+// a single building was motivated or polished (Seed Vault)
+FoEproxy.addHandler('OtherPlayerService', 'rewardResources', (data, postData) => {
+	const amount = data.responseData?.resources?.strategy_points;
+	if (!amount) return;
+
+	StrategyPoints.insertIntoDB({
+		event: 'aid',
+		notes: '',
+		amount: amount,
+		date: moment(MainParser.getCurrentDate()).format('YYYY-MM-DD')
+	});
 });
 
 FoEproxy.addHandler('RewardService', 'collectReward', (data, postData) => {

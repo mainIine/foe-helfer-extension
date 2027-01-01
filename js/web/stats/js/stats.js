@@ -65,11 +65,18 @@ FoEproxy.addHandler('RewardService', 'collectReward', async (data, postData) => 
 });
 
 FoEproxy.addHandler('RewardService', 'collectRewardSet', async (data, postData) => {
-	let rewardIncidentSource = data.responseData.context;
+	// since game 1.340 the response does not always carry a context field
+	let rewardIncidentSource = data.responseData.context || '';
+
+	// "Aid all" pays one sum per resource
+	if (/^auto_?aid$/i.test(rewardIncidentSource)) {
+		await Stats.logAidRewards(data.responseData.reward?.rewards);
+		return;
+	}
 
 	// QI-Pass detection
 	if (rewardIncidentSource !== 'guild_raids' && rewardIncidentSource.indexOf('guild_raids') >= 0) rewardIncidentSource = 'guild_raidsP';
-	// exclude main city "collect all" / "aid all"
+	// exclude main city "collect all"
 	if (rewardIncidentSource.indexOf('event') < 0 && !['guild_raids', 'guild_raidsP'].includes(rewardIncidentSource)) return;
 
 	const rewards = data.responseData.reward.rewards;
@@ -98,6 +105,20 @@ FoEproxy.addHandler('RewardService', 'collectRewardSet', async (data, postData) 
 			await Stats.addReward(ris, reward.amount || 0, reward.id);
 		}
 	}
+});
+
+// A single building was motivated or polished: the coins every aid pays, finds of the Seed Vault and goods of the Truce Tower
+FoEproxy.addHandler('OtherPlayerService', 'rewardResources', async (data, postData) => {
+	const resources = Object.entries(data.responseData?.resources || {});
+	await Stats.logAidRewards(resources.map(([subType, amount]) => ({ type: 'resource', subType, amount })));
+});
+
+// Blueprints found while motivating or polishing (the Rain Forest Project raises the chance), other requests gain blueprints too
+FoEproxy.addHandler('BlueprintService', 'getUpdates', async (data, postData) => {
+	if (!(postData || []).some(request => Stats.aidRequests.includes(request.requestMethod))) return;
+
+	const amount = (data.responseData?.found || []).reduce((sum, blueprint) => sum + (blueprint.amount || 0), 0);
+	await Stats.logAidRewards([{ type: 'blueprint', amount }]);
 });
 
 // reward split for QI
@@ -252,6 +273,12 @@ let Stats = {
 	unitSources: ['statsUnitsH', 'statsUnitsD'],
 	rewardSources: ['statsRewards'],
 	gbgSources: ['statsGBGPlayers'],
+
+	/** requests that motivate or polish a building of another player */
+	aidRequests: ['polivateRandomBuilding', 'motivateById', 'polishById'],
+
+	/** @type {Record<string, string>} resources whose reward icon has a different name than the resource */
+	rewardIconNames: { supplies: 'supply', medals: 'small_medals', strategy_points: 'forgepoints' },
 
 	isSelectedPlayerSources: () => Stats.playerSources.includes(Stats.state.source),
 	isSelectedTreasureSources: () => Stats.treasureSources.includes(Stats.state.source),
@@ -740,6 +767,7 @@ let Stats = {
 				'diplomaticGifts', // Space Carrier
 				'shards', // Flying Island
 				'great_buildings', // GB refinery (gold blueprints)
+				'aid', // motivating and polishing (Seed Vault, Truce Tower, Rain Forest Project)
 			].map(it => Stats.RenderTab({
 				name: i18n('Boxes.Stats.Rewards.Source.' + it),
 				title: i18n('Boxes.Stats.Rewards.SourceTitle.' + it),
@@ -936,6 +964,7 @@ let Stats = {
 		}
 
 		if (Stats.isSelectedRewardSources()) {
+			if (Stats.state.rewardSource === 'aid') return Stats.updateAidChart(await Stats.createAidSums());
 			return Stats.updateRewardCharts(await Stats.createRewardSeries());
 		}
 	},
@@ -1338,7 +1367,7 @@ let Stats = {
 		const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 		let html = '<div class="chart-data-table"><table class="foe-table">';
 
-		if (cd.type === 'pie') {
+		if (cd.type !== 'time') {
 			html += '<thead><tr><th></th><th class="text-right">#</th></tr></thead><tbody>';
 			cd.series[0].data.forEach(d => {
 				html += `<tr><td>${esc(d.name)}</td><td class="text-right">${Stats.formatNumber(d.value)}</td></tr>`;
@@ -1380,8 +1409,8 @@ let Stats = {
 		const q = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
 		const lines = [];
 
-		if (cd.type === 'pie') {
-			lines.push(['name', 'count'].map(q).join(';'));
+		if (cd.type !== 'time') {
+			lines.push(['name', cd.type === 'pie' ? 'count' : 'amount'].map(q).join(';'));
 			cd.series[0].data.forEach(d => lines.push([q(d.name), d.value].join(';')));
 		}
 		else {
@@ -1626,6 +1655,97 @@ let Stats = {
 
 
 	/**
+	 * Sums up what motivating and polishing brought in. "Aid all" pays one sum for all players, so the
+	 * number of finds is unknown and only amounts can be compared. Goods are put together per era, the
+	 * Truce Tower pays them in the era of the aided building.
+	 *
+	 * @returns {Promise<{name: string, value: number, image: string}[]>} largest amount first
+	 */
+	createAidSums: async () => {
+		const rewardTypes = new Map((await IndexDB.db.statsRewardTypes.toArray()).map(it => [it.id, it]));
+		const sums = new Map();
+
+		for (const { type, reward, amount } of await Stats.fetchRange('statsRewards')) {
+			if (type !== 'aid') continue;
+
+			const [kind, id] = reward.split('#');
+			let name = rewardTypes.get(reward)?.name || reward,
+				image = '';
+
+			if (kind === 'blueprint') {
+				name = i18n('Boxes.Investment.Overview.Blueprints');
+				image = srcLinks.getReward('blueprint');
+			}
+			else if (kind === 'resource' && Stats.goodsSubTypes.includes(id)) {
+				name = `${i18n('General.Goods')} (${i18n('Eras.' + Technologies.Eras[GoodsData[id]?.era])})`;
+				image = srcLinks.get('/shared/icons/goods/goods.png', true);
+			}
+			else if (kind === 'resource') {
+				name = GoodsData[id]?.name || id;
+				image = srcLinks.getReward(Stats.rewardIconNames[id] || id);
+			}
+
+			const entry = sums.get(name) || { name, image, value: 0 };
+			entry.value += amount;
+			sums.set(name, entry);
+		}
+
+		const filter = Stats.state.filter.toLowerCase();
+
+		return [...sums.values()]
+			.filter(it => it.name.toLowerCase().includes(filter))
+			.sort((a, b) => b.value - a.value);
+	},
+
+
+	/**
+	 * Renders the sums of createAidSums as bars. The axis is logarithmic, otherwise
+	 * millions of coins would hide a handful of blueprints.
+	 *
+	 * @param {{name: string, value: number, image: string}[]} sums
+	 * @returns {Promise<void>}
+	 */
+	updateAidChart: async (sums) => {
+		await Stats.loadChartLib();
+		const chart = Stats.getChart();
+		if (!chart) return;
+
+		const title = i18n('Boxes.Stats.Rewards.SourceTitle.aid');
+		Stats.ChartData = { type: 'bar', series: [{ name: title, data: sums }] };
+
+		chart.setOption({
+			color: Stats.ChartColors,
+			title: {
+				text: title,
+				subtext: sums.length ? '' : i18n('Boxes.FPCollector.NoEntriesFound'),
+				left: 'center',
+				top: 4
+			},
+			tooltip: {
+				trigger: 'item',
+				confine: true,
+				formatter: (p) => {
+					const image = sums[p.dataIndex]?.image;
+					return `${image ? `<img src="${image}" style="width: 45px; height: 45px; margin-right: 4px;" alt=""> ` : ''}${p.name}: <b>${Stats.formatNumber(p.value)}</b>`;
+				}
+			},
+			grid: { top: 50, left: 20, right: 110, bottom: 20, containLabel: true },
+			xAxis: { type: 'log', min: 0.5, startValue: 0.5, show: false },
+			yAxis: { type: 'category', inverse: true, data: sums.map(it => it.name), axisLine: { show: false }, axisTick: { show: false }, axisLabel: { fontSize: 13 } },
+			series: [{
+				type: 'bar',
+				colorBy: 'data',
+				barMaxWidth: 34,
+				itemStyle: { borderRadius: [0, 3, 3, 0] },
+				label: { show: true, position: 'right', color: '#e0e0e3', fontSize: 13, formatter: (p) => Stats.formatNumber(p.value) },
+				data: sums.map(it => it.value)
+			}]
+		}, true);
+		Stats.updateDataTable();
+	},
+
+
+	/**
 	 * Returns the selected eras in ResMap order.
 	 *
 	 * @returns {string[]}
@@ -1777,6 +1897,36 @@ let Stats = {
 			date: timeNow
 		}));
 		await IndexDB.db.statsGBGPlayerCache.bulkPut(playersForCache);
+	},
+
+
+	/**
+	 * Stores what motivating and polishing brought in. The reward ids leave out the amount the
+	 * game puts into its own ids, every "Aid all" would add new reward types otherwise.
+	 *
+	 * @param {Object[]} rewards list with type, subType and amount (GenericReward of the game)
+	 * @returns {Promise<void>}
+	 */
+	logAidRewards: async (rewards) => {
+		await IndexDB.getDB();
+
+		for (const reward of rewards || []) {
+			if (!(reward.amount > 0)) continue;
+			let id = reward.id;
+
+			if (GoodsData[reward.subType]) {
+				id = 'resource#' + reward.subType;
+			}
+			else if (reward.type === 'blueprint') {
+				id = 'blueprint';
+			}
+			else {
+				if (!id) continue;
+				await Stats.saveRewardType(reward);
+			}
+
+			await Stats.addReward('aid', reward.amount, id);
+		}
 	},
 
 

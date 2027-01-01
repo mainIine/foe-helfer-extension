@@ -32,9 +32,9 @@
 * Structure of "statsRewards" db
 * {
 *   date: Date,
-*   type: 'battlegrounds_conquest' | 'guildExpedition' | 'spoilsOfWar' | 'diplomaticGifts', // legacy names, see MainParser.NormalizeRewardSource
+*   type: 'battlegrounds_conquest' | 'guildExpedition' | 'spoilsOfWar' | 'diplomaticGifts' | 'aid', // legacy names, see MainParser.NormalizeRewardSource
 *   amount: number,
-*   reward: string, // eg. resource#strategy_points#10
+*   reward: string, // eg. resource#strategy_points#10, type 'aid' without the amount: resource#strategy_points
 * }
 * Structure "statsRewardTypes" db is same FOE "GenericReward" class
 * {

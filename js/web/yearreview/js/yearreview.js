@@ -263,7 +263,8 @@ let YearReview = {
 
 		// rewards by origin, all event sources count as one
 		Data.rewards = await YearReview.Try(async () => {
-			const Rewards = await IndexDB.db.statsRewards.where('date').between(...Range).toArray(),
+			// motivating pays coins every time, those entries would drown the real finds
+			const Rewards = await IndexDB.db.statsRewards.where('date').between(...Range).filter(Reward => Reward.type !== 'aid').toArray(),
 				Sources = {};
 
 			for (const Reward of Rewards) {

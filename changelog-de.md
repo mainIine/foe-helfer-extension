@@ -1,5 +1,17 @@
 ## Extension Changelog
 
+##### 5.1.1.0
+**Update**
+
+- FP-Sammler:
+  - Forge-Punkte vom Motivieren und Polieren stehen mit eigenem Namen in der Liste
+
+- Statistik:
+  - Neuer Reiter bei den Belohnungen: alles, was dir Motivieren und Polieren einbringt, auch per „Allen helfen“
+  - Mit den Funden vom Saatgut-Tresor, Friedensturm und Regenwald-Projekt
+
+---
+
 ##### 5.1.0.1
 **Bugfixes**
 

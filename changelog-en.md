@@ -1,5 +1,17 @@
 ## Extension Changelog
 
+##### 5.1.1.0
+**Update**
+
+- FP Collector:
+  - Forge Points from motivating and polishing have their own name in the list
+
+- Statistics:
+  - New tab in the rewards: everything motivating and polishing brings you, including "Aid all"
+  - With the finds of the Seed Vault, Truce Tower and Rain Forest Project
+
+---
+
 ##### 5.1.0.1
 **Bugfixes**
 

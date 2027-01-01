@@ -213,6 +213,9 @@
 #stats .tabs ul li.great_buildings a span {
 	background-image: url(../../x_img/blueprint.png);
 }
+#stats .tabs ul li.aid a span {
+	background-image: url(../../x_img/aid_goods.png);
+}
 
 /* stock alarm */
 #LowStock {
