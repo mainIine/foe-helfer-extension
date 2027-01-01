@@ -12,6 +12,7 @@
 
 - Menü:
   - Fehlt nach einem Update des Helfers nicht mehr, der Hinweis auf die neue Version lässt sich wieder schließen
+  - Erscheint auch, wenn der Browser die gespeicherten Daten des Helfers nicht öffnen kann, z. B. bei voller Festplatte
 
 ---
 

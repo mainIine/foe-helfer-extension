@@ -196,19 +196,38 @@ let IndexDB = {
     },
 
 
-    Init: async (playerId) => {
+    /**
+     * Opens the main database. getDB() resolves even if that fails (damaged database, full
+     * drive, blocked by the browser), otherwise the start of the helper would wait forever:
+     * queries are rejected until one of the retries succeeds.
+     *
+     * @param {number|string} playerId
+     * @param {number} [retryDelay=100] wait before the next try in ms, doubled with every failure
+     * @returns {Promise<void>}
+     */
+    Init: async (playerId, retryDelay = 100) => {
         const primaryDBName = IndexDB.Name(playerId);
-        // a database only under its former name is moved over (see MoveFrom), it is not new
-        const isNewDB = !await Dexie.exists(primaryDBName) && !await Dexie.exists(IndexDB.LegacyName(primaryDBName));
+        let isNewDB = false;
+
+        try {
+            // a database only under its former name is moved over (see MoveFrom), it is not new
+            isNewDB = !await Dexie.exists(primaryDBName) && !await Dexie.exists(IndexDB.LegacyName(primaryDBName));
+        } catch (e) {
+            // opening it below fails as well and is retried
+        }
 
         const db = IndexDB.db = new Dexie(primaryDBName);
         IndexDB._applyIndexSchema(db);
         IndexDB.MoveFrom(db);
-        db.open().catch((e) => {
-            //console.error(e);
+
+        db.open().then(() => {
             setTimeout(() => {
-                IndexDB.Init(playerId);
-            }, 100);
+                IndexDB.GarbageCollector();
+                IndexDB.rewardDBCleanup();
+            }, 10 * 1000);
+        }).catch((e) => {
+            console.warn(`FoE Helper: the database cannot be opened, next try in ${retryDelay} ms`, e);
+            setTimeout(() => IndexDB.Init(playerId, Math.min(retryDelay * 2, 60 * 1000)), retryDelay);
         });
 
         try {
@@ -219,12 +238,8 @@ let IndexDB = {
             console.error(e);
         }
         window._dbPromiseResolver(db);
-
-        setTimeout(() => {
-            IndexDB.GarbageCollector();
-            IndexDB.rewardDBCleanup()
-        }, 10 * 1000);
     },
+
 
     // DB index schema
     _applyIndexSchema(db) {

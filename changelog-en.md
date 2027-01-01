@@ -12,6 +12,7 @@
 
 - Menu:
   - No longer missing after an update of the helper, the note about the new version can be closed again
+  - Also appears if the browser cannot open the saved data of the helper, e.g. on a full drive
 
 ---
 
