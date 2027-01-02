@@ -733,6 +733,17 @@ let CityMap = {
 
 
 	/**
+	 * Replaces the building list and its sums in the sidebar of an open settlement or QI map.
+	 */
+	RefreshOutpostSidebar: () => {
+		const sidebar = $('#citymap-main #sidebar');
+
+		sidebar.find('.metaSums, .allBuildings').remove();
+		sidebar.append(ActiveMap === 'guild_raids' ? CityMap.showQIBuildingList() : CityMap.showOutpostBuildings());
+	},
+
+
+	/**
 	 * Renders all buildings of the main city (or another player's city) on the map.
 	 * Clears the current map, rebuilds the grid, recalculates all metrics
 	 * (building counts, areas, street efficiency), applies highlight classes
@@ -1860,21 +1871,24 @@ let CityMap = {
 	let mapRefreshTimer = null;
 
 	/**
-	 * Queues a debounced re-render of the open city map.
-	 *
-	 * @param {function(): boolean} [isDue] - Checked when the timer fires; by default the player has to be in the main city.
+	 * Queues a debounced re-render of the open city map after something was built or removed.
+	 * Only redraws while the box shows the map the player is on: a box opened in a settlement
+	 * has its own layout and must not be filled with the main city, and vice versa.
 	 */
-	const queueMapRefresh = (isDue = () => ActiveMap === 'main') => {
+	const queueMapRefresh = () => {
 		clearTimeout(mapRefreshTimer);
 		mapRefreshTimer = setTimeout(() => {
-			if ($('#citymap-main').length > 0 && isDue()) {
-				CityMap.SetMapBuildings(MainParser.CityMapData);
-			}
-		}, 250);
-	};
+			const body = $('#citymap-mainBody');
+			if (body.length === 0) return;
 
-	const queueCityChangeRefresh = () => {
-		queueMapRefresh();
+			if (CityMap.isOutpostMap()) {
+				if (!body.hasClass(ActiveMap)) return;
+				CityMap.RefreshOutpostSidebar();
+			}
+			else if (ActiveMap !== 'main' || body.hasClass('outpost')) return;
+
+			CityMap.SetMapBuildings();
+		}, 250);
 	};
 
 	let heatRefreshTimer = null;
@@ -1895,8 +1909,12 @@ let CityMap = {
 		}, 250);
 	};
 
-	FoEproxy.addHandler('CityMapService', 'placeBuilding', queueCityChangeRefresh);
-	FoEproxy.addHandler('CityMapService', 'removeBuilding', queueCityChangeRefresh);
+	FoEproxy.addHandler('CityMapService', 'placeBuilding', queueMapRefresh);
+	FoEproxy.addHandler('CityMapService', 'removeBuilding', queueMapRefresh);
+
+	// impediments in settlements and the QI have their own service
+	FoEproxy.addHandler('ImpedimentRemovalService', 'remove', queueMapRefresh);
+	FoEproxy.addHandler('ImpedimentRemovalService', 'removeForPremium', queueMapRefresh);
 
 	// moves, upgrades etc. and changed rating settings alter the scores
 	FoEproxy.addFoeHelperHandler('CityMapUpdated', queueEfficiencyMapRefresh);

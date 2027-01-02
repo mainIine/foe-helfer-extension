@@ -19,6 +19,9 @@
 - Statistics:
   - Tabs stay in the header even with long texts, e.g. in French or Polish
 
+- Town overview:
+  - An open map in settlements and the Quantum Incursion immediately shows what you build, remove or clear away
+
 ---
 
 ##### 5.1.0.1

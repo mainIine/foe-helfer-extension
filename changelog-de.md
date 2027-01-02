@@ -19,6 +19,9 @@
 - Statistik:
   - Reiter bleiben auch bei langen Texten in der Kopfzeile, z. B. auf Französisch oder Polnisch
 
+- Stadtübersicht:
+  - Eine offene Karte zeigt in Siedlungen und Quanten-Invasion sofort, was du baust, abreißt oder wegräumst
+
 ---
 
 ##### 5.1.0.1
