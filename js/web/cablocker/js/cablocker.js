@@ -18,6 +18,8 @@ CABlocker = {
      * @param {string} type 'FP' (FP bar full) or 'Motivate' (unmotivated finished buildings)
      */
     addBlocker: (type = 'FP') => {
+        // checks waiting for the start data finish together, a second overlay would stay forever
+        $('#CollectAllOverlay').remove();
         $('body').append(`
             <div id="CollectAllOverlay" class="MapActivityHide ActiveOnmain clickable">
                 ${[...new Set(MainParser.Quests.map(x => x.category))].filter(x => !['story', 'outpost', 'allies'].includes(x)).map(() => `<div class="QuestDummy"></div>`).join('')}
@@ -38,6 +40,7 @@ CABlocker = {
      * Whether a production of the building is ready for pickup. Idle buildings (e.g. right
      * after a manual pickup) may still carry a productionOption, so they never count. A
      * producing state is not pushed again when it runs out, its transition time decides.
+     * A plundered production yields nothing and can no longer be motivated.
      *
      * @param {Object} building Placed city map entity
      * @param {number} now Game time in seconds
@@ -45,7 +48,7 @@ CABlocker = {
      */
     isFinished: (building, now) => {
         const state = building.state;
-        if (!state?.productionOption || state.pausedAt) return false;
+        if (!state?.productionOption || state.pausedAt || state.socialInteractionId === 'plunder') return false;
         if (state.__class__ === 'ProductionFinishedState') return true;
         if (state.__class__ === 'IdleState') return false;
         return !state.next_state_transition_at || state.next_state_transition_at < now;

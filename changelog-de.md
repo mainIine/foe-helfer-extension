@@ -12,6 +12,10 @@
 
 **Bugfixes**
 
+- Alles-Einsammeln-Blocker:
+  - Blockiert nicht mehr, wenn nur noch ein geplündertes Gebäude unmotiviert ist
+  - Bleibt nach dem Spielstart nicht mehr hängen
+
 - Statistik:
   - Reiter bleiben auch bei langen Texten in der Kopfzeile, z. B. auf Französisch oder Polnisch
 
