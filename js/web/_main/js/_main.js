@@ -510,8 +510,9 @@ GetFights = () =>{
 			const map = outpost ? outpost.data : MainParser.CityMapData;
 			if (!map) return;
 
-			// besides a new building the response lists every building that gained or lost its road connection
-			for (const building of [data.responseData].flat()) {
+			// besides a new building the response lists every building that gained or lost its road connection,
+			// after placing a road these are in a nested list
+			for (const building of [data.responseData].flat(Infinity)) {
 				if (building?.cityentity_id) map[building.id] = building;
 			}
 

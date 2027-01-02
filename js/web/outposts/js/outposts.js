@@ -55,13 +55,14 @@ let Outposts = {
 	/**
 	 * Adds new and replaces known buildings in the stored settlement map, only while the settlement is open
 	 *
-	 * @param {FoE_JSON_CityMapEntity[]} buildings - The new building and every building whose road connection changed
+	 * @param {(FoE_JSON_CityMapEntity|FoE_JSON_CityMapEntity[])[]} buildings - The new or moved buildings and every
+	 *   building whose road connection changed, the latter in a nested list after placing a road
 	 */
 	UpdateEntities: (buildings) => {
 		const entities = Outposts.CityMap?.entities;
 		if (ActiveMap !== 'cultural_outpost' || !entities) return;
 
-		for (const building of [buildings].flat()) {
+		for (const building of [buildings].flat(Infinity)) {
 			if (!building?.cityentity_id) continue;
 
 			const idx = entities.findIndex(entity => (entity.id || 0) === (building.id || 0));
@@ -926,7 +927,9 @@ FoEproxy.addHandler('CityMapService', 'placeExpansion', (/** @type {FoE_NETWORK_
 });
 
 
-FoEproxy.addHandler('CityMapService', 'placeBuilding', (data) => Outposts.UpdateEntities(data.responseData));
+for (const method of ['placeBuilding', 'moveEntity', 'moveEntities']) {
+	FoEproxy.addHandler('CityMapService', method, (data) => Outposts.UpdateEntities(data.responseData));
+}
 
 
 FoEproxy.addHandler('CityMapService', 'removeBuilding', (/** @type {FoE_NETWORK_CityMapService_removeBuilding} */data, postData) => {
