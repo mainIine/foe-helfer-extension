@@ -23,11 +23,15 @@
   - Geplünderte Gebäude stehen nicht mehr als „Fertig“ in der Liste
   - Sofort aktuell, wenn du eine Produktion beschleunigst oder eine Plünderung wegräumst
 
+- Siedlungen:
+  - Die Produktion pro 5 Stunden stimmt auch nach dem Verschieben von Straßen und Gebäuden sofort
+
 - Statistik:
   - Reiter bleiben auch bei langen Texten in der Kopfzeile, z. B. auf Französisch oder Polnisch
 
 - Stadtübersicht:
   - Eine offene Karte zeigt in Siedlungen und Quanten-Invasion sofort, was du baust, abreißt oder wegräumst
+  - Neu gesetzte Straßen schließen die Gebäude daneben sofort wieder an
 
 ---
 

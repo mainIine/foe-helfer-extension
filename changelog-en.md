@@ -23,11 +23,15 @@
   - Plundered buildings are no longer listed as "Done"
   - Up to date right away when you speed up a production or clear a plundered building
 
+- Settlements:
+  - The production per 5 hours is also correct right after moving roads and buildings
+
 - Statistics:
   - Tabs stay in the header even with long texts, e.g. in French or Polish
 
 - Town overview:
   - An open map in settlements and the Quantum Incursion immediately shows what you build, remove or clear away
+  - Newly placed roads connect the buildings next to them again right away
 
 ---
 
