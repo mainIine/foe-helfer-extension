@@ -12,6 +12,10 @@
 
 **Bugfixes**
 
+- Collect-all blocker:
+  - No longer blocks when the only unmotivated building left has been plundered
+  - No longer gets stuck after the game has started
+
 - Statistics:
   - Tabs stay in the header even with long texts, e.g. in French or Polish
 
