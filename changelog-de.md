@@ -16,6 +16,13 @@
   - Blockiert nicht mehr, wenn nur noch ein geplündertes Gebäude unmotiviert ist
   - Bleibt nach dem Spielstart nicht mehr hängen
 
+- Blaue Galaxie:
+  - Schlägt keine geplünderten Gebäude mehr vor
+
+- Produktionsübersicht:
+  - Geplünderte Gebäude stehen nicht mehr als „Fertig“ in der Liste
+  - Sofort aktuell, wenn du eine Produktion beschleunigst oder eine Plünderung wegräumst
+
 - Statistik:
   - Reiter bleiben auch bei langen Texten in der Kopfzeile, z. B. auf Französisch oder Polnisch
 

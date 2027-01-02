@@ -543,14 +543,13 @@ GetFights = () =>{
 		Outposts.RemoveEntities([id]);
 	});
 
-	// production is started, collected, aborted
-	FoEproxy.addHandler('CityProductionService', (data, postData) => {
-		if (data.requestMethod === 'pickupProduction' || data.requestMethod === 'pickupAll' || data.requestMethod === 'startProduction' || data.requestMethod === 'cancelProduction') {
-			let Buildings = data.responseData['updatedEntities'];
-			if (!Buildings) return
-			if (ActiveMap != "main") return // do not add outpost buildings
-			MainParser.UpdateCityMap(Buildings)
-		}
+	// production is started, collected, aborted, sped up, finished early or cleared after plundering:
+	// like the game, take over the buildings of every response that lists some
+	FoEproxy.addHandler('CityProductionService', (data) => {
+		const buildings = data.responseData?.updatedEntities;
+		if (!buildings || ActiveMap !== 'main') return; // do not add outpost buildings
+
+		MainParser.UpdateCityMap(buildings);
 	});
 
 	// remove a friend

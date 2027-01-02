@@ -366,7 +366,8 @@ let CityBuildings = {
 
 
 	/**
-	 * Determines the production state of a building.
+	 * Determines the production state of a building. Classic buildings have their own state
+	 * once they are plundered, generic ones stay finished and only carry the interaction.
 	 *
 	 * @param {Object} data - The placed building entity.
 	 * @returns {string} One of 'idle', 'collectable', 'plundered' or 'producing'.
@@ -375,8 +376,8 @@ let CityBuildings = {
 		const stateClass = data?.state?.__class__;
 
 		if ((stateClass === 'IdleState' && !data?.cityentity_id?.includes('CastleSystem')) || stateClass === undefined) return 'idle';
-		if (stateClass === 'ProductionFinishedState') return 'collectable';
 		if (stateClass === 'PlunderedState') return 'plundered';
+		if (stateClass === 'ProductionFinishedState') return (data.state.socialInteractionId === 'plunder' ? 'plundered' : 'collectable');
 		return 'producing';
 	},
 
@@ -985,7 +986,7 @@ let CityBuildings = {
 					return CityBuildings.setAllProductions(metaData, data, era);
 				}
 			}
-			else if (data.state.productionOption) { // generic building
+			else if (data.state.productionOption && state !== 'plundered') { // generic building, a plundered one yields nothing
 				data.state.productionOption.products.forEach(production => {
 					const resource = {
 						type: production.type,

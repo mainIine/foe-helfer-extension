@@ -16,6 +16,13 @@
   - No longer blocks when the only unmotivated building left has been plundered
   - No longer gets stuck after the game has started
 
+- Blue Galaxy:
+  - No longer suggests plundered buildings
+
+- Production overview:
+  - Plundered buildings are no longer listed as "Done"
+  - Up to date right away when you speed up a production or clear a plundered building
+
 - Statistics:
   - Tabs stay in the header even with long texts, e.g. in French or Polish
 
